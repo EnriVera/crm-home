@@ -2,6 +2,7 @@
 .atl/
 .hermes/
 .omh/
+.apc/
 
 # Dependencies
 node_modules/

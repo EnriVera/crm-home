@@ -15,8 +15,16 @@ concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
 
+# El CI sólo lee el repo: no publica releases, no abre PRs. Permisos mínimos.
+permissions:
+  contents: read
+
 env:
   BUN_VERSION: "1.4.0"
+  # Node no lo usa bun para correr los scripts, pero nitro y nuxt lo usan por
+  # debajo (preset `node-server`). 22 LTS es lo que ya usa el otro workflow
+  # del repo (`.github/workflows/openwiki-update.yml`).
+  NODE_VERSION: "22"
 
 jobs:
   # `apps/web` (@crm/web) queda EXCLUIDO a propósito: es la app legacy
@@ -33,6 +41,11 @@ jobs:
       - name: Checkout
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
+      - name: Install node
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+
       - name: Install bun
         uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
         with:
@@ -48,11 +61,6 @@ jobs:
       - name: Install dependencias
         run: bun install --frozen-lockfile
 
-      # `@crm/api` importa `@crm/email`, que se publica como `dist/`. Ese
-      # `dist/` está en `.gitignore` y `bun install` NO lo construye.
-      - name: Build de @crm/email
-        run: bun run build --filter=@crm/email
-
       # `apps/web-v3` typechequea contra `.nuxt/tsconfig.json`, que genera
       # `nuxt prepare`. El `postinstall` del workspace lo corre `bun install`
       # sólo cuando los paquetes cambian; el paso explícito deja el typecheck
@@ -61,17 +69,42 @@ jobs:
         working-directory: apps/web-v3
         run: bun run postinstall
 
+      # El typecheck + lint + test de `@crm/email` dependen de su `dist/`:
+      # `@crm/email` se publica como `dist/` (ver su `package.json`), ese
+      # `dist/` está en `.gitignore` y `bun install` NO lo construye. Sin
+      # este build, `tsc` no resuelve `@crm/email` y `@crm/api` tampoco
+      # (importa el paquete).
+      #
+      # Además este paso es la puerta de compilación del CI: una app que
+      # typecheckea pero no BUILDA (nitro/nuxt) es un pipeline verde que no
+      # prueba nada. Verificado en local: `@crm/api` (nitro build) y
+      # `@crm/web-v3` (nuxt build) compilan en ~8 s y ~6 s.
+      - name: Build
+        run: |
+          bun run build --filter=@crm/email --filter=@crm/types --filter=@crm/contract --filter=@crm/api --filter=@crm/web-v3 --filter=@crm/web-v2
+
       - name: Typecheck
         run: |
-          bun run typecheck --filter=@crm/contract --filter=@crm/types --filter=@crm/email --filter=@crm/api --filter=@crm/web-v3
+          bun run typecheck --filter=@crm/contract --filter=@crm/types --filter=@crm/email --filter=@crm/api --filter=@crm/web-v3 --filter=@crm/web-v2
 
       - name: Lint
         run: |
-          bun run lint --filter=@crm/contract --filter=@crm/types --filter=@crm/api --filter=@crm/web-v3
+          bun run lint --filter=@crm/contract --filter=@crm/types --filter=@crm/api --filter=@crm/web-v3 --filter=@crm/web-v2
 
       - name: Test (unitarios)
         run: |
-          bun run test --filter=@crm/contract --filter=@crm/types --filter=@crm/email --filter=@crm/web-v3
+          bun run test --filter=@crm/contract --filter=@crm/types --filter=@crm/email --filter=@crm/web-v3 --filter=@crm/web-v2
+
+      # `@crm/api` NO entra en el filtro de `test` de arriba a propósito: su
+      # script `test` es `bun test` a secas, corre TODOS los archivos y las
+      # suites de integración abortan (no se saltean) si `TEST_DATABASE_URL`
+      # no está seteada. Los unitarios de la API se corren acá, sin base.
+      #
+      # `--path-ignore-patterns` deja afuera los `*.integration.test.ts`:
+      # esos corren en el job `integration`, contra Postgres real.
+      - name: Test (unitarios de la API)
+        working-directory: apps/api
+        run: bun test --path-ignore-patterns="**/*.integration.test.ts"
 
       # El typecheck de la app no ve `tests/e2e` (el tsconfig de Nuxt solo
       # incluye `tests/nuxt`): el smoke e2e necesita su propio chequeo.
@@ -127,6 +160,11 @@ jobs:
       - name: Checkout
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
+      - name: Install node
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+
       - name: Install bun
         uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
         with:
@@ -152,6 +190,9 @@ jobs:
       # `.example`). `bun run test:db` lo pasa con `--env-file`, así que se
       # copia el ejemplo: el sufijo `_test` de la URL y el `DATABASE_URL`
       # vacío son los que el guardarraíl exige.
+      #
+      # OJO: bun NO falla si el `--env-file` no existe (verificado), así que
+      # este `cp` es lo que garantiza que el archivo exista.
       - name: Preparar apps/api/.env.test
         run: cp apps/api/.env.test.example apps/api/.env.test
 
@@ -160,6 +201,19 @@ jobs:
       - name: Test de integración (api)
         working-directory: apps/api
         run: bun run test:db
+
+      # El log de la suite es lo único que sobrevive a una corrida fallida:
+      # sin esto, un error de integración se lee sólo como "1 fail".
+      - name: Subir el log de la suite de integración
+        if: failure()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: integration-logs
+          path: |
+            apps/api/*.log
+            /tmp/api-dev.log
+          retention-days: 7
+          if-no-files-found: ignore
 
   # Smoke e2e del camino de login contra la app real: la API y el Nuxt de
   # `apps/web-v3` levantados, con Postgres y Mailpit detrás.
@@ -207,6 +261,11 @@ jobs:
       - name: Checkout
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
+      - name: Install node
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+
       - name: Install bun
         uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
         with:
@@ -241,20 +300,44 @@ jobs:
         working-directory: apps/web-v3
         run: bunx playwright install --with-deps chromium
 
-      # `wait-on` no es dependencia del repo: se usa npx para no sumar un
-      # paquete al lockfile por una herramienta de CI.
+      # Espera activa sin dependencias: `npx wait-on` traía npm al CI (el
+      # repo es bun) y una versión flotante. Con `curl` (ya presente en el
+      # runner) alcanza: si el server no levanta, el paso falla con un
+      # `::error::` que dice cuál de los dos no respondió.
       - name: Levantar la API
         working-directory: apps/api
         run: |
           bun run dev > /tmp/api-dev.log 2>&1 &
-          npx --yes wait-on http://localhost:3000/health --timeout 120000
+          for i in $(seq 1 60); do
+            if curl -fsS -o /dev/null --max-time 3 http://localhost:3000/health; then
+              echo "API lista (intento $i)"
+              break
+            fi
+            if [ "$i" -eq 60 ]; then
+              echo "::error::la API no respondió en 180 s"
+              tail -50 /tmp/api-dev.log
+              exit 1
+            fi
+            sleep 3
+          done
           tail -20 /tmp/api-dev.log
 
       - name: Levantar web-v3
         working-directory: apps/web-v3
         run: |
           bun run dev > /tmp/web-dev.log 2>&1 &
-          npx --yes wait-on http://localhost:5175 --timeout 180000
+          for i in $(seq 1 60); do
+            if curl -fsS -o /dev/null --max-time 3 http://localhost:5175/; then
+              echo "web-v3 lista (intento $i)"
+              break
+            fi
+            if [ "$i" -eq 60 ]; then
+              echo "::error::web-v3 no respondió en 180 s"
+              tail -50 /tmp/web-dev.log
+              exit 1
+            fi
+            sleep 3
+          done
           tail -20 /tmp/web-dev.log
 
       - name: E2E
@@ -271,5 +354,18 @@ jobs:
           path: |
             apps/web-v3/playwright-report
             apps/web-v3/test-results
+          retention-days: 7
+          if-no-files-found: ignore
+
+      # Los logs de los dos dev servers: sin ellos, un fallo de arranque se
+      # lee como "el server no respondió" sin decir por qué.
+      - name: Subir los logs de los dev servers
+        if: failure()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: e2e-dev-logs
+          path: |
+            /tmp/api-dev.log
+            /tmp/web-dev.log
           retention-days: 7
           if-no-files-found: ignore
