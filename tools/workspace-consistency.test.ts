@@ -17,6 +17,7 @@
  * it runs in.
  */
 import { describe, expect, test } from "bun:test";
+import { execFileSync } from "node:child_process";
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -260,4 +261,44 @@ describe("workspace consistency", () => {
       ),
     ).toEqual(["apps/does-not-exist"]);
   });
+});
+
+/**
+ * A script the Makefile calls by path has to be executable in git, not just
+ * on the machine that wrote it. `tools/free-dev-ports.sh` shipped as 100644
+ * and `make dev` died with "Permission denied" on a fresh clone: the mode is
+ * part of the tree, and nothing else was checking it.
+ *
+ * The scripts are read from the Makefile itself, so a new one is covered the
+ * day it is called.
+ */
+describe("scripts the Makefile runs are executable in git", () => {
+  const scriptCall = /^\t@?((?:tools|scripts)\/\S+\.(?:sh|mjs|cjs|js|py))/gm;
+
+  function makefileScripts(makefileText: string): string[] {
+    return [
+      ...new Set(
+        [...makefileText.matchAll(scriptCall)].map((match) => match[1]!),
+      ),
+    ];
+  }
+
+  function gitMode(path: string): string {
+    return execFileSync("git", ["ls-files", "-s", "--", path], {
+      cwd: repoRoot,
+      encoding: "utf8",
+    }).split(/\s+/)[0] ?? "";
+  }
+
+  const scripts = makefileScripts(readText(MAKEFILE));
+
+  test("the Makefile calls at least one script by path", () => {
+    expect(scripts.length).toBeGreaterThan(0);
+  });
+
+  for (const script of scripts) {
+    test(`${script} is tracked with the executable bit`, () => {
+      expect(gitMode(script)).toBe("100755");
+    });
+  }
 });
