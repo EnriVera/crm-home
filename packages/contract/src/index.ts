@@ -1,10 +1,10 @@
 /**
  * @crm/contract — single source of truth for every entity, request, and
- * response shape shared between apps/api (backend) and the frontends
- * (apps/web, apps/web-v2, future clients).
+ * response shape shared between apps/api (backend) and apps/web (the Nuxt
+ * frontend), plus any future client.
  *
  * The backend defines the orpc procedures against these schemas; the
- * frontends import the same schemas to type their use cases and ports.
+ * frontend imports the same schemas to type its use cases and ports.
  * Never define a zod schema for an entity twice.
  */
 

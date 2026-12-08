@@ -45,10 +45,12 @@ bridge that decouples h3 from ORPC.
   for JSON, `new Response(null, { status: 204 })` for empty. Returning a
   bare object works only in direct nitro dispatch (not under the ORPC
   bridge — see `invokeH3HandlerAndParse` in `orpc-bridge.ts`).
-- **Errors thrown from handlers are caught by nitro** and become 500
-  unless the handler itself returns a 4xx/5xx `Response`. If you throw a
-  domain error (`TaskNotFound`, `InvalidClientInput`, etc.), map it to a
-  status code in the handler — do not rely on nitro's default behavior.
+- **Errors thrown from handlers are caught by the bridge** (or by nitro,
+  for the routes outside it) and become 500 unless the handler itself
+  returns a 4xx/5xx `Response`. If you throw a domain error
+  (`TaskNotFound`, `InvalidClientInput`, etc.), map it to a status code in
+  the handler with `mapDomainErrorToStatus` — do not rely on the default
+  behavior.
 - **Hybrid `H3Event` from ORPC bridge**: when a handler runs under the
   bridge, `event.req` is a fresh `Request` with the ORPC unwrapped body,
   but `event.node.req.headers/url/method` and `event.node.res` come from
@@ -66,7 +68,7 @@ bridge that decouples h3 from ORPC.
 | Read the request body | `await readValidatedBody(event, schema.parse)`. Schema is zod (or valibot). Throws on validation failure. |
 | Read query params | `await getValidatedQuery(event, schema.parse)`. |
 | Read route params | `await getValidatedRouterParams(event, schema.parse)`. |
-| Read user id from session | `readUserId(event)` — project helper that wraps `getSession(event)?.userId`. Don't reimplement. |
+| Read user id from session | `readUserId(event)` — project helper (`apps/api/src/http/request-user.ts`) that reads the `x-user-id` header the dispatcher injects after resolving the session. Don't reimplement. |
 | Throw a domain error | Map in the handler — return `Response.json({ code: "TASK_NOT_FOUND", message: "..." }, { status: 404 })`. Do not throw. |
 | Write to response body | `Response.json(result)` or `new Response(JSON.stringify(result), { headers: { "content-type": "application/json" } })`. |
 | Stream a response | `new Response(readableStream, { headers: ... })`. Not used today; reserve for file downloads. |
@@ -111,10 +113,11 @@ exposes the resulting function. Unit tests construct deps as fakes.
 Map domain errors to status + code in the handler. Project convention is
 `{ defined: true, code: "TASK_NOT_FOUND", message: "..." }` (the `defined: true`
 flag is what ORPC's bridge uses to recognize a structured error envelope).
-See `apps/api/src/http/tasks/error-mapping.ts` for the canonical mapper.
+See `apps/api/src/http/error-mapping.ts` for the canonical mapper (it is
+shared by every module of the API, so it lives at the root of `http/`).
 
 ```ts
-import { mapTaskErrorToStatus } from "../tasks/error-mapping";
+import { mapDomainErrorToStatus } from "../error-mapping";
 
 export function createListTasksHandler(deps: ListTasksDeps) {
   return async (event: H3Event): Promise<Response> => {
@@ -122,7 +125,7 @@ export function createListTasksHandler(deps: ListTasksDeps) {
       const rows = await deps.listTasks.execute({ userId: readUserId(event) });
       return Response.json(rows);
     } catch (err) {
-      const { status, body } = mapTaskErrorToStatus(err);
+      const { status, body } = mapDomainErrorToStatus(err);
       return Response.json(body, { status });
     }
   };
@@ -176,5 +179,5 @@ When extending the API:
 - `apps/api/src/http/orpc-bridge.ts` — the ORPC↔h3 bridge, including the
   cookie-propagation rationale and `buildH3Event` test helper.
 - `apps/api/src/http/auth/auth-routes.ts` — canonical handlers with
-  `getCookie` + `setSessionCookie` + zod-validated bodies.
+  zod-validated bodies and the session-cookie helpers from `./cookie`.
 - `.pi/skills/nitro/SKILL.md` — the wiring layer above h3.

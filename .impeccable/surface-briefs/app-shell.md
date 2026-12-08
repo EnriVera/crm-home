@@ -1,20 +1,20 @@
 # Surface brief — app-shell
 
-**Target:** `apps/web/src/routes/__app-shell.tsrx` + `components/organisms/sidebar-nav`
+**Target:** `apps/web/app/app.vue` + `apps/web/app/layouts/default.vue` (sidebar nav)
 **Modo:** Operate · **Mundo:** el de `DESIGN.md` (fijado por el usuario).
 
 - **Audiencia/escena:** freelancer en sesión larga de trabajo, desktop-first;
   entra y sale de secciones decenas de veces al día.
 - **Job:** llegar a cualquier sección del árbol §7 en un click; saber siempre
   dónde está parado; recuperar ancho de trabajo cuando lo necesita.
-- **Acción:** navegar (anchors MPA); colapsar el sidebar; alternar tema.
+- **Acción:** navegar (vue-router, SPA); colapsar el sidebar; alternar tema.
 - **Contenido:** árbol canónico PRD §7 (Dashboard, Tareas, Schedule, Clients,
   Finance → Income/Expenses/Transfers, Config), labels i18n `nav.*`.
 - **Constraints:** WCAG 2.2 AA (skip-link, `aria-current`, foco visible,
-  teclado completo), ambos temas, MPA sin router cliente (estado vía
-  `localStorage`), placeholder pages sin lógica de módulos.
+  teclado completo), ambos temas, SPA con vue-router (el tema vive en el store
+  de Pinia), placeholder pages sin lógica de módulos.
 - **Decisión memorable:** sidebar colapsable 260px ↔ 64px (ícono+label ↔
-  ícono solo), estado persistido; nav activo derivado de `props.url`.
+  ícono solo), estado persistido; nav activo derivado de `route.path`.
 
 ## Direction contract
 

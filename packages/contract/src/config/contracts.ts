@@ -1,9 +1,8 @@
 /**
  * Config bounded context — request/response zod schemas.
  *
- * Day-of-judgment fix A-001 (canonical): schemas previously in
- * `@crm/types/contracts/config.ts` now live here as the single source
- * of truth shared between apps/api and the frontends.
+ * `@crm/contract` is the single source of truth for these schemas,
+ * shared between apps/api and the frontend.
  *
  * `listApps` es read-only (módulos seedeados, PRD-v2 §8.7). `currencies`
  * era read-only hasta el pedido de creación desde `/config` (monedas
@@ -19,7 +18,7 @@ import { App } from "./index.js";
  * es aspiracional y drifted; este schema es lo que la API devuelve. Los
  * campos son camelCase sin prefijo porque así habla el endpoint desde
  * antes de documentarse el prefijo `curr_*`: renombrarlos rompería la
- * API y el adapter de web-v3, así que la convención queda fija acá.
+ * API y el adapter de web, así que la convención queda fija acá.
  */
 export const currencyWireSchema = z.object({
   id: z.string().uuid(),

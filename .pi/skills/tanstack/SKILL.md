@@ -1,6 +1,6 @@
 ---
 name: tanstack
-description: "Trigger: tanstack, @tanstack, react-query, tanstack query, tanstack router, tanstack table, tanstack form, tanstack db, useQuery, queryClient. REFERENCE ONLY — TanStack is NOT currently a dependency of the CRM-Home app. Use this skill when evaluating TanStack as a future replacement for the in-house useFetch hook (apps/web/src/hooks/use-fetch.ts), as a replacement for the hand-rolled client-router, or for tables/forms/data sync needs that grow beyond the current scope."
+description: "Trigger: tanstack, @tanstack, vue-query, tanstack query, tanstack router, tanstack table, tanstack form, tanstack db, useQuery, queryClient. TanStack in the CRM-Home frontend (apps/web). Use when evaluating TanStack Query for the composables that today hold plain refs, or when a screen needs caching, infinite queries, mutations or optimistic updates that grow beyond the current scope."
 license: Apache-2.0
 metadata:
   author: "enri"
@@ -9,21 +9,23 @@ metadata:
 
 # Tanstack
 
-## ⚠ Reference only — not currently installed
+## Status — declared, not wired
 
-TanStack is **NOT** a dependency of this project. As of this writing,
-CRM-Home uses:
+`apps/web/package.json` declares two TanStack packages:
 
-- `apps/web/src/hooks/use-fetch.ts` (in-house, ~90 lines, bun-tested) for
-  data fetching with loading/error/refetch.
-- A hand-rolled `apps/web/src/lib/nav/client-router.tsrx` for SPA
-  navigation (see `.pi/skills/octane/SKILL.md` for why wouter/tanstack-router
-  were considered and rejected for octane compatibility).
-- Native HTML tables + Tailwind for grids; no table abstraction.
+- `@tanstack/vue-query` (5.104.1)
+- `@orpc/tanstack-query` (1.15.4)
 
-This skill exists so the next agent (or future you) can make a
-deliberate decision about **which** TanStack package, **why**, and **what
-the migration path looks like** — not so we install TanStack blindly.
+**No module in `apps/web` imports them yet.** The screens today read state
+from composables that hold plain Vue refs (`isLoading`, `error`, the entity
+list) and call the adapters in `apps/web/app/infrastructure/<bc>/` directly.
+`apps/web/eslint.config.ts` already lists `@tanstack/vue-query` and
+`@orpc/tanstack-query` as framework packages that `app/domain/` may not
+import, so the dependency boundary for a future adoption is already drawn.
+
+This skill exists so the next agent makes a deliberate decision about
+**which** TanStack package, **why**, and **what the migration path looks
+like** — not so TanStack gets installed blindly.
 
 ## Activation Contract
 
@@ -31,112 +33,83 @@ Activate ONLY when:
 
 - The user is explicitly evaluating TanStack for a new module
   (`/pagos`, `/reportes`, `/dashboard avanzado`).
-- The user proposes replacing `useFetch` with `@tanstack/react-query`.
-- The user proposes replacing `client-router.tsrx` with `@tanstack/react-router`
-  or `@tanstack/react-start`.
-- A new page needs >50 rows of tabular data with sorting/filtering and
+- The user proposes replacing the `ref`-based composables with
+  `@tanstack/vue-query`.
+- A new screen needs >50 rows of tabular data with sorting/filtering and
   the current pattern (server-side + native table) becomes painful.
 
-If none of the above, do NOT activate. The existing patterns are
-working and well-tested.
+If none of the above, do NOT activate. The existing patterns work.
 
 ## Hard Rules
 
-- **Do not install `@tanstack/react-router`**. It depends on React's
-  scheduler and breaks octane runtime (same crash class as wouter — see
-  `.pi/skills/octane/SKILL.md`). The hand-rolled `client-router.tsrx`
-  - octane `createRoot` / `root.render` is the chosen path.
-- **`@tanstack/react-query` is the only TanStack package that has a
-  fair evaluation here**. It is framework-agnostic in its core (uses
-  `useSyncExternalStore`-style subscriptions) and the React adapter
-  (`@tanstack/react-query`) should NOT be used. Instead, use the core
-  package directly with octane's `useSyncExternalStore` — same pattern
-  as our hand-rolled `useFetch`, but with Query Devtools, infinite
-  queries, mutations, optimistic updates, and request deduplication.
-- **`@tanstack/react-start` is a fullstack framework** that would
-  replace octane entirely. Out of scope for this skill — adopting it
-  means rewriting the shell and every page. Not a near-term decision.
+- **The Vue adapter, not the React one.** `@tanstack/vue-query` is the
+  adapter for this stack; `@tanstack/react-query` drags React's scheduler
+  into a Vue app and is never the answer here.
+- **Keep the vendor-wrapper rule.** The orpc transport stays in
+  `apps/web/app/shared/vendor/orpc/`; a query layer consumes the `call*`
+  helpers or the adapters, it does not import `@orpc/client` itself.
+- **`@tanstack/vue-query` composes with the adapters, it does not replace
+  them.** The wire → domain mapping lives in
+  `apps/web/app/infrastructure/<bc>/` and must stay there.
+- **`@tanstack/react-start` is a fullstack framework** — out of scope; it
+  would replace the whole app.
 - **`@tanstack/table` for grids** is framework-agnostic (headless table
-  logic). It pairs with any view layer. Use only when the user
-  explicitly asks for sortable/filterable/virtualized tables.
-- **`@tanstack/db` and `@tanstack/ai` are newer**. Out of scope for
-  this skill — the project has no immediate need for synced
-  collections or LLM middleware.
+  logic). Use it only when a screen explicitly asks for
+  sortable/filterable/virtualized tables.
+- **`@tanstack/db` and `@tanstack/ai` are newer** — out of scope; the app
+  has no synced-collections or LLM middleware needs.
 
 ## Decision Gates
 
 | Need | Action |
 | ------ | -------- |
-| Data fetching for a new page | Use existing `useFetch` from `apps/web/src/hooks/use-fetch.ts`. If the user wants query devtools / infinite scroll / mutations, evaluate `@tanstack/query-core` (NOT `@tanstack/react-query`). |
-| Mutations + optimistic updates across pages | `useFetch` doesn't cover this well. If the user asks, propose `@tanstack/query-core` + a thin octane hook. |
-| Sortable/filterable/virtualized grid | Propose `@tanstack/table` (headless) with native HTML table view. Do NOT install `@tanstack/react-table` (React adapter). |
-| Multi-step form with validation | Today the project uses plain zod + per-form `logic.ts` reducers (see `apps/web/src/components/organisms/client-form/`). TanStack Form is a fair upgrade but only if forms grow beyond 3-4 fields with cross-field validation. |
-| Real-time data sync (local-first) | `@tanstack/db` — but out of scope for this skill; no current need. |
-| Router replacement | Do NOT migrate. The current `client-router.tsrx` works; the cost of swapping to `@tanstack/react-router` includes breaking octane compatibility. |
-| Fullstack framework replacement | Out of scope. `@tanstack/react-start` would replace octane entirely. Not a near-term decision. |
+| Data fetching for a new screen | Follow the existing pattern: a composable in `apps/web/app/shared/composables/` with `isLoading` / `error` refs that call an adapter. If the user wants query devtools, infinite scroll or mutations, evaluate `@tanstack/vue-query` (not the React adapter). |
+| Mutations + optimistic updates across screens | The current pattern does not cover this well. If the user asks, propose `@tanstack/vue-query` + a thin composable per screen that keeps the existing `{ params, set }` / `useRouteSearch` URL contract. |
+| Sortable/filterable/virtualized grid | Propose `@tanstack/table` (headless) with a native `<table>` view. |
+| Multi-step form with validation | The app uses zod + vee-validate (`@vee-validate/zod` is a dependency). TanStack Form is a fair upgrade only if forms grow beyond a handful of fields with cross-field validation. |
+| Router replacement | Do NOT migrate. Routing is vue-router with the canonical table in `apps/web/app/router/routes.ts` (PRD-v4 §12). |
+| Fullstack framework replacement | Out of scope. |
 
 ## Execution Steps
 
-### If evaluating `@tanstack/query-core` as a `useFetch` replacement
+### If adopting `@tanstack/vue-query`
 
-1. Read the current `apps/web/src/hooks/use-fetch.ts` to understand the
-   contract: `{ loading, error, data, refetch }`, dependency array,
-   `finally` invariant, cancellation on unmount.
-2. Confirm with the user: is the goal to add capabilities (devtools,
-   infinite scroll, mutations), or to replace `useFetch` outright?
-   The first is a thin wrapper; the second is a wider refactor.
-3. If green-lit, install ONLY `@tanstack/query-core` (not the React
-   adapter). Wire it through a new `useOctaneQuery` hook in
-   `apps/web/src/hooks/` that mirrors `useFetch`'s surface so callers
-   don't change.
-4. Do NOT migrate existing pages until the wrapper is stable.
+1. Read the current composables (`apps/web/app/shared/composables/use-*.ts`)
+   to understand the contract they expose: `isLoading`, `error`, the entity
+   list and the imperative actions.
+2. Confirm with the user whether the goal is to add capabilities (devtools,
+   infinite scroll, mutations) or to replace the composables outright. The
+   first is a thin wrapper; the second is a wider refactor.
+3. If green-lit, wire the `QueryClient` in a Nuxt plugin and migrate ONE
+   composable first. The adapters stay untouched.
+4. Do not migrate the rest until the first one is stable.
 
 ### If evaluating `@tanstack/table` for a new grid
 
-1. Identify the table's data shape (server-side or client-side,
-   sortable columns, filterable columns, pagination strategy).
-2. Install `@tanstack/table-core` (NOT `@tanstack/react-table`). Pair
-   it with a thin octane hook that returns the column model.
-3. Render with native `<table>` + Tailwind. Do NOT install
-   `@tanstack/table-ui` or similar React-component-table packages.
-4. For >1000 rows, also evaluate `@tanstack/virtual-core` for
-   windowed rendering.
-
-### If evaluating TanStack Form
-
-1. Check whether the form actually exceeds the current pattern's
-   capability: cross-field validation, conditional fields, async
-   validation, repeatable field arrays. If not, stick with zod +
-   per-form `logic.ts`.
-2. If green-lit, install `@tanstack/form-core` and pair with zod (same
-   schema as today's per-form validation).
+1. Identify the table's data shape (server-side or client-side, sortable
+   columns, filterable columns, pagination strategy).
+2. Install `@tanstack/table-core` and pair it with a thin composable that
+   returns the column model.
+3. Render with a native `<table>` + Tailwind.
 
 ## Output Contract
 
-When TanStack is added to the project:
+When TanStack is adopted:
 
-- Only the **core** package per domain — never the React adapter (which
-  drags React's scheduler into octane and breaks at runtime).
-- The new hook/module is installed under `apps/web/src/hooks/` or
-  `apps/web/src/components/vendor/<name>/` with a stable contract that
-  mirrors today's pattern (per the vendor wrapper rule §9 from
-  `.pi/skills/zag/SKILL.md`).
-- Migration of existing pages is a separate change with its own commit
-  — never bundled with the initial installation.
-- A memory entry is saved under topic `tanstack-adoption` with the
-  rationale, version pin, and pages migrated.
+- Only the package per domain — never the React adapter.
+- The new composable lives in `apps/web/app/shared/composables/` with a
+  contract that mirrors today's pattern, so the views do not change.
+- The orpc transport stays in `apps/web/app/shared/vendor/orpc/`.
+- Migration of existing screens is a separate change with its own commit —
+  never bundled with the initial installation.
 
 ## References
 
 - <https://tanstack.com> — official portal (multiple products).
 - <https://tanstack.com/query/latest> — Query docs (the most relevant
-  package for this project today).
-- <https://tanstack.com/router/latest> — Router (NOT recommended for
-  octane; see Hard Rules).
-- <https://context7.com/tanstack/tanstack.com/llms.txt> — current upstream
-  dump (mostly blog / source-packages MCP, less useful for direct
-  API reference; prefer per-product docs).
-- `.pi/skills/octane/SKILL.md` — why React-router-family packages are
-  avoided in this project.
-- `.pi/skills/zag/SKILL.md` — vendor wrapper rule §9 that any TanStack
-  integration must follow.
+  package for this app today).
+- <https://tanstack.com/router/latest> — Router (not recommended here).
+- `apps/web/app/shared/composables/` — the composables a TanStack layer
+  would have to match.
+- `.agents/skills/orpc/SKILL.md` — the vendor-wrapper and adapter rules any
+  TanStack integration must follow.

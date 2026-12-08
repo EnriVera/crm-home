@@ -8,7 +8,7 @@ web
 
 ## Stack
 
-Definido en `docs/PRD-v2.md` §10 (decisión ya tomada, no delegada): monolito-monorepo con turborepo; backend nitro + h3 + orpc + kysely + PostgreSQL sobre bun; frontend octanejs (tsrx) + vite + tailwindcss + zagjs + suite tanstack. Reglas arquitectónicas vinculantes: ports & adapters en backend y wrappers de librerías en frontend — ninguna herramienta de terceros se importa desde la lógica de negocio.
+Definido en `docs/PRD-v4.md` §11.1 (stack del frontend, bloqueado) y en `docs/PRD-v2.md` §10 (decisión ya tomada, no delegada): monolito-monorepo con turborepo; backend nitro + h3 + orpc + kysely + PostgreSQL sobre bun; frontend `apps/web` en Nuxt 4 + Vue 3.5 (SPA, `ssr: false`) con TypeScript estricto, Tailwind CSS v4, Pinia, XState v5, TanStack Query (vue) sobre orpc, vee-validate + zod y @orpc/client contra `@crm/contract`. Reglas arquitectónicas vinculantes: ports & adapters en backend y wrappers de librerías en frontend — ninguna herramienta de terceros se importa desde la lógica de negocio.
 
 ## Users
 

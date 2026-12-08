@@ -47,11 +47,11 @@ Rules:
 - After modifying code, run `graphify update .` to keep the graph current (AST-only, no API cost).
 - A committed graphify-out/graph.json is rewritten whole on every build, so a large diff to it in a pull request is expected. Do not flag it as churn or suggest skipping the graph rebuild or its hooks.
 
-## Design & agent skills (web-v3)
+## Design & agent skills (web)
 
 Read these installed skill files directly when the task matches (repo paths take precedence over same-named global skills):
 
-- **oil-ui** — design direction: `.agents/skills/oil-ui/SKILL.md`. Invoke when designing, redesigning, or visually reviewing any screen of `apps/web-v3`. It is direction-setting only (design judgment, comparisons, visual hierarchy); it does not implement business logic. The frozen visual contract is PRD-v4 §7–§9 (23-image catalogue + tokens in §11.3); oil-ui arbitrates whatever the catalogue does not cover.
+- **oil-ui** — design direction: `.agents/skills/oil-ui/SKILL.md`. Invoke when designing, redesigning, or visually reviewing any screen of `apps/web`. It is direction-setting only (design judgment, comparisons, visual hierarchy); it does not implement business logic. The frozen visual contract is PRD-v4 §7–§9 (23-image catalogue + tokens in §11.3); oil-ui arbitrates whatever the catalogue does not cover.
 - **emil-design-eng** — Emil Kowalski's design engineering: `.agents/skills/emil-design-eng/SKILL.md`. UI polish, component design, animation decisions, the invisible details that make software feel great. Use when implementing or reviewing UI feel: micro-interactions, springs, drawer slide timing, kanban drag feel, press/hover states. Complements the animation contract inherited from PRD-DESIGN §8.
 - **layers-*** — Layers of Product Design: load `.agents/skills/layers-intro/SKILL.md` **first** (framework orientation all others depend on), then pull as needed: `layers-orient`, `layers-user-needs`, `layers-product-strategy`, `layers-conceptual-model`, `layers-domain`, `layers-interaction-flow`, `layers-surface`, `layers-observed-behaviour`. Use at design/exploration time (new feature framing, UX flows, design decisions) — not for mechanical edits with a fully specified change.
 - **layerfs** — agent workspace filesystem (<https://layerfs.ai>, github.com/Ephemeral-AI-Lab/layerfs): the filesystem substrate for AI coding agents — each agent mounts a complete writable workspace over shared committed history (ephemeral workspaces, durable shared history). Keep it in mind for parallel agent work: when several writers/subagents operate over the same repo, prefer LayerFS workspaces over bare worktrees, and record sessions so shared history stays durable.

@@ -1,10 +1,10 @@
 /**
  * Task bounded context — request/response zod schemas.
  *
- * Day-of-judgment fix A-001: schemas previously in
- * `@crm/types/contracts/tasks.ts` now live here as the single source
- * of truth. The wire format uses the domain's `task_*` prefix; the
- * entity in `./index.js` (`Task`, `TaskState`) is the internal shape.
+ * `@crm/contract` is the single source of truth for these schemas: the
+ * API and the frontend import them from here. The wire format uses the
+ * domain's `task_*` prefix; the entity in `./index.js` (`Task`,
+ * `TaskState`) is the internal shape.
  */
 import { oc } from "@orpc/contract";
 import { z } from "zod";

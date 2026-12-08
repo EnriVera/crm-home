@@ -13,32 +13,28 @@ App web multi-user para freelancers: tareas + time-tracking + finanzas sobre un
 ```bash
 bun install          # resuelve el workspace completo con bun.lock commitado
 cp .env.example .env # opcional: sin .env la telemetría es no-op
-make db-up           # postgres:17-alpine healthy en localhost:5432
-bun run dev          # turbo run dev → api (3000) + web (5173)
+make up              # postgres + mailpit (infra que ambos necesitan)
+make dev             # api (3000) + web (5175), salida etiquetada por paquete
 ```
 
 ### Backend + SPA de Nuxt
 
-Para trabajar en `apps/web-v3` hacen falta los dos procesos a la vez: el API en
-`:3000` y el SPA en `:5175`.
-
-```bash
-make up              # postgres + mailpit (infra que ambos necesitan)
-make dev-v3          # api (3000) + web-v3 (5175), salida etiquetada por paquete
-```
-
-`make dev-v3` es `turbo run dev --filter=@crm/api --filter=@crm/web-v3`: ambos
-servidores quedan en la misma terminal, con la salida de cada uno prefijada
-(`@crm/api:dev:` / `@crm/web-v3:dev:`). Ctrl-C los baja juntos.
+Hacen falta los dos procesos a la vez: el API en `:3000` y el SPA de
+`apps/web` en `:5175`. `make dev` es
+`turbo run dev --filter=@crm/api --filter=@crm/web` con un preflight que libera
+los puertos: ambos servidores quedan en la misma terminal, con la salida de
+cada uno prefijada (`@crm/api:dev:` / `@crm/web:dev:`). Ctrl-C los baja juntos.
 
 ## Estructura del monorepo
 
 - `apps/api` (`@crm/api`) — nitro + h3 + orpc + kysely, clean architecture
   (ports & adapters auditable por path).
-- `apps/web` (`@crm/web`) — frontend vite + tailwind v4 + i18n `es`, atomic
-  design con regla de wrappers (`src/components/vendor/`).
+- `apps/web` (`@crm/web`) — frontend Nuxt 4 + Vue 3.5 + tailwind v4 + i18n `es`,
+  con regla de wrappers (`app/shared/vendor/`).
+- `packages/contract` (`@crm/contract`) — schemas zod compartidos api↔web;
+  fuente única de cada entidad, request y response.
+- `packages/email` (`@crm/email`) — render y envío de los mails transaccionales.
 - `packages/tsconfig` (`@crm/tsconfig`) — bases `base`, `server` y `web`.
-- `packages/types` (`@crm/types`) — contratos y tipos compartidos api↔web.
 
 ## Scripts raíz
 
@@ -54,8 +50,7 @@ servidores quedan en la misma terminal, con la salida de cada uno prefijada
 
 | Target | Qué hace |
 | --- | --- |
-| `make dev` | `turbo run dev` (todos los dev servers) |
-| `make dev-v3` | api (`:3000`) + web-v3 (`:5175`) a la vez |
+| `make dev` | api (`:3000`) + web (`:5175`) a la vez |
 | `make build` / `make test` | igual que `bun run build` / `bun run test` |
 | `make up` / `make down` | postgres + mailpit |
 | `make db-up` / `make mail-up` | solo postgres / solo mailpit |

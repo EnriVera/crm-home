@@ -1,12 +1,10 @@
 /**
  * Auth bounded context — request/response zod schemas.
  *
- * Day-of-judgment fix A-001: these schemas were previously only in
- * `@crm/types` (apps/api only). They now live in `@crm/contract` so
- * the API and the frontends share one source of truth. The other 7
- * bounded contexts (clients, config, expenses, incomes, schedules,
- * tasks, transfers, types) follow this same pattern in subsequent
- * turns.
+ * `@crm/contract` is the single source of truth: the API and the
+ * frontend import these schemas from here. The other bounded contexts
+ * (clients, config, finance, schedule, tasks, types) follow the same
+ * pattern.
  */
 import { z } from "zod";
 
@@ -112,7 +110,7 @@ export const updateProfileOutputSchema = z.object({
 export type UpdateProfileOutput = z.infer<typeof updateProfileOutputSchema>;
 
 /* ------------------------------------------------------------------ */
-/*  Flat router contract (mirrors @crm/types/contracts/auth.ts)         */
+/*  Flat router contract (the auth context)                             */
 /* ------------------------------------------------------------------ */
 
 import { oc } from "@orpc/contract";
