@@ -12,13 +12,19 @@ import vueParser from "vue-eslint-parser";
  */
 const thirdPartyUiPackages = [
   "@phosphor-icons/vue",
+  "@iconify/vue",
   "vue-draggable-plus",
-  // PRD-v4 names "vue-resizable-panels", but that npm name is a 0.0.1
-  // placeholder; the real dependency is splitpanes (vendor wrapper §10.3).
-  "splitpanes",
+  "primevue",
 ];
 
-const thirdPartyUiGroups = ["@zag-js/*", "@unovis/*", "@tiptap/*"];
+// PRD-v5 D-v5-2: every PrimeVue component enters the app through
+// app/shared/vendor/primevue/, never from primevue/* directly.
+const thirdPartyUiGroups = [
+  "@tiptap/*",
+  "primevue/*",
+  "@primevue/*",
+  "@primeuix/*",
+];
 
 const frameworkPackages = [
   "vue",
@@ -32,13 +38,10 @@ const frameworkPackages = [
   "@orpc/client",
   "@orpc/tanstack-query",
   "@tanstack/vue-query",
-  "@zag-js/vue",
-  "@zag-js/pin-input",
-  "@zag-js/date-picker",
 ];
 
 function vendorMessage(name: string) {
-  return `Importing '${name}' is only allowed inside app/shared/vendor/<tool>/. Add a wrapper there and import from it (PRD-v4 §10.3).`;
+  return `Importing '${name}' is only allowed inside app/shared/vendor/<tool>/. Add a wrapper there and import from it (PRD-v5 §10.2, D-v5-2).`;
 }
 
 function domainMessage(name: string) {
@@ -110,7 +113,7 @@ export default [
           patterns: [
             {
               group: thirdPartyUiGroups,
-              message: domainMessage("@zag-js/*"),
+              message: domainMessage("a third-party UI library"),
             },
           ],
         },
