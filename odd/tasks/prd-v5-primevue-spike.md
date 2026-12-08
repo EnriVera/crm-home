@@ -53,7 +53,7 @@ not a boundary, and stays advisory.
 | T1 | S6 | worker | f1ceae2 |
 | T2 | S1, S2, S3, S4, S5 | worker | veredicto en L7 |
 | T3 | L7 | worker | |
-| T4 | L7, L8 | worker | |
+| T4 | L7, L8 | worker | 415234a |
 
 T1 — Raise `--rule` until it passes 3:1 in all 14 combinations, measured in a
 real engine, and turn the probe's advisory into an assertion.
@@ -83,6 +83,16 @@ L3 (context): the preset is hand-written at
 the DESIGN.md tokens by a judgement call documented in the preset, and T6's
 contrast audit did not cover PrimeVue's own components (L15) — this spike is
 where that gap gets looked at.
+
+L11 (T4 evidence): commit `415234a`, `.pi/skills/primevue/SKILL.md`, in the
+shape of the repo's own `.pi/skills/orpc` and `nitro`. It states the L7 verdict
+as the specification and `preset.ts` as the state of truth, so T3's changes
+cannot make it stale. No `AGENTS.md` entry: this repo does not list `.pi/skills`
+there — the registry (`.atl/skill-registry.md`, git-ignored) scans the folder.
+Upstream was consulted at `https://primevue.dev/llms/llms-full.txt` (2.3 M
+characters, deliberately not copied into the repo) for styled mode,
+`definePreset`, the pass-through API, `ptOptions`, the locale API, Toast
+positions and InputOtp.
 
 L7 (T2 verdict, S5): **the preset holds except for two components that need
 pass-through.** D-v5-1 as written survives — the unstyled + Tailwind
