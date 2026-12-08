@@ -73,15 +73,29 @@ export const listSchedulesInputSchema = z.object({
    limit: z.number().int().min(1).max(100).default(50),
 });
 
+export const getScheduleInputSchema = z.object({
+   sche_id: uuidSchema,
+});
+
+/**
+ * Errores del contexto schedules (reglas recurrentes de cobro).
+ *
+ * El mapa vive en el contract porque oRPC valida contra él los errores que
+ * la procedure lanza: un `code` no declarado (o un status que no coincide)
+ * degrada el error a `defined: false` (L9). Los status son los de
+ * `mapDomainErrorToStatus` (`apps/api/src/http/error-mapping.ts`).
+ */
+export const schedulesErrors = {
+   UNAUTHORIZED: { status: 401 },
+   SCHEDULE_NOT_FOUND: { status: 404 },
+   INVALID_SCHEDULE_INPUT: { status: 400 },
+};
+
 export const schedulesContract = oc
-   .errors({
-     UNAUTHORIZED: { message: "Authentication required" },
-     NOT_FOUND: { message: "Schedule not found" },
-     VALIDATION: { message: "Invalid input" },
-   })
+   .errors(schedulesErrors)
    .router({
      list: oc.input(listSchedulesInputSchema).output(z.array(scheduleSchema)),
-     get: oc.input(z.object({ sche_id: uuidSchema })).output(scheduleSchema),
+     get: oc.input(getScheduleInputSchema).output(scheduleSchema),
      create: oc.input(createScheduleInputSchema).output(scheduleSchema),
      update: oc.input(updateScheduleInputSchema).output(scheduleSchema),
      remove: oc

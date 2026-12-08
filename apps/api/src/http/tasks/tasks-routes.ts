@@ -1,5 +1,7 @@
 import type { H3Event } from "h3";
-import { readValidatedBody, getQuery } from "h3";
+import { getQuery } from "h3";
+import { ORPCError } from "@orpc/server";
+import { z } from "zod";
 import {
   // Wire types (snake_case) — imported from `./contracts` to avoid
   // colliding with the entity `Task` / `TaskState` of the same name
@@ -45,21 +47,27 @@ import type {
   TypeCategoriesClientRow,
 } from "../../domain/types";
 import { mapDomainErrorToStatus } from "../error-mapping";
-import { readUserId } from "../request-user";
+import type { ProcedureOptions } from "../orpc-bridge";
+import { readUserId, requireUserId } from "../request-user";
 
 /**
- * HTTP layer del módulo tasks. Cada handler es una factory `(deps) => handler`
- * que recibe dependencias inyectadas (casos de uso) y devuelve un
- * `(event: H3Event) => Promise<Response>`.
+ * Procedures oRPC del contexto tasks.
  *
- * Contrato uniforme:
- * 1. Lee `userId` del header `X-User-Id` (provisional para esta fase SDD;
- *    production usaría session middleware que valide la cookie httpOnly).
- * 2. Valida el body con el schema zod del contract (wire shape snake_case).
- * 3. Traduce snake_case → camelCase y agrega `userId` antes de invocar el
- *    caso de uso.
- * 4. Devuelve `Response.json(result)` con status 200, o error mapeado por
- *    `mapDomainErrorToStatus`.
+ * Antes eran handlers `H3Event` (`createListTasksHandler` y compañía) que
+ * el router invocaba a mano desde su tabla de dispatch. Ahora son
+ * procedures oRPC: el servidor (`apps/api/src/http/rpc-server.ts`) las
+ * implementa contra el contract (`packages/contract/src/task/contracts.ts`)
+ * y el input llega validado por el schema del contract.
+ *
+ * Lo que el handler hacía con el `H3Event` — leer el `userId` del header
+ * `X-User-Id` — se resuelve ahora desde la sesión: `requireUserId` pide el
+ * id al contexto oRPC y tira `Unauthorized` si no hay sesión.
+ *
+ * Los dos handlers que quedan al final (`types-for-form` y
+ * `categories-by-type`) son la excepción: su wire NO es oRPC (devuelven un
+ * array JSON pelado y leen el input del query string) y el frontend los
+ * consume con un `fetch` crudo, así que siguen siendo handlers `H3Event`
+ * servidos a mano por el router.
  */
 
 export interface TasksRouteDependencies {
@@ -79,18 +87,18 @@ export interface TasksRouteDependencies {
   listCategoriesByType: ListCategoriesByType;
 }
 
-async function runOrMapError<T>(fn: () => Promise<T>): Promise<Response> {
-  try {
-    const result = await fn();
-    // Si el handler ya construyó un Response (p. ej. validation 400), pasarlo
-    // tal cual — sino, envolver el resultado en un JSON 200.
-    if (result instanceof Response) return result;
-    return Response.json(result);
-  } catch (err) {
-    const { status, body } = mapDomainErrorToStatus(err);
-    return Response.json(body, { status });
-  }
-}
+/* Inputs: los del contract (la API no re-declara lo que el contract define). */
+type ListTasksInput = z.infer<typeof listTasksInputSchema>;
+type GetTaskInput = z.infer<typeof getTaskInputSchema>;
+type CreateTaskInput = z.infer<typeof createTaskInputSchema>;
+type UpdateTaskInput = z.infer<typeof updateTaskInputSchema>;
+type MoveTaskInput = z.infer<typeof moveTaskInputSchema>;
+type DeleteTaskInput = z.infer<typeof deleteTaskInputSchema>;
+type CreateTaskStateInput = z.infer<typeof createTaskStateInputSchema>;
+type UpdateTaskStateInput = z.infer<typeof updateTaskStateInputSchema>;
+type DeleteTaskStateInput = z.infer<typeof deleteTaskStateInputSchema>;
+type ReorderTaskStatesInput = z.infer<typeof reorderTaskStatesInputSchema>;
+type ListClientsSearchInput = z.infer<typeof listClientsSearchInputSchema>;
 
 // ─── Domain → wire mappers (camelCase → snake_case) ─────────────────────────
 
@@ -158,218 +166,203 @@ function asCategoryForForm(row: CategoryRow): CategoryForForm {
   };
 }
 
-// ──────────────────────────────────────────────────────────────────────────
-// Handlers
-// ──────────────────────────────────────────────────────────────────────────
-
-export function createListTasksHandler(deps: TasksRouteDependencies) {
-  return async (event: H3Event): Promise<Response> =>
-    runOrMapError(async () => {
-      const userId = readUserId(event);
-      const body = await readValidatedBody(event, listTasksInputSchema.parse);
-      const rows = await deps.listTasks.execute({
-        userId,
-        search: body.search,
-      });
-      return rows.map(asTask);
-    });
+/**
+ * Error de input que la API rechaza antes de tocar la base.
+ *
+ * `INVALID_INPUT` está declarado en el mapa de errores del contract
+ * (`packages/contract/src/task/contracts.ts`): sin esa declaración, oRPC
+ * degrada el error a `defined: false` y el cliente pierde la señal de que
+ * el error es parte del contrato de la procedure.
+ */
+function invalidInput(message: string): ORPCError<string, unknown> {
+  return new ORPCError("INVALID_INPUT", {
+    status: 400,
+    defined: true,
+    message,
+  });
 }
 
-export function createGetTaskHandler(deps: TasksRouteDependencies) {
-  return async (event: H3Event): Promise<Response> =>
-    runOrMapError(async () => {
-      const userId = readUserId(event);
-      const body = await readValidatedBody(event, getTaskInputSchema.parse);
+// ──────────────────────────────────────────────────────────────────────────
+// Procedures
+// ──────────────────────────────────────────────────────────────────────────
+
+export function createTaskProcedures(deps: TasksRouteDependencies) {
+  return {
+    list: async ({ input, context }: ProcedureOptions<ListTasksInput>) => {
+      const userId = await requireUserId(context);
+      const rows = await deps.listTasks.execute({
+        userId,
+        search: input.search,
+      });
+      return rows.map(asTask);
+    },
+
+    get: async ({ input, context }: ProcedureOptions<GetTaskInput>) => {
+      const userId = await requireUserId(context);
       return asTask(
         await deps.getTask.execute({
           userId,
-          taskId: body.task_id,
+          taskId: input.task_id,
         }),
       );
-    });
-}
+    },
 
-export function createCreateTaskHandler(deps: TasksRouteDependencies) {
-  return async (event: H3Event): Promise<Response> =>
-    runOrMapError(async () => {
-      const userId = readUserId(event);
-      const body = await readValidatedBody(event, createTaskInputSchema.parse);
-      if (!body.task_type_id) {
-        return Response.json(
-          { error: "task_type_id is required", code: "INVALID_INPUT" },
-          { status: 400 },
-        );
+    create: async ({ input, context }: ProcedureOptions<CreateTaskInput>) => {
+      const userId = await requireUserId(context);
+      if (!input.task_type_id) {
+        throw invalidInput("task_type_id is required");
       }
-      if (!body.task_tast_id) {
-        return Response.json(
-          { error: "task_tast_id is required", code: "INVALID_INPUT" },
-          { status: 400 },
-        );
+      if (!input.task_tast_id) {
+        throw invalidInput("task_tast_id is required");
       }
       return asTask(
         await deps.createTask.execute({
           userId,
-          title: body.task_title,
-          description: body.task_description ?? null,
-          typeId: body.task_type_id,
-          categoryId: body.task_cate_id ?? null,
-          clientId: body.task_clie_id ?? null,
-          stateId: body.task_tast_id,
-          dueDate: body.task_due_date ?? null,
+          title: input.task_title,
+          description: input.task_description ?? null,
+          typeId: input.task_type_id,
+          categoryId: input.task_cate_id ?? null,
+          clientId: input.task_clie_id ?? null,
+          stateId: input.task_tast_id,
+          dueDate: input.task_due_date ?? null,
         }),
       );
-    });
-}
+    },
 
-export function createUpdateTaskHandler(deps: TasksRouteDependencies) {
-  return async (event: H3Event): Promise<Response> =>
-    runOrMapError(async () => {
-      const userId = readUserId(event);
-      const body = await readValidatedBody(event, updateTaskInputSchema.parse);
+    update: async ({ input, context }: ProcedureOptions<UpdateTaskInput>) => {
+      const userId = await requireUserId(context);
       return asTask(
         await deps.updateTask.execute({
           userId,
-          taskId: body.task_id,
+          taskId: input.task_id,
           patch: {
-            title: body.task_title,
-            description: body.task_description,
-            typeId: body.task_type_id ?? undefined,
-            categoryId: body.task_cate_id ?? undefined,
-            clientId: body.task_clie_id ?? undefined,
-            dueDate: body.task_due_date,
+            title: input.task_title,
+            description: input.task_description,
+            typeId: input.task_type_id ?? undefined,
+            categoryId: input.task_cate_id ?? undefined,
+            clientId: input.task_clie_id ?? undefined,
+            dueDate: input.task_due_date,
           },
         }),
       );
-    });
-}
+    },
 
-export function createMoveTaskHandler(deps: TasksRouteDependencies) {
-  return async (event: H3Event): Promise<Response> =>
-    runOrMapError(async () => {
-      const userId = readUserId(event);
-      const body = await readValidatedBody(event, moveTaskInputSchema.parse);
+    move: async ({ input, context }: ProcedureOptions<MoveTaskInput>) => {
+      const userId = await requireUserId(context);
       await deps.moveTask.execute({
         userId,
-        taskId: body.task_id,
-        targetStateId: body.target_state_id,
-        prevTaskId: body.prev_task_id,
-        nextTaskId: body.next_task_id,
+        taskId: input.task_id,
+        targetStateId: input.target_state_id,
+        prevTaskId: input.prev_task_id,
+        nextTaskId: input.next_task_id,
       });
       return { ok: true as const };
-    });
-}
+    },
 
-export function createRemoveTaskHandler(deps: TasksRouteDependencies) {
-  return async (event: H3Event): Promise<Response> =>
-    runOrMapError(async () => {
-      const userId = readUserId(event);
-      const body = await readValidatedBody(event, deleteTaskInputSchema.parse);
+    remove: async ({ input, context }: ProcedureOptions<DeleteTaskInput>) => {
+      const userId = await requireUserId(context);
       await deps.deleteTask.execute({
         userId,
-        taskId: body.task_id,
+        taskId: input.task_id,
       });
       return { ok: true as const };
-    });
-}
+    },
 
-export function createListTaskStatesHandler(deps: TasksRouteDependencies) {
-  return async (event: H3Event): Promise<Response> =>
-    runOrMapError(async () => {
-      const userId = readUserId(event);
-      const rows = await deps.listTaskStates.execute({ userId });
-      return rows.map(asTaskState);
-    });
-}
+    states: {
+      list: async ({ context }: ProcedureOptions<unknown>) => {
+        const userId = await requireUserId(context);
+        const rows = await deps.listTaskStates.execute({ userId });
+        return rows.map(asTaskState);
+      },
 
-export function createCreateTaskStateHandler(deps: TasksRouteDependencies) {
-  return async (event: H3Event): Promise<Response> =>
-    runOrMapError(async () => {
-      const userId = readUserId(event);
-      const body = await readValidatedBody(
-        event,
-        createTaskStateInputSchema.parse,
-      );
-      const row = await deps.createTaskState.execute({
-        userId,
-        name: body.tast_name,
-        color: body.tast_color ?? null,
-      });
-      return asTaskState(row);
-    });
-}
-
-export function createUpdateTaskStateHandler(deps: TasksRouteDependencies) {
-  return async (event: H3Event): Promise<Response> =>
-    runOrMapError(async () => {
-      const userId = readUserId(event);
-      const body = await readValidatedBody(
-        event,
-        updateTaskStateInputSchema.parse,
-      );
-      return asTaskState(
-        await deps.updateTaskState.execute({
+      create: async ({
+        input,
+        context,
+      }: ProcedureOptions<CreateTaskStateInput>) => {
+        const userId = await requireUserId(context);
+        const row = await deps.createTaskState.execute({
           userId,
-          stateId: body.tast_id,
-          patch: {
-            name: body.tast_name,
-            order: body.tast_order,
-            color: body.tast_color,
-          },
-        }),
-      );
-    });
+          name: input.tast_name,
+          color: input.tast_color ?? null,
+        });
+        return asTaskState(row);
+      },
+
+      update: async ({
+        input,
+        context,
+      }: ProcedureOptions<UpdateTaskStateInput>) => {
+        const userId = await requireUserId(context);
+        return asTaskState(
+          await deps.updateTaskState.execute({
+            userId,
+            stateId: input.tast_id,
+            patch: {
+              name: input.tast_name,
+              order: input.tast_order,
+              color: input.tast_color,
+            },
+          }),
+        );
+      },
+
+      remove: async ({
+        input,
+        context,
+      }: ProcedureOptions<DeleteTaskStateInput>) => {
+        const userId = await requireUserId(context);
+        await deps.deleteTaskState.execute({
+          userId,
+          stateId: input.tast_id,
+        });
+        return { ok: true as const };
+      },
+
+      reorder: async ({
+        input,
+        context,
+      }: ProcedureOptions<ReorderTaskStatesInput>) => {
+        const userId = await requireUserId(context);
+        await deps.reorderTaskStates.execute({
+          userId,
+          stateOrders: input.map((s) => ({
+            id: s.tast_id,
+            order: s.tast_order,
+          })),
+        });
+        return { ok: true as const };
+      },
+    },
+
+    clients: {
+      search: async ({
+        input,
+        context,
+      }: ProcedureOptions<ListClientsSearchInput>) => {
+        const userId = await requireUserId(context);
+        const rows = await deps.listClientsForSelector.execute({
+          userId,
+          query: input.query,
+          limit: input.limit,
+        });
+        return rows.map(asClientListItem);
+      },
+    },
+  };
 }
 
-export function createRemoveTaskStateHandler(deps: TasksRouteDependencies) {
-  return async (event: H3Event): Promise<Response> =>
-    runOrMapError(async () => {
-      const userId = readUserId(event);
-      const body = await readValidatedBody(
-        event,
-        deleteTaskStateInputSchema.parse,
-      );
-      await deps.deleteTaskState.execute({
-        userId,
-        stateId: body.tast_id,
-      });
-      return { ok: true as const };
-    });
-}
+// ──────────────────────────────────────────────────────────────────────────
+// Endpoints legacy (fuera del contract): siguen siendo handlers H3Event
+// ──────────────────────────────────────────────────────────────────────────
 
-export function createReorderTaskStatesHandler(deps: TasksRouteDependencies) {
-  return async (event: H3Event): Promise<Response> =>
-    runOrMapError(async () => {
-      const userId = readUserId(event);
-      const body = await readValidatedBody(
-        event,
-        reorderTaskStatesInputSchema.parse,
-      );
-      await deps.reorderTaskStates.execute({
-        userId,
-        stateOrders: body.map((s: { tast_id: string; tast_order: number }) => ({
-          id: s.tast_id,
-          order: s.tast_order,
-        })),
-      });
-      return { ok: true as const };
-    });
-}
-
-export function createListClientsSearchHandler(deps: TasksRouteDependencies) {
-  return async (event: H3Event): Promise<Response> =>
-    runOrMapError(async () => {
-      const userId = readUserId(event);
-      const query = getQuery(event);
-      const body = listClientsSearchInputSchema.parse(query);
-      const rows = await deps.listClientsForSelector.execute({
-        userId,
-        query: body.query,
-        limit: body.limit,
-      });
-      return rows.map(asClientListItem);
-    });
-}
-
+/**
+ * `tasks/types-for-form`: el listado de tipos para el formulario de task.
+ *
+ * NO está en el contract y NO se sirve por oRPC: su wire es un array JSON
+ * pelado (no el envelope `{json: …}`) y su input viaja en el QUERY STRING,
+ * no en el body. El frontend lo consume con un `fetch` crudo
+ * (`apps/web/app/shared/vendor/orpc/client.ts`).
+ */
 export function createListTypesForFormHandler(deps: TasksRouteDependencies) {
   return async (event: H3Event): Promise<Response> =>
     runOrMapError(async () => {
@@ -384,6 +377,10 @@ export function createListTypesForFormHandler(deps: TasksRouteDependencies) {
     });
 }
 
+/**
+ * `tasks/categories-by-type`: las categorías de un tipo (la cascada del
+ * drawer). Mismo motivo que `types-for-form` para seguir fuera de oRPC.
+ */
 export function createListCategoriesByTypeHandler(
   deps: TasksRouteDependencies,
 ) {
@@ -398,4 +395,24 @@ export function createListCategoriesByTypeHandler(
       });
       return rows.map(asCategoryForForm);
     });
+}
+
+/**
+ * Corre el handler y traduce una excepción a la respuesta de la API.
+ *
+ * Los dos endpoints legacy son los únicos que quedan con este contrato de
+ * respuesta (status + body plano): las procedures oRPC tiran el error y lo
+ * traduce el servidor (`rpc-server.ts`).
+ */
+async function runOrMapError<T>(fn: () => Promise<T>): Promise<Response> {
+  try {
+    const result = await fn();
+    // Si el handler ya construyó un Response (p. ej. validation 400), pasarlo
+    // tal cual — sino, envolver el resultado en un JSON 200.
+    if (result instanceof Response) return result;
+    return Response.json(result);
+  } catch (err) {
+    const { status, body } = mapDomainErrorToStatus(err);
+    return Response.json(body, { status });
+  }
 }

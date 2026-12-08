@@ -167,7 +167,16 @@ export const moveTaskInputSchema = z.object({
    prev_task_id: uuidSchema.optional(),
    next_task_id: uuidSchema.optional(),
 });
-export const moveTaskOutputSchema = taskSchema;
+/**
+ * `move` devuelve el acknowledges, NO la task movida.
+ *
+ * El handler histórico (`createMoveTaskHandler`) respondía `{ok: true}` y
+ * el contrato declaraba `taskSchema`: como el contrato nunca se sirvió,
+ * nadie notó la contradicción. El wire manda: la API devuelve `{ok: true}`
+ * y así se sigue devolviendo (S3 — el transporte cambia, el contrato de
+ * wire no).
+ */
+export const moveTaskOutputSchema = z.object({ ok: z.literal(true) });
 
 export const deleteTaskInputSchema = z.object({ task_id: uuidSchema });
 export const deleteTaskOutputSchema = z.object({ ok: z.literal(true) });
@@ -180,7 +189,13 @@ export const listTaskStatesOutputSchema = z.array(taskStateSchema);
 
 export const createTaskStateInputSchema = z.object({
    tast_name: taskStateTitleSchema,
-   tast_order: tastOrderSchema,
+   /**
+    * El orden NO lo decide el cliente: `CreateTaskState` lo calcula
+    * (`max + 1`, la columna nueva va al final del kanban). El handler
+    * histórico lo ignoraba en silencio mientras el contrato lo pedía —
+    * el contrato dice ahora lo que la API hace.
+    */
+   tast_order: tastOrderSchema.optional(),
    tast_color: dataColorSchema.nullable().optional(),
 });
 export const createTaskStateOutputSchema = taskStateSchema;
@@ -226,7 +241,27 @@ export const listCategoriesByTypeOutputSchema = z.array(categoryForFormSchema);
 /*  Contract router                                                */
 /* ============================================================== */
 
-export const tasksContract = oc.prefix("/tasks").router({
+/**
+ * Errores del contexto tasks.
+ *
+ * El mapa vive en el contract porque oRPC lo usa para validar los errores
+ * que la procedure lanza: un error con `defined: true` cuyo `code` no está
+ * declarado acá (o cuyo status no coincide) vuelve al cliente como
+ * `defined: false` (L9).
+ *
+ * Los status son los que mapea `mapDomainErrorToStatus`
+ * (`apps/api/src/http/error-mapping.ts`).
+ */
+export const tasksErrors = {
+   UNAUTHORIZED: { status: 401 },
+   INVALID_INPUT: { status: 400 },
+   TASK_NOT_FOUND: { status: 404 },
+   TASK_STATE_NOT_FOUND: { status: 404 },
+   INVALID_KANBAN_ORDER: { status: 409 },
+   INVALID_STATE_TRANSITION: { status: 409 },
+};
+
+export const tasksContract = oc.prefix("/tasks").errors(tasksErrors).router({
    list: oc.input(listTasksInputSchema).output(listTasksOutputSchema),
    get: oc.input(getTaskInputSchema).output(getTaskOutputSchema),
    create: oc.input(createTaskInputSchema).output(createTaskOutputSchema),
@@ -252,16 +287,6 @@ export const tasksContract = oc.prefix("/tasks").router({
      search: oc
        .input(listClientsSearchInputSchema)
        .output(listClientsSearchOutputSchema),
-   }),
-   types: oc.router({
-     listForForm: oc
-       .input(listTypesForFormInputSchema)
-       .output(listTypesForFormOutputSchema),
-   }),
-   categories: oc.router({
-     listByType: oc
-       .input(listCategoriesByTypeInputSchema)
-       .output(listCategoriesByTypeOutputSchema),
    }),
 });
 

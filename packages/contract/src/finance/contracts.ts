@@ -89,15 +89,27 @@ export const updateIncomeInputSchema = z.object({
 
 export const removeIncomeInputSchema = z.object({ inco_id: uuidSchema });
 
+export const getIncomeInputSchema = z.object({ inco_id: uuidSchema });
+
+/**
+ * Errores del contexto incomes.
+ *
+ * El mapa vive en el contract porque oRPC valida contra él los errores que
+ * la procedure lanza: un `code` no declarado (o un status que no coincide)
+ * degrada el error a `defined: false` (L9). Los status son los de
+ * `mapDomainErrorToStatus` (`apps/api/src/http/error-mapping.ts`).
+ */
+export const incomesErrors = {
+  UNAUTHORIZED: { status: 401 },
+  INCOME_NOT_FOUND: { status: 404 },
+  INVALID_INCOME_INPUT: { status: 400 },
+};
+
 export const incomesContract = oc
-  .errors({
-    UNAUTHORIZED: { message: "Authentication required" },
-    NOT_FOUND: { message: "Income not found" },
-    VALIDATION: { message: "Invalid input" },
-  })
+  .errors(incomesErrors)
   .router({
     list: oc.input(listMovementsInputSchema).output(z.array(incomeSchema)),
-    get: oc.input(z.object({ inco_id: uuidSchema })).output(incomeSchema),
+    get: oc.input(getIncomeInputSchema).output(incomeSchema),
     create: oc.input(createIncomeInputSchema).output(incomeSchema),
     update: oc.input(updateIncomeInputSchema).output(incomeSchema),
     remove: oc.input(removeIncomeInputSchema).output(okOutputSchema),
@@ -152,15 +164,19 @@ export const updateExpenseInputSchema = z.object({
 
 export const removeExpenseInputSchema = z.object({ expe_id: uuidSchema });
 
+export const getExpenseInputSchema = z.object({ expe_id: uuidSchema });
+
+export const expensesErrors = {
+  UNAUTHORIZED: { status: 401 },
+  EXPENSE_NOT_FOUND: { status: 404 },
+  INVALID_EXPENSE_INPUT: { status: 400 },
+};
+
 export const expensesContract = oc
-  .errors({
-    UNAUTHORIZED: { message: "Authentication required" },
-    NOT_FOUND: { message: "Expense not found" },
-    VALIDATION: { message: "Invalid input" },
-  })
+  .errors(expensesErrors)
   .router({
     list: oc.input(listMovementsInputSchema).output(z.array(expenseSchema)),
-    get: oc.input(z.object({ expe_id: uuidSchema })).output(expenseSchema),
+    get: oc.input(getExpenseInputSchema).output(expenseSchema),
     create: oc.input(createExpenseInputSchema).output(expenseSchema),
     update: oc.input(updateExpenseInputSchema).output(expenseSchema),
     remove: oc.input(removeExpenseInputSchema).output(okOutputSchema),
@@ -204,15 +220,19 @@ export const updateTransferInputSchema = z.object({
 
 export const removeTransferInputSchema = z.object({ tran_id: uuidSchema });
 
+export const getTransferInputSchema = z.object({ tran_id: uuidSchema });
+
+export const transfersErrors = {
+  UNAUTHORIZED: { status: 401 },
+  TRANSFER_NOT_FOUND: { status: 404 },
+  INVALID_TRANSFER_INPUT: { status: 400 },
+};
+
 export const transfersContract = oc
-  .errors({
-    UNAUTHORIZED: { message: "Authentication required" },
-    NOT_FOUND: { message: "Transfer not found" },
-    VALIDATION: { message: "Invalid input" },
-  })
+  .errors(transfersErrors)
   .router({
     list: oc.input(listMovementsInputSchema).output(z.array(transferSchema)),
-    get: oc.input(z.object({ tran_id: uuidSchema })).output(transferSchema),
+    get: oc.input(getTransferInputSchema).output(transferSchema),
     create: oc.input(createTransferInputSchema).output(transferSchema),
     update: oc.input(updateTransferInputSchema).output(transferSchema),
     remove: oc.input(removeTransferInputSchema).output(okOutputSchema),
@@ -250,12 +270,14 @@ export const createAccountInputSchema = z.object({
   acco_initial_amount: decimalAmountSchema("initial amount", true),
 });
 
+export const accountsErrors = {
+  UNAUTHORIZED: { status: 401 },
+  ACCOUNT_NOT_FOUND: { status: 404 },
+  INVALID_ACCOUNT_INPUT: { status: 400 },
+};
+
 export const accountsContract = oc
-  .errors({
-    UNAUTHORIZED: { message: "Authentication required" },
-    NOT_FOUND: { message: "Account not found" },
-    VALIDATION: { message: "Invalid input" },
-  })
+  .errors(accountsErrors)
   .router({
     list: oc.output(z.array(accountSchema)),
     create: oc.input(createAccountInputSchema).output(accountSchema),

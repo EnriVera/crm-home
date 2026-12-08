@@ -1,5 +1,6 @@
 export * from "./types-contracts.js";
 export * from "./categories-contracts.js";
+export * from "./contracts.js";
 
 import { z } from "zod";
 import {

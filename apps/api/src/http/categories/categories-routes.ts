@@ -1,26 +1,19 @@
-import type { H3Event } from "h3";
-import { readValidatedBody } from "h3";
 import { z } from "zod";
+import {
+  listCategoriesInputSchema,
+  createCategoryInputSchema,
+  updateCategoryInputSchema,
+  removeCategoryInputSchema,
+} from "@crm/contract/config";
 import type { ListCategories } from "../../application/categories/list-categories";
 import type { CreateCategory } from "../../application/categories/create-category";
 import type { UpdateCategory } from "../../application/categories/update-category";
 import type { RemoveCategory } from "../../application/categories/remove-category";
-import {
-  CategoryNotFound,
-  InvalidCategoryInput,
-} from "../../application/categories/errors";
-import { mapDomainErrorToStatus } from "../error-mapping";
-import { readUserId } from "../request-user";
+import type { ProcedureOptions } from "../orpc-bridge";
+import { requireUserId } from "../request-user";
 
 /**
- * Entry HTTP del módulo `categories` (tab `categorías` en /config).
- *
- * Sigue el patrón de `types-routes.ts`:
- *  - `readUserId(event)` inyectado por el dispatch wrapper desde la
- *    session cookie (leído como header `X-User-Id` por el router).
- *  - `readValidatedBody(event, zodSchema.parse)` valida el body con
- *    Zod antes de invocar el use case.
- *  - Errores mapeados con el helper compartido `mapDomainErrorToStatus`.
+ * Procedures oRPC del contexto `categories` (tab `categorías` en /config).
  *
  * Una categoría siempre pertenece a un type (`cate_type_id NOT NULL`).
  */
@@ -32,52 +25,10 @@ export interface CategoriesRouteDependencies {
   removeCategory: RemoveCategory;
 }
 
-const listCategoriesInputSchema = z.object({
-  search: z.string().max(100).default(""),
-  typeId: z.string().uuid().nullable().default(null),
-  limit: z.number().int().min(1).max(100).default(50),
-});
-
-const createCategoryInputSchema = z.object({
-  cate_name: z.string().min(1).max(255),
-  cate_type_id: z.string().uuid(),
-  cate_color: z
-    .enum([
-      "data-blue",
-      "data-green",
-      "data-pink",
-      "data-cyan",
-      "data-amber",
-      "data-purple",
-      "data-red",
-      "data-gray",
-    ])
-    .nullable()
-    .optional(),
-});
-
-const updateCategoryInputSchema = z.object({
-  cate_id: z.string().uuid(),
-  cate_name: z.string().min(1).max(255).optional(),
-  cate_type_id: z.string().uuid().optional(),
-  cate_color: z
-    .enum([
-      "data-blue",
-      "data-green",
-      "data-pink",
-      "data-cyan",
-      "data-amber",
-      "data-purple",
-      "data-red",
-      "data-gray",
-    ])
-    .nullable()
-    .optional(),
-});
-
-const removeCategoryInputSchema = z.object({
-  cate_id: z.string().uuid(),
-});
+type ListCategoriesInput = z.infer<typeof listCategoriesInputSchema>;
+type CreateCategoryInput = z.infer<typeof createCategoryInputSchema>;
+type UpdateCategoryInput = z.infer<typeof updateCategoryInputSchema>;
+type RemoveCategoryInput = z.infer<typeof removeCategoryInputSchema>;
 
 function mapCategoryRowToContract(row: {
   id: string;
@@ -95,89 +46,61 @@ function mapCategoryRowToContract(row: {
   };
 }
 
-export function createListCategoriesHandler(deps: CategoriesRouteDependencies) {
-  return async (event: H3Event): Promise<Response> => {
-    try {
-      const userId = readUserId(event);
-      const body = await readValidatedBody(
-        event,
-        listCategoriesInputSchema.parse,
-      );
+export function createCategoryProcedures(deps: CategoriesRouteDependencies) {
+  return {
+    list: async ({
+      input,
+      context,
+    }: ProcedureOptions<ListCategoriesInput>) => {
+      const userId = await requireUserId(context);
       const rows = await deps.listCategories.execute({
         userId,
-        search: body.search,
-        typeId: body.typeId,
-        limit: body.limit,
+        search: input.search,
+        typeId: input.typeId,
+        limit: input.limit,
       });
-      return Response.json(rows.map(mapCategoryRowToContract));
-    } catch (err) {
-      const { status, body } = mapDomainErrorToStatus(err);
-      return Response.json(body, { status });
-    }
-  };
-}
+      return rows.map(mapCategoryRowToContract);
+    },
 
-export function createCreateCategoryHandler(deps: CategoriesRouteDependencies) {
-  return async (event: H3Event): Promise<Response> => {
-    try {
-      const userId = readUserId(event);
-      const body = await readValidatedBody(
-        event,
-        createCategoryInputSchema.parse,
-      );
+    create: async ({
+      input,
+      context,
+    }: ProcedureOptions<CreateCategoryInput>) => {
+      const userId = await requireUserId(context);
       const row = await deps.createCategory.execute({
         userId,
-        name: body.cate_name,
-        typeId: body.cate_type_id,
-        color: body.cate_color ?? null,
+        name: input.cate_name,
+        typeId: input.cate_type_id,
+        color: input.cate_color ?? null,
       });
-      return Response.json(mapCategoryRowToContract(row), { status: 201 });
-    } catch (err) {
-      const { status, body } = mapDomainErrorToStatus(err);
-      return Response.json(body, { status });
-    }
-  };
-}
+      return mapCategoryRowToContract(row);
+    },
 
-export function createUpdateCategoryHandler(deps: CategoriesRouteDependencies) {
-  return async (event: H3Event): Promise<Response> => {
-    try {
-      const userId = readUserId(event);
-      const body = await readValidatedBody(
-        event,
-        updateCategoryInputSchema.parse,
-      );
+    update: async ({
+      input,
+      context,
+    }: ProcedureOptions<UpdateCategoryInput>) => {
+      const userId = await requireUserId(context);
       const row = await deps.updateCategory.execute({
         userId,
-        categoryId: body.cate_id,
-        name: body.cate_name,
-        typeId: body.cate_type_id,
-        color: body.cate_color,
+        categoryId: input.cate_id,
+        name: input.cate_name,
+        typeId: input.cate_type_id,
+        color: input.cate_color,
       });
-      return Response.json(mapCategoryRowToContract(row));
-    } catch (err) {
-      const { status, body } = mapDomainErrorToStatus(err);
-      return Response.json(body, { status });
-    }
-  };
-}
+      return mapCategoryRowToContract(row);
+    },
 
-export function createRemoveCategoryHandler(deps: CategoriesRouteDependencies) {
-  return async (event: H3Event): Promise<Response> => {
-    try {
-      const userId = readUserId(event);
-      const body = await readValidatedBody(
-        event,
-        removeCategoryInputSchema.parse,
-      );
+    remove: async ({
+      input,
+      context,
+    }: ProcedureOptions<RemoveCategoryInput>) => {
+      const userId = await requireUserId(context);
       await deps.removeCategory.execute({
         userId,
-        categoryId: body.cate_id,
+        categoryId: input.cate_id,
       });
-      return Response.json({ ok: true });
-    } catch (err) {
-      const { status, body } = mapDomainErrorToStatus(err);
-      return Response.json(body, { status });
-    }
+      return { ok: true as const };
+    },
   };
 }

@@ -1,25 +1,22 @@
-import type { H3Event } from "h3";
-import { readValidatedBody } from "h3";
+import { z } from "zod";
 import {
   listMovementsInputSchema,
   createExpenseInputSchema,
   updateExpenseInputSchema,
   removeExpenseInputSchema,
+  getExpenseInputSchema,
 } from "@crm/contract/finance";
-import { z } from "zod";
 import { ListExpenses } from "../../application/expenses/list-expenses";
 import { CreateExpense } from "../../application/expenses/create-expense";
 import { UpdateExpense } from "../../application/expenses/update-expense";
 import { RemoveExpense } from "../../application/expenses/remove-expense";
-import {
-  ExpenseNotFound,
-  InvalidExpenseInput,
-} from "../../application/expenses/errors";
-import { mapDomainErrorToStatus } from "../error-mapping";
-import { readUserId } from "../request-user";
+import { ExpenseNotFound } from "../../application/expenses/errors";
+import type { ProcedureOptions } from "../orpc-bridge";
+import { requireUserId } from "../request-user";
 
 /**
- * Entry HTTP del módulo `expenses`. Mismo patrón que `incomes-routes.ts`.
+ * Procedures oRPC del contexto `expenses`. Mismo patrón que
+ * `incomes-routes.ts`.
  */
 
 export interface ExpensesRouteDependencies {
@@ -29,9 +26,11 @@ export interface ExpensesRouteDependencies {
   removeExpense: RemoveExpense;
 }
 
-const getExpenseInputSchema = z.object({
-  expe_id: z.string().uuid(),
-});
+type ListMovementsInput = z.infer<typeof listMovementsInputSchema>;
+type CreateExpenseInput = z.infer<typeof createExpenseInputSchema>;
+type UpdateExpenseInput = z.infer<typeof updateExpenseInputSchema>;
+type RemoveExpenseInput = z.infer<typeof removeExpenseInputSchema>;
+type GetExpenseInput = z.infer<typeof getExpenseInputSchema>;
 
 function mapExpenseRowToContract(row: {
   id: string;
@@ -59,34 +58,22 @@ function mapExpenseRowToContract(row: {
   };
 }
 
-export function createListExpensesHandler(deps: ExpensesRouteDependencies) {
-  return async (event: H3Event): Promise<Response> => {
-    try {
-      const userId = readUserId(event);
-      const body = await readValidatedBody(
-        event,
-        listMovementsInputSchema.parse,
-      );
+export function createExpenseProcedures(deps: ExpensesRouteDependencies) {
+  return {
+    list: async ({ input, context }: ProcedureOptions<ListMovementsInput>) => {
+      const userId = await requireUserId(context);
       const rows = await deps.listExpenses.execute({
         userId,
-        search: body.search,
-        dateFrom: body.date_from,
-        dateTo: body.date_to,
-        limit: body.limit,
+        search: input.search,
+        dateFrom: input.date_from,
+        dateTo: input.date_to,
+        limit: input.limit,
       });
-      return Response.json(rows.map(mapExpenseRowToContract));
-    } catch (err) {
-      const { status, body } = mapDomainErrorToStatus(err);
-      return Response.json(body, { status });
-    }
-  };
-}
+      return rows.map(mapExpenseRowToContract);
+    },
 
-export function createGetExpenseHandler(deps: ExpensesRouteDependencies) {
-  return async (event: H3Event): Promise<Response> => {
-    try {
-      const userId = readUserId(event);
-      const body = await readValidatedBody(event, getExpenseInputSchema.parse);
+    get: async ({ input, context }: ProcedureOptions<GetExpenseInput>) => {
+      const userId = await requireUserId(context);
       const result = await deps.listExpenses.execute({
         userId,
         search: "",
@@ -94,94 +81,60 @@ export function createGetExpenseHandler(deps: ExpensesRouteDependencies) {
         dateTo: null,
         limit: 100,
       });
-      const found = result.find((row) => row.id === body.expe_id);
+      const found = result.find((row) => row.id === input.expe_id);
       if (!found) {
-        return Response.json(
-          {
-            defined: true,
-            code: "EXPENSE_NOT_FOUND",
-            message: "Expense not found",
-          },
-          { status: 404 },
-        );
+        throw new ExpenseNotFound();
       }
-      return Response.json(mapExpenseRowToContract(found));
-    } catch (err) {
-      const { status, body } = mapDomainErrorToStatus(err);
-      return Response.json(body, { status });
-    }
-  };
-}
+      return mapExpenseRowToContract(found);
+    },
 
-export function createExpenseHandler(deps: ExpensesRouteDependencies) {
-  return async (event: H3Event): Promise<Response> => {
-    try {
-      const userId = readUserId(event);
-      const body = await readValidatedBody(
-        event,
-        createExpenseInputSchema.parse,
-      );
+    create: async ({
+      input,
+      context,
+    }: ProcedureOptions<CreateExpenseInput>) => {
+      const userId = await requireUserId(context);
       const row = await deps.createExpense.execute({
         userId,
-        accountId: body.expe_account_id,
-        amount: body.expe_amount,
-        currencyId: body.expe_currency_id,
-        description: body.expe_description ?? null,
-        category: body.expe_category ?? null,
-        date: body.expe_date,
-        receiptUrl: body.expe_receipt_url ?? null,
+        accountId: input.expe_account_id,
+        amount: input.expe_amount,
+        currencyId: input.expe_currency_id,
+        description: input.expe_description ?? null,
+        category: input.expe_category ?? null,
+        date: input.expe_date,
+        receiptUrl: input.expe_receipt_url ?? null,
       });
-      return Response.json(mapExpenseRowToContract(row), { status: 201 });
-    } catch (err) {
-      const { status, body } = mapDomainErrorToStatus(err);
-      return Response.json(body, { status });
-    }
-  };
-}
+      return mapExpenseRowToContract(row);
+    },
 
-export function updateExpenseHandler(deps: ExpensesRouteDependencies) {
-  return async (event: H3Event): Promise<Response> => {
-    try {
-      const userId = readUserId(event);
-      const body = await readValidatedBody(
-        event,
-        updateExpenseInputSchema.parse,
-      );
+    update: async ({
+      input,
+      context,
+    }: ProcedureOptions<UpdateExpenseInput>) => {
+      const userId = await requireUserId(context);
       const row = await deps.updateExpense.execute({
         userId,
-        expenseId: body.expe_id,
-        accountId: body.expe_account_id,
-        amount: body.expe_amount,
-        currencyId: body.expe_currency_id,
-        description: body.expe_description,
-        category: body.expe_category,
-        date: body.expe_date,
-        receiptUrl: body.expe_receipt_url,
+        expenseId: input.expe_id,
+        accountId: input.expe_account_id,
+        amount: input.expe_amount,
+        currencyId: input.expe_currency_id,
+        description: input.expe_description,
+        category: input.expe_category,
+        date: input.expe_date,
+        receiptUrl: input.expe_receipt_url,
       });
-      return Response.json(mapExpenseRowToContract(row));
-    } catch (err) {
-      const { status, body } = mapDomainErrorToStatus(err);
-      return Response.json(body, { status });
-    }
-  };
-}
+      return mapExpenseRowToContract(row);
+    },
 
-export function removeExpenseHandler(deps: ExpensesRouteDependencies) {
-  return async (event: H3Event): Promise<Response> => {
-    try {
-      const userId = readUserId(event);
-      const body = await readValidatedBody(
-        event,
-        removeExpenseInputSchema.parse,
-      );
+    remove: async ({
+      input,
+      context,
+    }: ProcedureOptions<RemoveExpenseInput>) => {
+      const userId = await requireUserId(context);
       await deps.removeExpense.execute({
         userId,
-        expenseId: body.expe_id,
+        expenseId: input.expe_id,
       });
-      return Response.json({ ok: true });
-    } catch (err) {
-      const { status, body } = mapDomainErrorToStatus(err);
-      return Response.json(body, { status });
-    }
+      return { ok: true as const };
+    },
   };
 }

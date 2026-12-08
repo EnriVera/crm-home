@@ -1,31 +1,30 @@
-import type { H3Event } from "h3";
-import { readValidatedBody } from "h3";
 import { z } from "zod";
 import {
-  clientEmailSchema,
-  clientLimitSchema,
-  clientNameSchema,
-  clientPhoneSchema,
-  clientSearchSchema,
+  listClientsInputSchema,
+  getClientInputSchema,
+  createClientInputSchema,
+  updateClientInputSchema,
+  removeClientInputSchema,
 } from "@crm/contract/client";
-import { uuidSchema } from "@crm/contract/shared/identifiers";
 import { ListClients } from "../../application/clients/list-clients";
 import { GetClient } from "../../application/clients/get-client";
 import { CreateClient } from "../../application/clients/create-client";
 import { UpdateClient } from "../../application/clients/update-client";
 import { DeleteClient } from "../../application/clients/delete-client";
 import { ListClientDependencies } from "../../application/clients/list-client-dependencies";
+import { ClientNotFound } from "../../application/clients/errors";
 import type { ClientRow } from "../../domain/types";
-import { mapDomainErrorToStatus } from "../error-mapping";
-import { readUserId } from "../request-user";
+import type { ProcedureOptions } from "../orpc-bridge";
+import { requireUserId } from "../request-user";
 
 /**
- * Entry HTTP del módulo `clients`.
+ * Procedures oRPC del contexto `clients`.
  *
- * Sigue el patrón de `tasks-routes.ts`: lee `userId` desde el header
- * `X-User-Id` (inyectado por el dispatch wrapper) y devuelve el output
- * envuelto en un Response JSON. Los errores se mapean con el helper
- * compartido `mapDomainErrorToStatus`.
+ * Antes eran handlers `H3Event` servidos por la tabla de dispatch del
+ * router; ahora son procedures oRPC que el servidor implementa contra el
+ * contract (`packages/contract/src/client/contracts.ts`). El input llega
+ * validado por el schema del contract y el `userId` sale de la sesión
+ * (vía el contexto), no de un header.
  */
 
 export interface ClientsRouteDependencies {
@@ -39,27 +38,11 @@ export interface ClientsRouteDependencies {
 
 // Los schemas de entrada vienen del contrato (`@crm/contract/client`): la
 // API no re-declara lo que el contrato ya define.
-const listClientsInputSchema = z.object({
-  search: clientSearchSchema,
-  limit: clientLimitSchema,
-});
-
-const getClientInputSchema = z.object({ client_id: uuidSchema });
-
-const createClientInputSchema = z.object({
-  client_name: clientNameSchema,
-  client_email: clientEmailSchema,
-  client_phone: clientPhoneSchema,
-});
-
-const updateClientInputSchema = z.object({
-  client_id: uuidSchema,
-  client_name: clientNameSchema.optional(),
-  client_email: clientEmailSchema.optional(),
-  client_phone: clientPhoneSchema.optional(),
-});
-
-const removeClientInputSchema = z.object({ client_id: uuidSchema });
+type ListClientsInput = z.infer<typeof listClientsInputSchema>;
+type GetClientInput = z.infer<typeof getClientInputSchema>;
+type CreateClientInput = z.infer<typeof createClientInputSchema>;
+type UpdateClientInput = z.infer<typeof updateClientInputSchema>;
+type RemoveClientInput = z.infer<typeof removeClientInputSchema>;
 
 function mapClientRowToContract(row: ClientRow) {
   return {
@@ -72,148 +55,86 @@ function mapClientRowToContract(row: ClientRow) {
   };
 }
 
-export function createListClientsHandler(deps: ClientsRouteDependencies) {
-  return async (event: H3Event): Promise<Response> => {
-    try {
-      const userId = readUserId(event);
-      const body = await readValidatedBody(event, listClientsInputSchema.parse);
+export function createClientProcedures(deps: ClientsRouteDependencies) {
+  return {
+    list: async ({ input, context }: ProcedureOptions<ListClientsInput>) => {
+      const userId = await requireUserId(context);
       const rows = await deps.listClients.execute({
         userId,
-        search: body.search,
-        limit: body.limit,
+        search: input.search,
+        limit: input.limit,
       });
-      return Response.json(rows.map(mapClientRowToContract));
-    } catch (err) {
-      const { status, body } = mapDomainErrorToStatus(err);
-      return Response.json(body, { status });
-    }
-  };
-}
+      return rows.map(mapClientRowToContract);
+    },
 
-export function createGetClientHandler(deps: ClientsRouteDependencies) {
-  return async (event: H3Event): Promise<Response> => {
-    try {
-      const userId = readUserId(event);
-      const body = await readValidatedBody(event, getClientInputSchema.parse);
+    get: async ({ input, context }: ProcedureOptions<GetClientInput>) => {
+      const userId = await requireUserId(context);
       // `get` lee por id, no por listado: el lookup de búsqueda tiene un
       // tope de página, así que filtrar la lista en memoria devolvía 404
       // para cualquier client fuera de esa ventana.
       const found = await deps.getClient.execute({
         userId,
-        clientId: body.client_id,
+        clientId: input.client_id,
       });
       if (!found) {
-        return Response.json(
-          {
-            defined: true,
-            code: "CLIENT_NOT_FOUND",
-            message: "Client not found",
-          },
-          { status: 404 },
-        );
+        throw new ClientNotFound();
       }
-      return Response.json(mapClientRowToContract(found));
-    } catch (err) {
-      const { status, body } = mapDomainErrorToStatus(err);
-      return Response.json(body, { status });
-    }
-  };
-}
+      return mapClientRowToContract(found);
+    },
 
-export function createClientHandler(deps: ClientsRouteDependencies) {
-  return async (event: H3Event): Promise<Response> => {
-    try {
-      const userId = readUserId(event);
-      const body = await readValidatedBody(
-        event,
-        createClientInputSchema.parse,
-      );
+    create: async ({ input, context }: ProcedureOptions<CreateClientInput>) => {
+      const userId = await requireUserId(context);
       const row = await deps.createClient.execute({
         userId,
-        name: body.client_name,
-        email: body.client_email ?? null,
-        phone: body.client_phone ?? null,
+        name: input.client_name,
+        email: input.client_email ?? null,
+        phone: input.client_phone ?? null,
       });
-      return Response.json(mapClientRowToContract(row), { status: 201 });
-    } catch (err) {
-      const { status, body } = mapDomainErrorToStatus(err);
-      return Response.json(body, { status });
-    }
-  };
-}
+      return mapClientRowToContract(row);
+    },
 
-export function updateClientHandler(deps: ClientsRouteDependencies) {
-  return async (event: H3Event): Promise<Response> => {
-    try {
-      const userId = readUserId(event);
-      const body = await readValidatedBody(
-        event,
-        updateClientInputSchema.parse,
-      );
+    update: async ({ input, context }: ProcedureOptions<UpdateClientInput>) => {
+      const userId = await requireUserId(context);
       const row = await deps.updateClient.execute({
         userId,
-        clientId: body.client_id,
-        name: body.client_name,
-        email: body.client_email,
-        phone: body.client_phone,
+        clientId: input.client_id,
+        name: input.client_name,
+        email: input.client_email,
+        phone: input.client_phone,
       });
-      return Response.json(mapClientRowToContract(row));
-    } catch (err) {
-      const { status, body } = mapDomainErrorToStatus(err);
-      return Response.json(body, { status });
-    }
-  };
-}
+      return mapClientRowToContract(row);
+    },
 
-export function deleteClientHandler(deps: ClientsRouteDependencies) {
-  return async (event: H3Event): Promise<Response> => {
-    try {
-      const userId = readUserId(event);
-      const body = await readValidatedBody(
-        event,
-        removeClientInputSchema.parse,
-      );
+    remove: async ({ input, context }: ProcedureOptions<RemoveClientInput>) => {
+      const userId = await requireUserId(context);
       await deps.deleteClient.execute({
         userId,
-        clientId: body.client_id,
+        clientId: input.client_id,
       });
-      return Response.json({ ok: true });
-    } catch (err) {
-      const { status, body } = mapDomainErrorToStatus(err);
-      return Response.json(body, { status });
-    }
-  };
-}
+      return { ok: true as const };
+    },
 
-/**
- * Qué tiene enganchado un cliente (PRD-v2 §8.5): la UI lo consulta antes
- * de borrar para pedir una confirmación explícita que liste las
- * dependencias.
- */
-export function listClientDependenciesHandler(
-  deps: ClientsRouteDependencies,
-) {
-  return async (event: H3Event): Promise<Response> => {
-    try {
-      const userId = readUserId(event);
-      const body = await readValidatedBody(
-        event,
-        getClientInputSchema.parse,
-      );
+    /**
+     * Qué tiene enganchado un cliente (PRD-v2 §8.5): la UI lo consulta antes
+     * de borrar para pedir una confirmación explícita que liste las
+     * dependencias.
+     */
+    dependencies: async ({
+      input,
+      context,
+    }: ProcedureOptions<GetClientInput>) => {
+      const userId = await requireUserId(context);
       const result = await deps.listClientDependencies.execute({
         userId,
-        clientId: body.client_id,
+        clientId: input.client_id,
       });
-      return Response.json({
+      return {
         dependencies: result.dependencies.map((dependency) => ({
           task_id: dependency.taskId,
           task_title: dependency.taskTitle,
         })),
         total: result.total,
-      });
-    } catch (err) {
-      const { status, body } = mapDomainErrorToStatus(err);
-      return Response.json(body, { status });
-    }
+      };
+    },
   };
 }

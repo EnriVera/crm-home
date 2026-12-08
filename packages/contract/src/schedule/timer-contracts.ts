@@ -62,12 +62,15 @@ export const listTimerRunsInputSchema = z.object({
    timer_limit: z.number().int().min(1).max(500).default(100),
 });
 
+export const timerErrors = {
+   UNAUTHORIZED: { status: 401 },
+   TIMER_NOT_FOUND: { status: 404 },
+   INVALID_TIMER_INPUT: { status: 400 },
+   TIMER_ALREADY_RUNNING: { status: 409 },
+};
+
 export const timerContract = oc
-   .errors({
-     UNAUTHORIZED: { message: "Authentication required" },
-     NOT_FOUND: { message: "Timer not found" },
-     VALIDATION: { message: "Invalid input" },
-   })
+   .errors(timerErrors)
    .router({
      /** The run that is running right now (null when there is none). */
      current: oc.output(timerRunSchema.nullable()),

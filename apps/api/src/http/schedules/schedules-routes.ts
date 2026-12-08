@@ -1,21 +1,24 @@
-import type { H3Event } from "h3";
-import { readValidatedBody } from "h3";
+import { z } from "zod";
 import {
   createScheduleInputSchema,
   removeScheduleInputSchema,
   updateScheduleInputSchema,
+  listSchedulesInputSchema,
+  getScheduleInputSchema,
 } from "@crm/contract/schedule";
-import { z } from "zod";
 import { ListSchedules } from "../../application/schedules/list-schedules";
 import { CreateSchedule } from "../../application/schedules/create-schedule";
 import { UpdateSchedule } from "../../application/schedules/update-schedule";
 import { RemoveSchedule } from "../../application/schedules/remove-schedule";
-import {
-  InvalidScheduleInput,
-  ScheduleNotFound,
-} from "../../application/schedules/errors";
-import { mapDomainErrorToStatus } from "../error-mapping";
-import { readUserId } from "../request-user";
+import { ScheduleNotFound } from "../../application/schedules/errors";
+import type { ScheduleRow } from "../../domain/types";
+import type { ProcedureOptions } from "../orpc-bridge";
+import { requireUserId } from "../request-user";
+
+/**
+ * Procedures oRPC del contexto `schedules` (las reglas recurrentes de
+ * cobro — NO el timer, que vive bajo `timers`).
+ */
 
 export interface SchedulesRouteDependencies {
   listSchedules: ListSchedules;
@@ -24,29 +27,23 @@ export interface SchedulesRouteDependencies {
   removeSchedule: RemoveSchedule;
 }
 
-const frequencySchema = z.enum(["daily", "weekly", "monthly", "yearly"]);
+type ListSchedulesInput = z.infer<typeof listSchedulesInputSchema>;
+type CreateScheduleInput = z.infer<typeof createScheduleInputSchema>;
+type UpdateScheduleInput = z.infer<typeof updateScheduleInputSchema>;
+type RemoveScheduleInput = z.infer<typeof removeScheduleInputSchema>;
+type GetScheduleInput = z.infer<typeof getScheduleInputSchema>;
 
-const listSchedulesInputSchema = z.object({
-  limit: z.number().int().min(1).max(100).default(50),
-});
+/**
+ * `sche_next_run_date` es una columna DATE: el driver de Postgres la
+ * devuelve como `Date` (aunque el tipo del dominio dice `string`). El
+ * contrato lo declara como string — el wire de antes era un ISO string —
+ * así que se normaliza acá para que el output siga siendo el de siempre.
+ */
+function toWireDate(value: unknown): string {
+  return value instanceof Date ? value.toISOString() : String(value);
+}
 
-const getScheduleInputSchema = z.object({
-  sche_id: z.string().uuid(),
-});
-
-function mapScheduleRowToContract(row: {
-  id: string;
-  name: string;
-  accountId: string;
-  amount: string;
-  currencyId: string;
-  frequency: string;
-  nextRunDate: string;
-  isActive: boolean;
-  description: string | null;
-  createdAt: Date;
-  updatedAt: Date;
-}) {
+function mapScheduleRowToContract(row: ScheduleRow) {
   return {
     sche_id: row.id,
     sche_name: row.name,
@@ -54,7 +51,7 @@ function mapScheduleRowToContract(row: {
     sche_amount: row.amount,
     sche_currency_id: row.currencyId,
     sche_frequency: row.frequency,
-    sche_next_run_date: row.nextRunDate,
+    sche_next_run_date: toWireDate(row.nextRunDate),
     sche_is_active: row.isActive,
     sche_description: row.description,
     sche_created_at: row.createdAt,
@@ -62,125 +59,82 @@ function mapScheduleRowToContract(row: {
   };
 }
 
-export function createListSchedulesHandler(deps: SchedulesRouteDependencies) {
-  return async (event: H3Event): Promise<Response> => {
-    try {
-      const userId = readUserId(event);
-      const body = await readValidatedBody(
-        event,
-        listSchedulesInputSchema.parse,
-      );
+export function createScheduleProcedures(deps: SchedulesRouteDependencies) {
+  return {
+    list: async ({
+      input,
+      context,
+    }: ProcedureOptions<ListSchedulesInput>) => {
+      const userId = await requireUserId(context);
       const rows = await deps.listSchedules.execute({
         userId,
-        limit: body.limit,
+        limit: input.limit,
       });
-      return Response.json(rows.map(mapScheduleRowToContract));
-    } catch (err) {
-      const { status, body } = mapDomainErrorToStatus(err);
-      return Response.json(body, { status });
-    }
-  };
-}
+      return rows.map(mapScheduleRowToContract);
+    },
 
-export function createGetScheduleHandler(deps: SchedulesRouteDependencies) {
-  return async (event: H3Event): Promise<Response> => {
-    try {
-      const userId = readUserId(event);
-      const body = await readValidatedBody(event, getScheduleInputSchema.parse);
+    get: async ({ input, context }: ProcedureOptions<GetScheduleInput>) => {
+      const userId = await requireUserId(context);
       const result = await deps.listSchedules.execute({
         userId,
         limit: 100,
       });
-      const found = result.find((row) => row.id === body.sche_id);
+      const found = result.find((row) => row.id === input.sche_id);
       if (!found) {
-        return Response.json(
-          {
-            defined: true,
-            code: "SCHEDULE_NOT_FOUND",
-            message: "Schedule not found",
-          },
-          { status: 404 },
-        );
+        throw new ScheduleNotFound();
       }
-      return Response.json(mapScheduleRowToContract(found));
-    } catch (err) {
-      const { status, body } = mapDomainErrorToStatus(err);
-      return Response.json(body, { status });
-    }
-  };
-}
+      return mapScheduleRowToContract(found);
+    },
 
-export function createScheduleHandler(deps: SchedulesRouteDependencies) {
-  return async (event: H3Event): Promise<Response> => {
-    try {
-      const userId = readUserId(event);
-      const body = await readValidatedBody(
-        event,
-        createScheduleInputSchema.parse,
-      );
+    create: async ({
+      input,
+      context,
+    }: ProcedureOptions<CreateScheduleInput>) => {
+      const userId = await requireUserId(context);
       const row = await deps.createSchedule.execute({
         userId,
-        name: body.sche_name,
-        accountId: body.sche_account_id,
-        amount: body.sche_amount,
-        currencyId: body.sche_currency_id,
-        frequency: body.sche_frequency,
-        nextRunDate: body.sche_next_run_date,
-        isActive: body.sche_is_active ?? true,
-        description: body.sche_description ?? null,
+        name: input.sche_name,
+        accountId: input.sche_account_id,
+        amount: input.sche_amount,
+        currencyId: input.sche_currency_id,
+        frequency: input.sche_frequency,
+        nextRunDate: input.sche_next_run_date,
+        isActive: input.sche_is_active ?? true,
+        description: input.sche_description ?? null,
       });
-      return Response.json(mapScheduleRowToContract(row), { status: 201 });
-    } catch (err) {
-      const { status, body } = mapDomainErrorToStatus(err);
-      return Response.json(body, { status });
-    }
-  };
-}
+      return mapScheduleRowToContract(row);
+    },
 
-export function updateScheduleHandler(deps: SchedulesRouteDependencies) {
-  return async (event: H3Event): Promise<Response> => {
-    try {
-      const userId = readUserId(event);
-      const body = await readValidatedBody(
-        event,
-        updateScheduleInputSchema.parse,
-      );
+    update: async ({
+      input,
+      context,
+    }: ProcedureOptions<UpdateScheduleInput>) => {
+      const userId = await requireUserId(context);
       const row = await deps.updateSchedule.execute({
         userId,
-        scheduleId: body.sche_id,
-        name: body.sche_name,
-        accountId: body.sche_account_id,
-        amount: body.sche_amount,
-        currencyId: body.sche_currency_id,
-        frequency: body.sche_frequency,
-        nextRunDate: body.sche_next_run_date,
-        isActive: body.sche_is_active,
-        description: body.sche_description,
+        scheduleId: input.sche_id,
+        name: input.sche_name,
+        accountId: input.sche_account_id,
+        amount: input.sche_amount,
+        currencyId: input.sche_currency_id,
+        frequency: input.sche_frequency,
+        nextRunDate: input.sche_next_run_date,
+        isActive: input.sche_is_active,
+        description: input.sche_description,
       });
-      return Response.json(mapScheduleRowToContract(row));
-    } catch (err) {
-      const { status, body } = mapDomainErrorToStatus(err);
-      return Response.json(body, { status });
-    }
-  };
-}
+      return mapScheduleRowToContract(row);
+    },
 
-export function removeScheduleHandler(deps: SchedulesRouteDependencies) {
-  return async (event: H3Event): Promise<Response> => {
-    try {
-      const userId = readUserId(event);
-      const body = await readValidatedBody(
-        event,
-        removeScheduleInputSchema.parse,
-      );
+    remove: async ({
+      input,
+      context,
+    }: ProcedureOptions<RemoveScheduleInput>) => {
+      const userId = await requireUserId(context);
       await deps.removeSchedule.execute({
         userId,
-        scheduleId: body.sche_id,
+        scheduleId: input.sche_id,
       });
-      return Response.json({ ok: true });
-    } catch (err) {
-      const { status, body } = mapDomainErrorToStatus(err);
-      return Response.json(body, { status });
-    }
+      return { ok: true as const };
+    },
   };
 }

@@ -74,19 +74,24 @@ export const updateTypeInputSchema = z.object({
 
 export const removeTypeInputSchema = z.object({ type_id: uuidSchema });
 
-const okOutputSchema = z.object({ ok: z.literal(true) });
+export const typesErrors = {
+ UNAUTHORIZED: { status: 401 },
+ TYPE_NOT_FOUND: { status: 404 },
+ INVALID_TYPE_INPUT: { status: 400 },
+};
 
 export const typesContract = oc
- .errors({
-  UNAUTHORIZED: { message: "Authentication required" },
-  NOT_FOUND: { message: "Type not found" },
-  VALIDATION: { message: "Invalid input" },
- })
+ .errors(typesErrors)
  .router({
   list: oc.input(listTypesInputSchema).output(z.array(typeSchema)),
   create: oc.input(createTypeInputSchema).output(typeSchema),
   update: oc.input(updateTypeInputSchema).output(typeSchema),
-  remove: oc.input(removeTypeInputSchema).output(okOutputSchema),
+  /**
+   * `remove` devuelve el type BORRADO (no un `{ok: true}`): es el wire que
+   * tenía el handler histórico y el que espera el frontend
+   * (`removeType` mapea la respuesta a un `TaskType`).
+   */
+  remove: oc.input(removeTypeInputSchema).output(typeSchema),
  });
 
 export type TypeWire = z.infer<typeof typeSchema>;

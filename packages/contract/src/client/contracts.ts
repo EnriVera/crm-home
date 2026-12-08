@@ -46,6 +46,17 @@ export const clientSchema = z.object({
 
 /* ---------- Input schemas (write-side) ---------- */
 
+/**
+ * Los schemas de entrada viven en el contract: la API no re-declara lo que
+ * el contract ya define (los usa para validar el input de la procedure).
+ */
+export const listClientsInputSchema = z.object({
+  search: clientSearchSchema,
+  limit: clientLimitSchema,
+});
+
+export const getClientInputSchema = z.object({ client_id: uuidSchema });
+
 export const createClientInputSchema = z.object({
   client_name: clientNameSchema,
   client_email: clientEmailSchema,
@@ -87,22 +98,27 @@ const okOutputSchema = z.object({ ok: z.literal(true) });
 
 /* ---------- Contract router ---------- */
 
+/**
+ * Errores del contexto clients.
+ *
+ * El mapa vive en el contract porque oRPC valida contra él los errores que
+ * la procedure lanza: un `code` no declarado (o un status que no coincide)
+ * degrada el error a `defined: false` (L9). Los status son los de
+ * `mapDomainErrorToStatus` (`apps/api/src/http/error-mapping.ts`).
+ */
+export const clientsErrors = {
+  UNAUTHORIZED: { status: 401 },
+  CLIENT_NOT_FOUND: { status: 404 },
+  INVALID_CLIENT_INPUT: { status: 400 },
+};
+
 export const clientsContract = oc
-  .errors({
-   UNAUTHORIZED: { message: "Authentication required" },
-   NOT_FOUND: { message: "Client not found" },
-   VALIDATION: { message: "Invalid input" },
-  })
+  .errors(clientsErrors)
   .router({
    list: oc
-    .input(
-     z.object({
-      search: clientSearchSchema,
-      limit: clientLimitSchema,
-     }),
-    )
+    .input(listClientsInputSchema)
     .output(z.array(clientSchema)),
-   get: oc.input(z.object({ client_id: uuidSchema })).output(clientSchema),
+   get: oc.input(getClientInputSchema).output(clientSchema),
    create: oc.input(createClientInputSchema).output(clientSchema),
    update: oc.input(updateClientInputSchema).output(clientSchema),
    remove: oc.input(removeClientInputSchema).output(okOutputSchema),

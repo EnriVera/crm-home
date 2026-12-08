@@ -1,22 +1,23 @@
-import type { H3Event } from "h3";
-import { readValidatedBody } from "h3";
+import { z } from "zod";
 import {
   listMovementsInputSchema,
   createTransferInputSchema,
   updateTransferInputSchema,
   removeTransferInputSchema,
+  getTransferInputSchema,
 } from "@crm/contract/finance";
-import { z } from "zod";
 import { ListTransfers } from "../../application/transfers/list-transfers";
 import { CreateTransfer } from "../../application/transfers/create-transfer";
 import { UpdateTransfer } from "../../application/transfers/update-transfer";
 import { RemoveTransfer } from "../../application/transfers/remove-transfer";
-import {
-  InvalidTransferInput,
-  TransferNotFound,
-} from "../../application/transfers/errors";
-import { mapDomainErrorToStatus } from "../error-mapping";
-import { readUserId } from "../request-user";
+import { TransferNotFound } from "../../application/transfers/errors";
+import type { ProcedureOptions } from "../orpc-bridge";
+import { requireUserId } from "../request-user";
+
+/**
+ * Procedures oRPC del contexto `transfers`. Mismo patrón que
+ * `incomes-routes.ts`.
+ */
 
 export interface TransfersRouteDependencies {
   listTransfers: ListTransfers;
@@ -25,9 +26,11 @@ export interface TransfersRouteDependencies {
   removeTransfer: RemoveTransfer;
 }
 
-const getTransferInputSchema = z.object({
-  tran_id: z.string().uuid(),
-});
+type ListMovementsInput = z.infer<typeof listMovementsInputSchema>;
+type CreateTransferInput = z.infer<typeof createTransferInputSchema>;
+type UpdateTransferInput = z.infer<typeof updateTransferInputSchema>;
+type RemoveTransferInput = z.infer<typeof removeTransferInputSchema>;
+type GetTransferInput = z.infer<typeof getTransferInputSchema>;
 
 function mapTransferRowToContract(row: {
   id: string;
@@ -51,34 +54,22 @@ function mapTransferRowToContract(row: {
   };
 }
 
-export function createListTransfersHandler(deps: TransfersRouteDependencies) {
-  return async (event: H3Event): Promise<Response> => {
-    try {
-      const userId = readUserId(event);
-      const body = await readValidatedBody(
-        event,
-        listMovementsInputSchema.parse,
-      );
+export function createTransferProcedures(deps: TransfersRouteDependencies) {
+  return {
+    list: async ({ input, context }: ProcedureOptions<ListMovementsInput>) => {
+      const userId = await requireUserId(context);
       const rows = await deps.listTransfers.execute({
         userId,
-        search: body.search,
-        dateFrom: body.date_from,
-        dateTo: body.date_to,
-        limit: body.limit,
+        search: input.search,
+        dateFrom: input.date_from,
+        dateTo: input.date_to,
+        limit: input.limit,
       });
-      return Response.json(rows.map(mapTransferRowToContract));
-    } catch (err) {
-      const { status, body } = mapDomainErrorToStatus(err);
-      return Response.json(body, { status });
-    }
-  };
-}
+      return rows.map(mapTransferRowToContract);
+    },
 
-export function createGetTransferHandler(deps: TransfersRouteDependencies) {
-  return async (event: H3Event): Promise<Response> => {
-    try {
-      const userId = readUserId(event);
-      const body = await readValidatedBody(event, getTransferInputSchema.parse);
+    get: async ({ input, context }: ProcedureOptions<GetTransferInput>) => {
+      const userId = await requireUserId(context);
       const result = await deps.listTransfers.execute({
         userId,
         search: "",
@@ -86,92 +77,58 @@ export function createGetTransferHandler(deps: TransfersRouteDependencies) {
         dateTo: null,
         limit: 100,
       });
-      const found = result.find((row) => row.id === body.tran_id);
+      const found = result.find((row) => row.id === input.tran_id);
       if (!found) {
-        return Response.json(
-          {
-            defined: true,
-            code: "TRANSFER_NOT_FOUND",
-            message: "Transfer not found",
-          },
-          { status: 404 },
-        );
+        throw new TransferNotFound();
       }
-      return Response.json(mapTransferRowToContract(found));
-    } catch (err) {
-      const { status, body } = mapDomainErrorToStatus(err);
-      return Response.json(body, { status });
-    }
-  };
-}
+      return mapTransferRowToContract(found);
+    },
 
-export function createTransferHandler(deps: TransfersRouteDependencies) {
-  return async (event: H3Event): Promise<Response> => {
-    try {
-      const userId = readUserId(event);
-      const body = await readValidatedBody(
-        event,
-        createTransferInputSchema.parse,
-      );
+    create: async ({
+      input,
+      context,
+    }: ProcedureOptions<CreateTransferInput>) => {
+      const userId = await requireUserId(context);
       const row = await deps.createTransfer.execute({
         userId,
-        fromAccountId: body.tran_from_account_id,
-        toAccountId: body.tran_to_account_id,
-        amount: body.tran_amount,
-        currencyId: body.tran_currency_id,
-        description: body.tran_description ?? null,
-        date: body.tran_date,
+        fromAccountId: input.tran_from_account_id,
+        toAccountId: input.tran_to_account_id,
+        amount: input.tran_amount,
+        currencyId: input.tran_currency_id,
+        description: input.tran_description ?? null,
+        date: input.tran_date,
       });
-      return Response.json(mapTransferRowToContract(row), { status: 201 });
-    } catch (err) {
-      const { status, body } = mapDomainErrorToStatus(err);
-      return Response.json(body, { status });
-    }
-  };
-}
+      return mapTransferRowToContract(row);
+    },
 
-export function updateTransferHandler(deps: TransfersRouteDependencies) {
-  return async (event: H3Event): Promise<Response> => {
-    try {
-      const userId = readUserId(event);
-      const body = await readValidatedBody(
-        event,
-        updateTransferInputSchema.parse,
-      );
+    update: async ({
+      input,
+      context,
+    }: ProcedureOptions<UpdateTransferInput>) => {
+      const userId = await requireUserId(context);
       const row = await deps.updateTransfer.execute({
         userId,
-        transferId: body.tran_id,
-        fromAccountId: body.tran_from_account_id,
-        toAccountId: body.tran_to_account_id,
-        amount: body.tran_amount,
-        currencyId: body.tran_currency_id,
-        description: body.tran_description,
-        date: body.tran_date,
+        transferId: input.tran_id,
+        fromAccountId: input.tran_from_account_id,
+        toAccountId: input.tran_to_account_id,
+        amount: input.tran_amount,
+        currencyId: input.tran_currency_id,
+        description: input.tran_description,
+        date: input.tran_date,
       });
-      return Response.json(mapTransferRowToContract(row));
-    } catch (err) {
-      const { status, body } = mapDomainErrorToStatus(err);
-      return Response.json(body, { status });
-    }
-  };
-}
+      return mapTransferRowToContract(row);
+    },
 
-export function removeTransferHandler(deps: TransfersRouteDependencies) {
-  return async (event: H3Event): Promise<Response> => {
-    try {
-      const userId = readUserId(event);
-      const body = await readValidatedBody(
-        event,
-        removeTransferInputSchema.parse,
-      );
+    remove: async ({
+      input,
+      context,
+    }: ProcedureOptions<RemoveTransferInput>) => {
+      const userId = await requireUserId(context);
       await deps.removeTransfer.execute({
         userId,
-        transferId: body.tran_id,
+        transferId: input.tran_id,
       });
-      return Response.json({ ok: true });
-    } catch (err) {
-      const { status, body } = mapDomainErrorToStatus(err);
-      return Response.json(body, { status });
-    }
+      return { ok: true as const };
+    },
   };
 }

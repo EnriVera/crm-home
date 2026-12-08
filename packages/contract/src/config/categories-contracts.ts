@@ -75,12 +75,14 @@ export const removeCategoryInputSchema = z.object({ cate_id: uuidSchema });
 
 const okOutputSchema = z.object({ ok: z.literal(true) });
 
+export const categoriesErrors = {
+  UNAUTHORIZED: { status: 401 },
+  CATEGORY_NOT_FOUND: { status: 404 },
+  INVALID_CATEGORY_INPUT: { status: 400 },
+};
+
 export const categoriesContract = oc
-  .errors({
-    UNAUTHORIZED: { message: "Authentication required" },
-    NOT_FOUND: { message: "Category not found" },
-    VALIDATION: { message: "Invalid input" },
-  })
+  .errors(categoriesErrors)
   .router({
     list: oc.input(listCategoriesInputSchema).output(z.array(categorySchema)),
     create: oc.input(createCategoryInputSchema).output(categorySchema),

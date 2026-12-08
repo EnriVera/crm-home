@@ -1,12 +1,20 @@
-import type { H3Event } from "h3";
-import { readValidatedBody } from "h3";
 import { z } from "zod";
 import type { ListApps } from "../../application/config/list-apps";
 import type { ListCurrencies } from "../../application/config/list-currencies";
 import type { CreateCurrency } from "../../application/config/create-currency";
-import { InvalidCurrencyInput } from "../../application/config/errors";
-import { mapDomainErrorToStatus } from "../error-mapping";
-import { readUserId } from "../request-user";
+import { createCurrencyInputSchema } from "@crm/contract/config";
+import type { ProcedureOptions } from "../orpc-bridge";
+import { requireUserId } from "../request-user";
+
+/**
+ * Procedures oRPC del contexto `config` (las tablas globales: módulos y
+ * monedas).
+ *
+ * `listApps` y `listCurrencies` NO exigen sesión: son las dos únicas
+ * procedures que el handler histórico no protege con `readUserId`, y el
+ * wire se conserva tal cual (S3). `createCurrency` sí la exige: la moneda
+ * es global y la crea un usuario autenticado.
+ */
 
 export interface ConfigRouteDependencies {
   listApps: ListApps;
@@ -14,45 +22,33 @@ export interface ConfigRouteDependencies {
   createCurrency: CreateCurrency;
 }
 
-const createCurrencyInputSchema = z.object({
-  name: z.string().min(1).max(255),
-  symbol: z.string().min(1).max(4),
-  decimals: z.number().int().min(0).max(6),
-});
+type CreateCurrencyInput = z.infer<typeof createCurrencyInputSchema>;
 
-export function createListAppsHandler(deps: ConfigRouteDependencies) {
-  return async (_event: H3Event) => {
-    return deps.listApps.execute();
-  };
-}
+export function createConfigProcedures(deps: ConfigRouteDependencies) {
+  return {
+    listApps: async () => {
+      return await deps.listApps.execute();
+    },
 
-export function createListCurrenciesHandler(deps: ConfigRouteDependencies) {
-  return async (_event: H3Event) => {
-    return deps.listCurrencies.execute();
-  };
-}
+    listCurrencies: async () => {
+      return await deps.listCurrencies.execute();
+    },
 
-/**
- * Crea una moneda en la tabla global. Exige sesión (la moneda es global:
- * cualquier usuario autenticado puede crearla y la ven todos).
- */
-export function createCreateCurrencyHandler(deps: ConfigRouteDependencies) {
-  return async (event: H3Event): Promise<Response> => {
-    try {
-      readUserId(event);
-      const body = await readValidatedBody(
-        event,
-        createCurrencyInputSchema.parse,
-      );
+    /**
+     * Crea una moneda en la tabla global. Exige sesión (la moneda es
+     * global: cualquier usuario autenticado puede crearla y la ven todos).
+     */
+    createCurrency: async ({
+      input,
+      context,
+    }: ProcedureOptions<CreateCurrencyInput>) => {
+      await requireUserId(context);
       const currency = await deps.createCurrency.execute({
-        name: body.name,
-        symbol: body.symbol,
-        decimals: body.decimals,
+        name: input.name,
+        symbol: input.symbol,
+        decimals: input.decimals,
       });
-      return Response.json(currency, { status: 201 });
-    } catch (err) {
-      const { status, body } = mapDomainErrorToStatus(err);
-      return Response.json(body, { status });
-    }
+      return currency;
+    },
   };
 }

@@ -1,24 +1,20 @@
-import type { H3Event } from "h3";
-import { readValidatedBody } from "h3";
 import { z } from "zod";
+import {
+  listTypesInputSchema,
+  createTypeInputSchema,
+  updateTypeInputSchema,
+  removeTypeInputSchema,
+} from "@crm/contract/config";
 import type { ListTypes } from "../../application/types/list-types";
 import type { CreateType } from "../../application/types/create-type";
 import type { UpdateType } from "../../application/types/update-type";
 import type { RemoveType } from "../../application/types/remove-type";
-import { InvalidTypeInput, TypeNotFound } from "../../application/types/errors";
-import { mapDomainErrorToStatus } from "../error-mapping";
-import { readUserId } from "../request-user";
+import type { TypeRow } from "../../domain/ports/type-repository";
+import type { ProcedureOptions } from "../orpc-bridge";
+import { requireUserId } from "../request-user";
 
 /**
- * Entry HTTP del módulo `types` (tab `tipos` en /config).
- *
- * Sigue el patrón de `clients-routes.ts` y `expenses-routes.ts`:
- *  - `readUserId(event)` inyectado por el dispatch wrapper desde la
- *    session cookie (leído como header `X-User-Id` por el router).
- *  - `readValidatedBody(event, zodSchema.parse)` valida el body con
- *    Zod antes de invocar el use case.
- *  - Errores mapeados con el helper compartido `mapDomainErrorToStatus`
- *    con tasks / clients — el shape del error envelope es idéntico).
+ * Procedures oRPC del contexto `types` (tab `tipos` en /config).
  *
  * Multi-módulo (migration 007):
  *  - `type_modules` es un array en create / update. Vacío `[]` permitido
@@ -35,50 +31,12 @@ export interface TypesRouteDependencies {
   removeType: RemoveType;
 }
 
-const TYPE_MODULES = ["tasks", "incomes", "expenses", "schedules"] as const;
+type ListTypesInput = z.infer<typeof listTypesInputSchema>;
+type CreateTypeInput = z.infer<typeof createTypeInputSchema>;
+type UpdateTypeInput = z.infer<typeof updateTypeInputSchema>;
+type RemoveTypeInput = z.infer<typeof removeTypeInputSchema>;
 
-const listTypesInputSchema = z.object({
-  search: z.string().max(100).default(""),
-  modules: z.array(z.enum(TYPE_MODULES)).default([]),
-  limit: z.number().int().min(1).max(100).default(50),
-});
-
-const DATA_COLORS = [
-  "data-blue",
-  "data-green",
-  "data-pink",
-  "data-cyan",
-  "data-amber",
-  "data-purple",
-  "data-red",
-  "data-gray",
-] as const;
-
-const createTypeInputSchema = z.object({
-  type_name: z.string().min(1).max(100),
-  type_modules: z.array(z.enum(TYPE_MODULES)).default([]),
-  type_color: z.enum(DATA_COLORS).nullable().optional(),
-});
-
-const updateTypeInputSchema = z.object({
-  type_id: z.string().uuid(),
-  type_name: z.string().min(1).max(100).optional(),
-  type_modules: z.array(z.enum(TYPE_MODULES)).optional(),
-  type_color: z.enum(DATA_COLORS).nullable().optional(),
-});
-
-const removeTypeInputSchema = z.object({
-  type_id: z.string().uuid(),
-});
-
-function mapTypeRowToContract(row: {
-  id: string;
-  userId: string;
-  name: string;
-  modules: readonly string[];
-  color: string | null;
-  createdAt: Date;
-}) {
+function mapTypeRowToContract(row: TypeRow) {
   return {
     type_id: row.id,
     type_name: row.name,
@@ -88,77 +46,52 @@ function mapTypeRowToContract(row: {
   };
 }
 
-export function createListTypesHandler(deps: TypesRouteDependencies) {
-  return async (event: H3Event): Promise<Response> => {
-    try {
-      const userId = readUserId(event);
-      const body = await readValidatedBody(event, listTypesInputSchema.parse);
+export function createTypeProcedures(deps: TypesRouteDependencies) {
+  return {
+    list: async ({ input, context }: ProcedureOptions<ListTypesInput>) => {
+      const userId = await requireUserId(context);
       const rows = await deps.listTypes.execute({
         userId,
-        search: body.search,
-        modules: body.modules,
-        limit: body.limit,
+        search: input.search,
+        modules: input.modules,
+        limit: input.limit,
       });
-      return Response.json(rows.map(mapTypeRowToContract));
-    } catch (err) {
-      const { status, body } = mapDomainErrorToStatus(err);
-      return Response.json(body, { status });
-    }
-  };
-}
+      return rows.map(mapTypeRowToContract);
+    },
 
-export function createCreateTypeHandler(deps: TypesRouteDependencies) {
-  return async (event: H3Event): Promise<Response> => {
-    try {
-      const userId = readUserId(event);
-      const body = await readValidatedBody(event, createTypeInputSchema.parse);
+    create: async ({ input, context }: ProcedureOptions<CreateTypeInput>) => {
+      const userId = await requireUserId(context);
       const row = await deps.createType.execute({
         userId,
-        name: body.type_name,
-        modules: body.type_modules,
-        color: body.type_color ?? null,
+        name: input.type_name,
+        modules: input.type_modules,
+        color: input.type_color ?? null,
       });
-      return Response.json(mapTypeRowToContract(row), { status: 201 });
-    } catch (err) {
-      const { status, body } = mapDomainErrorToStatus(err);
-      return Response.json(body, { status });
-    }
-  };
-}
+      return mapTypeRowToContract(row);
+    },
 
-export function createUpdateTypeHandler(deps: TypesRouteDependencies) {
-  return async (event: H3Event): Promise<Response> => {
-    try {
-      const userId = readUserId(event);
-      const body = await readValidatedBody(event, updateTypeInputSchema.parse);
+    update: async ({ input, context }: ProcedureOptions<UpdateTypeInput>) => {
+      const userId = await requireUserId(context);
       const row = await deps.updateType.execute({
         userId,
-        typeId: body.type_id,
-        name: body.type_name,
-        modules: body.type_modules,
-        color: body.type_color,
+        typeId: input.type_id,
+        name: input.type_name,
+        modules: input.type_modules,
+        color: input.type_color,
       });
-      return Response.json(mapTypeRowToContract(row));
-    } catch (err) {
-      const { status, body } = mapDomainErrorToStatus(err);
-      return Response.json(body, { status });
-    }
-  };
-}
+      return mapTypeRowToContract(row);
+    },
 
-export function createRemoveTypeHandler(deps: TypesRouteDependencies) {
-  return async (event: H3Event): Promise<Response> => {
-    try {
-      const userId = readUserId(event);
-      const body = await readValidatedBody(event, removeTypeInputSchema.parse);
+    remove: async ({ input, context }: ProcedureOptions<RemoveTypeInput>) => {
+      const userId = await requireUserId(context);
+      // `remove` devuelve el type BORRADO, no un `{ok: true}`: es lo que
+      // el frontend espera (`removeType` mapea la respuesta) y lo que
+      // devolvía el handler histórico.
       const row = await deps.removeType.execute({
         userId,
-        typeId: body.type_id,
+        typeId: input.type_id,
       });
-      return Response.json(mapTypeRowToContract(row));
-    } catch (err) {
-      const { status, body } = mapDomainErrorToStatus(err);
-      return Response.json(body, { status });
-    }
+      return mapTypeRowToContract(row);
+    },
   };
 }

@@ -51,7 +51,6 @@ import { ListSchedules } from "../application/schedules/list-schedules";
 import { CreateSchedule } from "../application/schedules/create-schedule";
 import { UpdateSchedule } from "../application/schedules/update-schedule";
 import { RemoveSchedule } from "../application/schedules/remove-schedule";
-import { createListClientsHandler } from "./clients/clients-routes";
 import { ListTaskStates } from "../application/tasks/list-task-states";
 import { ListTasks } from "../application/tasks/list-tasks";
 import { ListTypesForForm } from "../application/tasks/list-types-for-form";

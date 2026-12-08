@@ -1,5 +1,4 @@
-import type { H3Event } from "h3";
-import { readValidatedBody } from "h3";
+import { z } from "zod";
 import {
   startTimerInputSchema,
   stopTimerInputSchema,
@@ -12,15 +11,16 @@ import type { HeartbeatTimer } from "../../application/timers/heartbeat-timer";
 import type { GetCurrentTimer } from "../../application/timers/get-current-timer";
 import type { ListTimerRuns } from "../../application/timers/list-timer-runs";
 import type { TimerRunRow } from "../../domain/ports/timer-run-repository";
-import { mapDomainErrorToStatus } from "../error-mapping";
-import { readUserId } from "../request-user";
+import type { ProcedureOptions } from "../orpc-bridge";
+import { requireUserId } from "../request-user";
 
 /**
- * Entry HTTP del TIMER de /schedules (PRD-v4 §8.5).
+ * Procedures oRPC del TIMER de /schedules (PRD-v4 §8.5).
  *
  * No confundir con `/schedules/*` (reglas recurrentes de cobro): el timer
  * vive bajo `/timers/*`.
  */
+
 export interface TimerRouteDependencies {
   startTimer: StartTimer;
   stopTimer: StopTimer;
@@ -28,6 +28,11 @@ export interface TimerRouteDependencies {
   getCurrentTimer: GetCurrentTimer;
   listTimerRuns: ListTimerRuns;
 }
+
+type StartTimerInput = z.infer<typeof startTimerInputSchema>;
+type StopTimerInput = z.infer<typeof stopTimerInputSchema>;
+type HeartbeatTimerInput = z.infer<typeof heartbeatTimerInputSchema>;
+type ListTimerRunsInput = z.infer<typeof listTimerRunsInputSchema>;
 
 // Los schemas de entrada vienen del contrato (`@crm/contract/schedule`): la
 // API no re-declara lo que el contrato ya define.
@@ -48,94 +53,67 @@ function mapTimerRunToContract(row: TimerRunRow) {
   };
 }
 
-export function createGetCurrentTimerHandler(deps: TimerRouteDependencies) {
-  return async (event: H3Event): Promise<Response> => {
-    try {
-      const userId = readUserId(event);
+export function createTimerProcedures(deps: TimerRouteDependencies) {
+  return {
+    current: async ({ context }: ProcedureOptions<unknown>) => {
+      const userId = await requireUserId(context);
       const current = await deps.getCurrentTimer.execute({ userId });
-      return Response.json(current ? mapTimerRunToContract(current) : null);
-    } catch (err) {
-      const { status, body } = mapDomainErrorToStatus(err);
-      return Response.json(body, { status });
-    }
-  };
-}
+      return current ? mapTimerRunToContract(current) : null;
+    },
 
-export function createStartTimerHandler(deps: TimerRouteDependencies) {
-  return async (event: H3Event): Promise<Response> => {
-    try {
-      const userId = readUserId(event);
-      const body = await readValidatedBody(event, startTimerInputSchema.parse);
+    start: async ({ input, context }: ProcedureOptions<StartTimerInput>) => {
+      const userId = await requireUserId(context);
       const row = await deps.startTimer.execute({
         userId,
-        title: body.timer_title,
-        taskId: body.timer_task_id,
-        clientId: body.timer_client_id,
-        typeId: body.timer_type_id,
-        categoryId: body.timer_category_id,
-        origin: body.timer_origin,
+        title: input.timer_title,
+        taskId: input.timer_task_id,
+        clientId: input.timer_client_id,
+        typeId: input.timer_type_id,
+        categoryId: input.timer_category_id,
+        origin: input.timer_origin,
       });
-      return Response.json(mapTimerRunToContract(row), { status: 201 });
-    } catch (err) {
-      const { status, body } = mapDomainErrorToStatus(err);
-      return Response.json(body, { status });
-    }
-  };
-}
+      return mapTimerRunToContract(row);
+    },
 
-export function createStopTimerHandler(deps: TimerRouteDependencies) {
-  return async (event: H3Event): Promise<Response> => {
-    try {
-      const userId = readUserId(event);
-      const body = await readValidatedBody(event, stopTimerInputSchema.parse);
+    stop: async ({ input, context }: ProcedureOptions<StopTimerInput>) => {
+      const userId = await requireUserId(context);
       const row = await deps.stopTimer.execute({
         userId,
-        timerId: body.timer_id,
+        timerId: input.timer_id,
       });
-      return Response.json(mapTimerRunToContract(row));
-    } catch (err) {
-      const { status, body } = mapDomainErrorToStatus(err);
-      return Response.json(body, { status });
-    }
-  };
-}
+      return mapTimerRunToContract(row);
+    },
 
-export function createHeartbeatTimerHandler(deps: TimerRouteDependencies) {
-  return async (event: H3Event): Promise<Response> => {
-    try {
-      const userId = readUserId(event);
-      const body = await readValidatedBody(event, heartbeatTimerInputSchema.parse);
+    heartbeat: async ({
+      input,
+      context,
+    }: ProcedureOptions<HeartbeatTimerInput>) => {
+      const userId = await requireUserId(context);
       const row = await deps.heartbeatTimer.execute({
         userId,
-        timerId: body.timer_id,
+        timerId: input.timer_id,
       });
-      return Response.json(mapTimerRunToContract(row));
-    } catch (err) {
-      const { status, body } = mapDomainErrorToStatus(err);
-      return Response.json(body, { status });
-    }
-  };
-}
+      return mapTimerRunToContract(row);
+    },
 
-export function createListTimerRunsHandler(deps: TimerRouteDependencies) {
-  return async (event: H3Event): Promise<Response> => {
-    try {
-      const userId = readUserId(event);
-      const body = await readValidatedBody(event, listTimerRunsInputSchema.parse);
+    history: async ({
+      input,
+      context,
+    }: ProcedureOptions<ListTimerRunsInput>) => {
+      const userId = await requireUserId(context);
       const rows = await deps.listTimerRuns.execute({
         userId,
-        ...(body.timer_from ? { from: body.timer_from } : {}),
-        ...(body.timer_to ? { to: body.timer_to } : {}),
-        ...(body.timer_type_id ? { typeId: body.timer_type_id } : {}),
-        ...(body.timer_category_id ? { categoryId: body.timer_category_id } : {}),
-        ...(body.timer_task_id ? { taskId: body.timer_task_id } : {}),
-        ...(body.timer_search ? { search: body.timer_search } : {}),
-        limit: body.timer_limit,
+        ...(input.timer_from ? { from: input.timer_from } : {}),
+        ...(input.timer_to ? { to: input.timer_to } : {}),
+        ...(input.timer_type_id ? { typeId: input.timer_type_id } : {}),
+        ...(input.timer_category_id
+          ? { categoryId: input.timer_category_id }
+          : {}),
+        ...(input.timer_task_id ? { taskId: input.timer_task_id } : {}),
+        ...(input.timer_search ? { search: input.timer_search } : {}),
+        limit: input.timer_limit,
       });
-      return Response.json(rows.map(mapTimerRunToContract));
-    } catch (err) {
-      const { status, body } = mapDomainErrorToStatus(err);
-      return Response.json(body, { status });
-    }
+      return rows.map(mapTimerRunToContract);
+    },
   };
 }
