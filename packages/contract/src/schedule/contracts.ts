@@ -1,10 +1,9 @@
 /**
  * Schedule bounded context — request/response zod schemas.
  *
- * Day-of-judgment fix A-001: schemas previously in
- * `@crm/types/contracts/schedules.ts` now live here as the single
- * source of truth. The wire format uses the domain's `sche_*` prefix;
- * the entity in `./index.js` (`Schedule`) is the internal shape.
+ * `@crm/contract` is the single source of truth for these schemas: the
+ * API and the frontend import them from here. The wire format uses the
+ * domain's `sche_*` prefix.
  */
 import { oc } from "@orpc/contract";
 import { z } from "zod";

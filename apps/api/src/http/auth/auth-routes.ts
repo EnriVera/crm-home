@@ -20,12 +20,11 @@ import {
 } from "./cookie";
 
 /**
- * Day-of-judgment fix A-001 (canonical): the request schemas for the
- * auth bounded context (requestOtp, verifyOtp, updateTheme) now come
- * from `@crm/contract/auth` (single source of truth) instead of
- * `@crm/types`. The same pattern applies to the other 7 route files
- * (clients, config, expenses, incomes, schedules, tasks, transfers,
- * types) — their migration follows in the next turns.
+ * The request schemas for the auth bounded context (requestOtp,
+ * verifyOtp, updateTheme) come from `@crm/contract/auth`, the single
+ * source of truth shared with the frontend. The same pattern applies to
+ * the other route files (clients, config, expenses, incomes, schedules,
+ * tasks, transfers, types).
  */
 export interface AuthRouteDependencies {
   requestOtp: RequestOtp;

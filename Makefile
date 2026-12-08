@@ -11,20 +11,18 @@
 # lo agrega). bunx lo resuelve localmente, sin red.
 TURBO := bunx turbo
 
-dev: ## Arranca los dev servers (turbo run dev)
-	$(TURBO) run dev
-
 # Backend + SPA de Nuxt a la vez: el API en 3000 y el SPA en 5175, con la
 # salida de cada uno etiquetada por turbo. Requiere la infra (make up) para
-# que el API pueda hablar con Postgres.
+# que el API pueda hablar con Postgres. Desde que `apps/web` es el único
+# frontend, `turbo run dev` ya son exactamente esos dos procesos.
 #
 # El preflight libera los puertos: un dev server que quedó vivo de una sesión
 # anterior hace fallar el arranque con EADDRINUSE (y Nuxt abre un prompt
 # interactivo que cuelga a turbo). Solo mata procesos que sean dev servers de
 # este repo; si el puerto lo tiene otra cosa, avisa y sigue.
-dev-v3: ## Arranca el backend (:3000) y el SPA de Nuxt (:5175) a la vez
+dev: ## Arranca el backend (:3000) y el SPA de Nuxt (:5175) a la vez
 	@tools/free-dev-ports.sh 3000 5175
-	$(TURBO) run dev --filter=@crm/api --filter=@crm/web-v3
+	$(TURBO) run dev --filter=@crm/api --filter=@crm/web
 
 build: ## Compila todos los paquetes (turbo run build)
 	$(TURBO) run build
@@ -73,4 +71,4 @@ down: ## Detiene todos los servicios de docker compose
 help: ## Lista los targets disponibles
 	@grep -E '^[a-zA-Z0-9_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "\033[36m%-10s\033[0m %s\n", $$1, $$2}'
 
-.PHONY: dev dev-v3 build test db-up db-down mail-up mail-down up down help
+.PHONY: dev build test db-up db-down mail-up mail-down up down help

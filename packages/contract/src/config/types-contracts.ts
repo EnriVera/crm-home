@@ -1,10 +1,9 @@
 /**
  * Type (config/types) bounded context — request/response zod schemas.
  *
- * Day-of-judgment fix A-001: schemas previously in
- * `@crm/types/contracts/types.ts` now live here. The Type entity lives
- * in `./index.js` (the `Type` zod schema). The wire format uses
- * `type_*` prefix; the entity uses camelCase.
+ * `@crm/contract` is the single source of truth for these schemas. The
+ * Type entity lives in `./index.js` (the `Type` zod schema). The wire
+ * format uses `type_*` prefix; the entity uses camelCase.
  */
 import { oc } from "@orpc/contract";
 import { z } from "zod";

@@ -1,9 +1,8 @@
 /**
  * Client bounded context — request/response zod schemas.
  *
- * Day-of-judgment fix A-001: schemas previously in
- * `@crm/types/contracts/clients.ts` now live here as the single source
- * of truth shared between apps/api and the frontends.
+ * `@crm/contract` is the single source of truth for these schemas,
+ * shared between apps/api and the frontend.
  *
  * The wire format follows the snake_case convention the domain uses
  * (`client_*`). The entity schemas in `./index.js` (`Client`,

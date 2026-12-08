@@ -1,0 +1,263 @@
+/**
+ * Workspace consistency probe.
+ *
+ * The frontend consolidation deleted and renamed workspace packages, and
+ * the wiring that NAMES them is exactly the part that breaks silently:
+ * a `--filter=@crm/thing` that points at a package that no longer exists
+ * makes a CI job (or a Makefile target) pass without testing anything.
+ *
+ * Every name checked here is read from the files themselves: the package
+ * set comes from the root manifest's `workspaces` globs, the filters come
+ * from the CI workflow and from the Makefile. There is no second,
+ * hand-written list of package names to keep in sync.
+ *
+ * It runs as part of the `@crm/contract` test script (see
+ * `packages/contract/src/workspace-consistency.test.mjs`, the one-line
+ * loader) because `bun test` only discovers test files under the package
+ * it runs in.
+ */
+import { describe, expect, test } from "bun:test";
+import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
+import { join, relative, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+
+/** The repo root: this file lives in `tools/`, one level below it. */
+const repoRoot = resolve(fileURLToPath(new URL("../", import.meta.url)));
+
+const CI_WORKFLOW = ".github/workflows/ci.yml";
+const MAKEFILE = "Makefile";
+
+/** Directories a workspace glob never matches. */
+const IGNORED_DIRECTORY_NAMES = new Set(["node_modules"]);
+
+function readText(relativePath: string): string {
+  return readFileSync(join(repoRoot, relativePath), "utf8");
+}
+
+function readJson(relativePath: string): Record<string, unknown> {
+  return JSON.parse(readText(relativePath)) as Record<string, unknown>;
+}
+
+function isDirectory(path: string): boolean {
+  return existsSync(path) && statSync(path).isDirectory();
+}
+
+/** The directories a `<dir>/*` glob matches (dot dirs and node_modules never count). */
+function listDirectories(absolutePath: string): string[] {
+  if (!isDirectory(absolutePath)) return [];
+  return readdirSync(absolutePath, { withFileTypes: true })
+    .filter((entry) => entry.isDirectory())
+    .filter(
+      (entry) =>
+        !entry.name.startsWith(".") &&
+        !IGNORED_DIRECTORY_NAMES.has(entry.name),
+    )
+    .map((entry) => join(absolutePath, entry.name));
+}
+
+export interface WorkspacePackage {
+  /** The `name` of the package, as its own package.json declares it. */
+  name: string;
+  /** The package directory, relative to the repo root. */
+  dir: string;
+}
+
+export interface WorkspaceScan {
+  packages: WorkspacePackage[];
+  /** Everything that is wrong, as human-readable sentences. */
+  problems: string[];
+  /** The workspace globs of the root manifest, one entry per glob. */
+  globs: string[];
+}
+
+/**
+ * Resolves one glob of the root `workspaces`. Only `<dir>/*` and `<dir>`
+ * are supported: an unsupported shape becomes a problem instead of being
+ * silently ignored, so the probe never passes by not looking.
+ */
+function resolveGlob(glob: string): { dirs: string[]; problem?: string } {
+  const segments = glob.split("/").filter((segment) => segment.length > 0);
+  const last = segments.pop();
+  if (last === undefined) {
+    return { dirs: [], problem: `the workspace glob "${glob}" is empty` };
+  }
+  const base = join(repoRoot, ...segments);
+  if (last === "*") {
+    return { dirs: listDirectories(base) };
+  }
+  if (last.includes("*")) {
+    return {
+      dirs: [],
+      problem: `the workspace glob "${glob}" uses a pattern this probe does not resolve`,
+    };
+  }
+  return isDirectory(base) ? { dirs: [base] } : { dirs: [] };
+}
+
+/**
+ * The workspace packages, read from the root manifest: every glob is
+ * resolved, and every resolved directory must carry a package.json with a
+ * name.
+ */
+export function scanWorkspace(): WorkspaceScan {
+  const problems: string[] = [];
+  const packages: WorkspacePackage[] = [];
+  const manifest = readJson("package.json");
+  const globs = manifest["workspaces"];
+  if (!Array.isArray(globs)) {
+    return {
+      packages,
+      problems: ["the root package.json has no workspaces array"],
+      globs: [],
+    };
+  }
+
+  for (const glob of globs) {
+    if (typeof glob !== "string") {
+      problems.push(`a workspace glob is not a string: ${String(glob)}`);
+      continue;
+    }
+    const { dirs, problem } = resolveGlob(glob);
+    if (problem !== undefined) {
+      problems.push(problem);
+      continue;
+    }
+    if (dirs.length === 0) {
+      problems.push(`the workspace glob "${glob}" resolves to no directory`);
+      continue;
+    }
+    for (const dir of dirs) {
+      const manifestPath = join(dir, "package.json");
+      const dirName = relative(repoRoot, dir);
+      if (!existsSync(manifestPath)) {
+        problems.push(`the workspace glob "${glob}" resolves to ${dirName}, which has no package.json`);
+        continue;
+      }
+      const packageManifest = JSON.parse(
+        readFileSync(manifestPath, "utf8"),
+      ) as { name?: unknown };
+      if (
+        typeof packageManifest.name !== "string" ||
+        packageManifest.name.length === 0
+      ) {
+        problems.push(`${dirName} has a package.json without a name`);
+        continue;
+      }
+      packages.push({ name: packageManifest.name, dir: dirName });
+    }
+  }
+
+  return { packages, problems, globs: globs.filter((g) => typeof g === "string") };
+}
+
+/**
+ * The `--filter` values of a text, in both the `--filter=x` and the
+ * `--filter x` shapes, without the surrounding quotes.
+ */
+export function collectFilters(text: string): string[] {
+  const filters: string[] = [];
+  const pattern = /--filter[= ]\s*("[^"]*"|'[^']*'|\S+)/g;
+  for (const match of text.matchAll(pattern)) {
+    filters.push(match[1]!.replace(/^["']|["']$/g, ""));
+  }
+  return filters;
+}
+
+/** The `working-directory:` values of a workflow file. */
+export function collectWorkingDirectories(text: string): string[] {
+  const directories: string[] = [];
+  for (const match of text.matchAll(/working-directory:\s*(\S+)/g)) {
+    directories.push(match[1]!.replace(/^["']|["']$/g, ""));
+  }
+  return directories;
+}
+
+/** The filters that name a package that is not in the workspace. */
+export function unknownPackageFilters(
+  filters: readonly string[],
+  knownPackages: ReadonlySet<string>,
+): string[] {
+  return filters.filter(
+    (filter) => filter.startsWith("@") && !knownPackages.has(filter),
+  );
+}
+
+/** The filters that are a path (`./apps/*`) and resolve to nothing. */
+export function unresolvedPathFilters(
+  filters: readonly string[],
+  root: string,
+): string[] {
+  return filters.filter((filter) => !filter.startsWith("@")).filter((filter) => {
+    if (filter.endsWith("/*")) {
+      return listDirectories(join(root, filter.slice(0, -2))).length === 0;
+    }
+    return !existsSync(join(root, filter.replace(/^\.\//, "")));
+  });
+}
+
+describe("workspace consistency", () => {
+  const workspace = scanWorkspace();
+  const knownPackages = new Set(workspace.packages.map((pkg) => pkg.name));
+
+  test("every workspace glob resolves to a package with a name", () => {
+    expect(workspace.problems).toEqual([]);
+    expect(workspace.globs.length).toBeGreaterThan(0);
+    expect(workspace.packages.length).toBeGreaterThan(0);
+  });
+
+  test("every CI --filter names a package that exists", () => {
+    const filters = collectFilters(readText(CI_WORKFLOW));
+    expect(filters.length).toBeGreaterThan(0);
+    expect(unknownPackageFilters(filters, knownPackages)).toEqual([]);
+    expect(unresolvedPathFilters(filters, repoRoot)).toEqual([]);
+  });
+
+  test("every CI working-directory exists", () => {
+    const directories = collectWorkingDirectories(readText(CI_WORKFLOW));
+    expect(directories.length).toBeGreaterThan(0);
+    expect(
+      directories.filter((dir) => !isDirectory(join(repoRoot, dir))),
+    ).toEqual([]);
+  });
+
+  test("every Makefile --filter names an existing package", () => {
+    const filters = collectFilters(readText(MAKEFILE));
+    expect(filters.length).toBeGreaterThan(0);
+    expect(unknownPackageFilters(filters, knownPackages)).toEqual([]);
+    expect(unresolvedPathFilters(filters, repoRoot)).toEqual([]);
+  });
+
+  test("the Makefile names no deleted app", () => {
+    const makefile = readText(MAKEFILE);
+    expect(makefile).not.toContain("web-v2");
+    expect(makefile).not.toContain("web-v3");
+  });
+
+  test("the probe catches a filter that names no package", () => {
+    // The proof that the checks above have teeth: point a CI filter at a
+    // package that does not exist and the checker has to report it.
+    const ciText = readText(CI_WORKFLOW);
+    const mutated = ciText.replace(
+      /--filter=\S+/,
+      "--filter=@crm/does-not-exist",
+    );
+    expect(mutated).not.toBe(ciText);
+    expect(
+      unknownPackageFilters(collectFilters(mutated), knownPackages),
+    ).toContain("@crm/does-not-exist");
+  });
+
+  test("the probe catches a working-directory that does not exist", () => {
+    const ciText = readText(CI_WORKFLOW);
+    const mutated = ciText.replace(
+      /working-directory:\s*\S+/,
+      "working-directory: apps/does-not-exist",
+    );
+    expect(mutated).not.toBe(ciText);
+    expect(
+      collectWorkingDirectories(mutated).filter(
+        (dir) => !isDirectory(join(repoRoot, dir)),
+      ),
+    ).toEqual(["apps/does-not-exist"]);
+  });
+});

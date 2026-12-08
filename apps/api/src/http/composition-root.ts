@@ -144,19 +144,18 @@ export function createCompositionRoot(
   // CORS de dev: el cliente orpc manda credentials: 'include' (las cookies
   // de la sesión), así que Access-Control-Allow-Origin tiene que ser el
   // origin explícito (no '*') y Access-Control-Allow-Credentials true.
-  // Se permiten los tres frontends de dev (se overridea con WEB_ORIGINS,
+  // Se permite el único frontend de dev (se overridea con WEB_ORIGINS,
   // separado por comas, p. ej. para 127.0.0.1 o CI):
-  //   - apps/web    (octane) en http://localhost:5173
-  //   - apps/web-v2 (Vue)    en http://localhost:5174
-  //   - apps/web-v3 (Nuxt)   en http://localhost:5175
+  //   - apps/web (Nuxt) en http://localhost:5175
+  // Los puertos 5173 y 5174 eran de las apps retiradas (octane y el SPA Vue)
+  // y salieron de la allowlist con ellas.
   // El handler orpc está montado en /rpc/** y usa POST para las procedures,
   // así que el preflight (OPTIONS) tiene que aceptar POST + los headers
   // estándar. En producción, reemplazar los origins por una allowlist
   // revisada.
   const devCors = {
     origin: (
-      env.WEB_ORIGINS ??
-      "http://localhost:5173,http://localhost:5174,http://localhost:5175"
+      env.WEB_ORIGINS ?? "http://localhost:5175"
     )
       .split(",")
       .map((origin) => origin.trim())

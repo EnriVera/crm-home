@@ -1,11 +1,10 @@
 /**
  * Finance bounded context — request/response zod schemas.
  *
- * Day-of-judgment fix A-001: schemas previously in
- * `@crm/types/contracts/{incomes,expenses,transfers}.ts` now live here
- * as the single source of truth. The income / expense / transfer
- * entity shapes in `./index.js` use camelCase; this file uses the
- * wire-format `inco_*` / `expe_*` / `tran_*` prefix.
+ * `@crm/contract` is the single source of truth for these schemas. This
+ * file uses the wire-format `inco_*` / `expe_*` / `tran_*` prefix; the
+ * camelCase income / expense / transfer entities live in the domain
+ * layers of apps/api and apps/web.
  */
 import { oc } from "@orpc/contract";
 import { z } from "zod";

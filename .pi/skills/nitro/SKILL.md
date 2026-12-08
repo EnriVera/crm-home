@@ -16,8 +16,9 @@ routes under `apps/api/src/http/`, configuring the dev/prod runtime preset
 (bun / node / deno / vercel / cloudflare), wiring background tasks or
 cron-scheduled jobs, or debugging why a route returns the wrong status
 or body shape. Nitro is the only HTTP entry point for the API; the
-Octane fullstack shell never calls nitro directly — `@orpc/server` does
-via an h3 bridge (see `.pi/skills/h3/SKILL.md`).
+frontend never calls nitro directly — the oRPC wire protocol is handled by
+the bridge in `apps/api/src/http/orpc-bridge.ts` (see
+`.pi/skills/h3/SKILL.md`).
 
 ## Hard Rules
 
@@ -148,7 +149,7 @@ scheduledTasks: {
 cd apps/api && bun run dev
 
 # Whole stack (web + api):
-# from repo root: bun run dev (each workspace)
+# from repo root: bun run dev (turbo runs the API and the Nuxt frontend)
 ```
 
 `bun run dev` in `apps/api/` runs `nitro dev` which compiles on demand
