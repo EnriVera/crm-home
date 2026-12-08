@@ -5,6 +5,7 @@ import { createPinia, setActivePinia } from "pinia";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { PALETTE_IDS } from "~/domain/theme/palettes";
 import { PALETTE_PREVIEWS } from "~/domain/theme/palette-colors";
+import { configSearchSchema } from "~/router/search-schemas";
 import { useThemeStore } from "~/stores/theme";
 import ConfigView from "~/ui/views/config.vue";
 
@@ -115,7 +116,9 @@ const MESSAGES: Record<string, string> = {
   "config.themeError": "No pudimos guardar tu preferencia de tema.",
   "config.tabs.ariaLabel": "Secciones de configuración",
   "config.tabs.perfil": "Perfil",
-  "config.tabs.perfilSubtitle": "Tu perfil, la apariencia y tu sesión",
+  "config.tabs.perfilSubtitle": "Tu perfil y tu sesión",
+  "config.tabs.apariencia": "Apariencia",
+  "config.tabs.aparienciaSubtitle": "El tema y las paletas de la interfaz",
   "config.tabs.estados": "Estados de tarea",
   "config.tabs.estadosSubtitle": "Estados de las columnas",
   "config.tabs.tipos": "Tipos",
@@ -285,7 +288,8 @@ describe("ajustes › apariencia", () => {
     themeMock.mockReset();
     logoutMock.mockReset();
     for (const mock of Object.values(actionMocks)) mock.mockReset();
-    routeState.params.value = { tab: "perfil" };
+    // The section lives in its own tab: the tests of this block open it.
+    routeState.params.value = { tab: "apariencia" };
     for (const ref of Object.values(configState)) {
       ref.value = Array.isArray(ref.value) ? [] : ref.value;
     }
@@ -385,6 +389,23 @@ describe("ajustes › apariencia", () => {
     }
   });
 
+  it("el esquema de la URL acepta las siete pestañas y nada más", () => {
+    // The deep link goes through the schema: an id that is not in the
+    // enum would drop the whole query and land on the default tab.
+    for (const id of [
+      "perfil",
+      "apariencia",
+      "estados",
+      "tipos",
+      "categorias",
+      "apps",
+      "monedas",
+    ]) {
+      expect(configSearchSchema.parse({ tab: id }).tab).toBe(id);
+    }
+    expect(configSearchSchema.safeParse({ tab: "inventada" }).success).toBe(false);
+  });
+
   it("la pestaña de siempre sigue llevando a su panel", () => {
     routeState.params.value = { tab: "tipos" };
 
@@ -394,12 +415,27 @@ describe("ajustes › apariencia", () => {
     expect(screen.queryByTestId("config-appearance")).toBeNull();
   });
 
-  it("la sección de apariencia vive en la pestaña de perfil", () => {
+  it("la sección de apariencia vive en su propia pestaña", () => {
+    routeState.params.value = { tab: "apariencia" };
+
+    render(ConfigView);
+
+    // The tab and its panel are wired the same way as the other ones.
+    const tab = screen.getByTestId("config-tab-apariencia");
+    expect(tab.getAttribute("aria-controls")).toBe("config-panel-apariencia");
+    const panel = screen.getByTestId("config-apariencia");
+    expect(panel.getAttribute("aria-labelledby")).toBe("config-tab-apariencia");
+
+    expect(screen.getByTestId("config-appearance")).toBeDefined();
+  });
+
+  it("la pestaña de perfil ya no muestra la sección de apariencia", () => {
     routeState.params.value = { tab: "perfil" };
 
     render(ConfigView);
 
-    expect(screen.getByTestId("config-appearance")).toBeDefined();
+    expect(screen.getByTestId("config-perfil")).toBeDefined();
+    expect(screen.queryByTestId("config-appearance")).toBeNull();
   });
 });
 

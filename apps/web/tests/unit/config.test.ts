@@ -249,6 +249,10 @@ describe("config view", () => {
   });
 
   it("saves the theme when a card is clicked", async () => {
+    // The theme cards live in Apariencia, its own tab since the section left
+    // the `perfil` panel.
+    routeState.params.value = { tab: "apariencia" };
+
     render(ConfigView);
 
     screen.getByTestId("config-theme-dark").click();

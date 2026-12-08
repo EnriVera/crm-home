@@ -7,7 +7,15 @@ import { z } from "zod";
 export const configSearchSchema = z.object({
   // The tabs that /config implements against the API (PRD-v4 §8.8).
   tab: z
-    .enum(["perfil", "estados", "tipos", "categorias", "apps", "monedas"])
+    .enum([
+      "perfil",
+      "apariencia",
+      "estados",
+      "tipos",
+      "categorias",
+      "apps",
+      "monedas",
+    ])
     .optional(),
   // The create/edit drawer lives in the URL (PRD-v4 §9.1):
   // `?tab=tipos&drawer=new` to create, `?tab=tipos&edit=<id>` to edit.

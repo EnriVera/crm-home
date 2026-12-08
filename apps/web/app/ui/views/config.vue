@@ -76,6 +76,7 @@ interface Tab {
 // follow the locale when it changes.
 const tabs = computed<Tab[]>(() => [
   { id: "perfil", label: t("config.tabs.perfil"), subtitle: t("config.tabs.perfilSubtitle") },
+  { id: "apariencia", label: t("config.tabs.apariencia"), subtitle: t("config.tabs.aparienciaSubtitle") },
   { id: "estados", label: t("config.tabs.estados"), subtitle: t("config.tabs.estadosSubtitle") },
   { id: "tipos", label: t("config.tabs.tipos"), subtitle: t("config.tabs.tiposSubtitle") },
   { id: "categorias", label: t("config.tabs.categorias"), subtitle: t("config.tabs.categoriasSubtitle") },
@@ -513,14 +514,6 @@ function selectTab(id: Tab["id"]) {
         </dl>
       </article>
 
-      <AppearanceSettings
-        :theme="theme.theme"
-        :palette="activePalette"
-        :dark="theme.isDark"
-        @theme-change="setTheme"
-        @palette-change="selectPalette"
-      />
-
       <article class="rounded-lg border border-border bg-surface p-6">
         <h2 class="text-base font-semibold text-text">
           {{ t("config.session.title") }}
@@ -540,6 +533,25 @@ function selectTab(id: Tab["id"]) {
           </button>
         </div>
       </article>
+    </div>
+
+    <!-- The appearance has its own tab (S15): the theme and the palettes
+         are not part of the profile. -->
+    <div
+      v-else-if="activeTab === 'apariencia'"
+      role="tabpanel"
+      :id="`config-panel-apariencia`"
+      :aria-labelledby="`config-tab-apariencia`"
+      class="mt-6"
+      data-testid="config-apariencia"
+    >
+      <AppearanceSettings
+        :theme="theme.theme"
+        :palette="activePalette"
+        :dark="theme.isDark"
+        @theme-change="setTheme"
+        @palette-change="selectPalette"
+      />
     </div>
 
     <div v-else-if="activeTab === 'tipos'" role="tabpanel"

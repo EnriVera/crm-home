@@ -125,7 +125,9 @@ export default defineI18nConfig(() => ({
         tabs: {
           ariaLabel: "Secciones de configuración",
           perfil: "Perfil",
-          perfilSubtitle: "Tu perfil, la apariencia del sistema y tu sesión",
+          perfilSubtitle: "Tu perfil y tu sesión",
+          apariencia: "Apariencia",
+          aparienciaSubtitle: "El tema y las paletas de la interfaz",
           estados: "Estados de tarea",
           estadosSubtitle: "Estados de las columnas del tablero de tareas",
           tipos: "Tipos",
