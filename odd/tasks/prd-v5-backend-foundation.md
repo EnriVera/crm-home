@@ -85,7 +85,7 @@ composable → view), with its integration test written the way
 | T1 | S1 | explore | veredicto en L6 |
 | T2a | S1, S2, S3 | worker | 2798e67 |
 | T2b | S1, S2, S3 | worker | 222ee30 |
-| T3 | S4 | worker | |
+| T3 | S4 | worker | 3512225 |
 | T4 | S5 | worker | |
 | T5 | S6, S7 | worker | |
 
@@ -105,6 +105,44 @@ T4 — `task_type_id` nullable across database, API, domain and drawer.
 T5 — `011_projects`: migration, contract, routes and the frontend slice.
 
 ## Log
+
+L13 (T3 evidence): commit `3512225`. The timer's namespace is `time` in every
+layer and `schedules` is freed. `apps/api` 384 pass / 2 skip / 0 fail, `apps/web`
+258, `lint`, `typecheck` and the build at exit 0.
+
+The worker hit its surface on the third copy of the closed module set — the
+contract and the database's CHECK were in reach, the API's domain port
+(`apps/api/src/domain/ports/type-repository.ts:22`) was not — and stopped with
+the tree red rather than shipping a partial rename. The parent closed it: three
+one-line edits (the port's `TYPE_MODULE_NAMES`, an import in
+`application/timers/heartbeat-timer.test.ts`, a fixture in
+`application/types/list-types.test.ts`), which is what the derivation of S4
+demanded; the alternative the worker offered was to drop the module rename and
+leave the database saying `schedules` for the timer, which would have shipped
+S4 half done.
+
+**The migration was checked against real data, not only against the test
+suite**: on `crm_home`, the row that carried `{schedules}` (the seeded type
+"Evento") now carries `{time}`, the rows `{tasks}` and `{incomes}` were not
+written, the constraint reads
+`CHECK (type_modules = '{}' OR type_modules <@ ARRAY['tasks','incomes','expenses','time'])`
+— the same semantics as the one migration 007 created, with one name
+swapped — and a second run changed nothing.
+
+L14 (T3, what changed for a user): `/schedules` was the timer's route and now
+falls to the not-found view; there is no redirect. `/rpc/timers/*` answers 404
+in plain text. The recurring rules keep `/rpc/schedules/*` and get no route.
+`brand.timer` stays where it is: it is not the timer's screen block but one of
+the three feature highlights of the login page, and folding it into `time.*`
+would break that trio.
+
+L15 (T3 follow-ups, debt not bugs): comments in
+`apps/api/src/application/timers/errors.ts` and
+`apps/api/src/domain/ports/timer-run-repository.ts` still say "/schedules →
+timer"; `docs/PRD-v4.md` §7.2 and `docs/PRD-DESIGN.md` still list `/schedules`
+as the timer; `packages/contract/package.json` does not expose `./time`, so the
+API imports the timer's schemas from the package root; `graphify-out/` is stale
+for the renamed paths.
 
 L12 (T3, what is already right): on the wire the naming is already the one S4
 wants — `rootContract` has `schedules: schedulesContract` (the recurring rules)
