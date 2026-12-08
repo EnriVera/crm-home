@@ -17,10 +17,15 @@
  */
 
 /* Mix anchors. Pure black and white, used only as the second colour of a
-   `color-mix()`; they are never a surface of their own. */
+   `color-mix()`; they are never a surface of their own.
+
+   The hue is `none`, not `0`. In `color-mix(in oklch, …)` only a `none` hue is
+   powerless; a hue of `0` with chroma `0` is a real 0° and gets interpolated,
+   which rotated every derived token toward yellow — the dark `--primary-hover`
+   resolved to hue 116.67° instead of 149.57°, measured in Chromium. */
 :root {
-  --mix-black: oklch(0 0 0);
-  --mix-white: oklch(1 0 0);
+  --mix-black: oklch(0 0 none);
+  --mix-white: oklch(1 0 none);
 }
 
 /* ---------------------------------------------------------------------------

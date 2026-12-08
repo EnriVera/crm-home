@@ -41,3 +41,32 @@ describe("paletas ↔ tokens.css", () => {
     expect(declared).toEqual([...PALETTE_IDS].sort());
   });
 });
+
+/**
+ * The mix anchors decide the hue of every derived token.
+ *
+ * In `color-mix(in oklch, …)` a hue is only powerless when it is written
+ * `none`; a hue of `0` with chroma `0` is a real 0° that gets interpolated.
+ * With `oklch(1 0 0)` as the dark anchor, `--primary-hover` of the default
+ * palette resolved to hue 116.67° instead of 149.57° — a yellow-green focus
+ * ring, measured in Chromium. The anchors therefore carry `none`, and the
+ * derived tokens keep the hue of the colour they derive from.
+ */
+describe("anclas de color-mix", () => {
+  const anchors = [
+    ["--mix-black", /--mix-black:\s*([^;]+);/],
+    ["--mix-white", /--mix-white:\s*([^;]+);/],
+  ] as const;
+
+  for (const [name, pattern] of anchors) {
+    it(`${name} declara el matiz como none, no como 0`, () => {
+      const value = tokensCss.match(pattern)?.[1]?.trim();
+
+      expect(value, `${name} no está declarada en tokens.css`).toBeDefined();
+      expect(
+        value,
+        `${name} = "${value}": un matiz 0 rota el matiz de todo token derivado`,
+      ).toMatch(/^oklch\(\s*[01]\s+0\s+none\s*\)$/);
+    });
+  }
+});
