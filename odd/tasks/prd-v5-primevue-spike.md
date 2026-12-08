@@ -50,13 +50,20 @@ not a boundary, and stays advisory.
 
 | ID | Specs | Route | Commit |
 | --- | --- | --- | --- |
-| T1 | S6 | worker | |
-| T2 | S1, S2, S3, S4, S5 | worker | |
+| T1 | S6 | worker | f1ceae2 |
+| T2 | S1, S2, S3, S4, S5 | worker | veredicto en L7 |
+| T3 | L7 | worker | |
+| T4 | L7, L8 | worker | |
 
 T1 — Raise `--rule` until it passes 3:1 in all 14 combinations, measured in a
 real engine, and turn the probe's advisory into an assertion.
 
 T2 — The spike itself: render, measure, compare, verdict.
+
+T3 — Write the preset token changes L7 names, and the two pass-through rules,
+so the next screen starts from a preset that matches `DESIGN.md`.
+
+T4 — The PrimeVue skill the owner asked for, carrying this verdict.
 
 ## Log
 
@@ -76,6 +83,91 @@ L3 (context): the preset is hand-written at
 the DESIGN.md tokens by a judgement call documented in the preset, and T6's
 contrast audit did not cover PrimeVue's own components (L15) — this spike is
 where that gap gets looked at.
+
+L7 (T2 verdict, S5): **the preset holds except for two components that need
+pass-through.** D-v5-1 as written survives — the unstyled + Tailwind
+alternative is not needed. Measured in Chromium against the eight components,
+in both themes and the 7 palettes, all imported through the vendor barrel
+(D-v5-2 holds, no direct `primevue/*`).
+
+Preset-level token changes are enough for Button, InputText, Select,
+DatePicker, Popover and Toast, plus the Drawer's border and the DataTable's
+padding, border and focus ring. **Pass-through is needed only for the 12 px
+radius of `Drawer` and `DataTable`**, which Aura has no token for.
+
+What the preset gets wrong today, measured, not judged:
+- Density: every control is **39 px**, not 32. The preset never sets
+  `formField.paddingY`, which `docs/PRD-v5.md` §10.3 requires. Table rows 46 px,
+  options 37 px.
+- Borders: every control and overlay paints a 1 px `rule`, against §4; the
+  inputs should sit on `fill` with no border.
+- **The secondary button's label measures 3.07–4.35:1 in all 14 combinations**
+  and its focus ring is not `var(--focus)`. Both come from Aura reading them
+  out of `surface.600`, which the preset maps to `var(--rule)`. This is exactly
+  the surface-scale judgement call L3 flagged, and it is wrong.
+- The toast is PrimeVue's own greens (`#16a34a`, `#f0fdf4`), not our tokens,
+  sits top-right where §10.1 wants bottom-right, and **its detail line measures
+  1.00:1 — invisible — in both themes**.
+- Overlays are 8 px where §4 asks 12; drawer, popover and toast text inherit
+  the page's 16 px against the §3 chrome scale.
+
+What already matches: the canonical focus ring (`2px solid var(--focus)` at
+offset 2) on every component except the secondary button and the table, 14 px
+type on the controls, 8 px control radii, 6 px option radii, and every contrast
+pair except the two named above.
+
+The fixes are proven, not asserted: with `--p-form-field-padding-y: 4.5px` the
+controls measure exactly 32.00 px, with a transparent border on `fill` the
+inputs lose the hairline, with `datatable.bodyCell.padding: 7px 1rem` the rows
+measure 36 px, and with `button.secondary.color: var(--text-primary)` the label
+reads.
+
+L8 (T2, S3 — the bundle budget cannot decide anything yet): measured on a
+production `nuxt build`, walking the static import graph of the emitted chunks
+and gzipping at level 9. The **app shell alone is 197.9 kB gzip**, already
+17.9 kB over §10.4's 180 kB budget before a single component loads. The spike
+route is 336.4 kB (the eight components cost +118.9 kB over the shell) and
+today's hand-written `/tasks` is 357.2 kB — so the PrimeVue route is **20.8 kB
+lighter than the screen it would replace**. The comparison §10.4 asks for is not
+like-for-like and the budget has to be re-based on the shell before it can
+block anything. Owner decision, not the spike's.
+
+L9 (T2, S4 — InputOtp): leading zeros survive. `012345` and `000000` keep their
+zeros through input, model and submit, including paste and the browser's
+one-time-code autofill. One real defect found: the component selects the cell
+1 ms after the click (`setTimeout(select, 1)`), so a keystroke inside that
+window replaces the digit just typed. It would **not** be a drop-in replacement
+for `app/shared/vendor/otp-input/`: PrimeVue renders six bare inputs with no
+`aria-label`, no `role`, no `autocomplete` and no `maxlength`, while the
+vendored wrapper also validates with the `@crm/contract` `OtpDigits` schema and
+wires the test hooks. The migration shape is PrimeVue's InputOtp behind a thin
+app atom that keeps the contract validation and the aria wiring. The cells also
+go from 48 px to 32 px, so the login screen changes.
+
+L10 (T2 carry-overs): the spike page was scaffolding and is deleted; the suite
+is back to 249/249. Two things the spike could not do and that the next screen
+will hit: a new screen needs a row in `app/router/routes.ts` and a view in
+`app/ui/views/` (`app/router.options.ts` ignores scanned pages, so a file under
+`app/pages/` is not routable and `tests/unit/structure.test.ts` forbids the
+folder), and `useToast` cannot be exported from the vendor barrel because
+`tests/unit/primevue-theme.test.ts` only allows PascalCase names — the first
+screen with a toast needs an app-level wrapper or a widened barrel rule.
+
+L5 (T1 evidence): commit `f1ceae2`. RED observed — 84 blocking pairs at
+1.18–1.38. Both themes go to 44 %, measured as the floor: 43 % still fails
+(2.95:1 light, 2.97:1 dark) and 44 % leaves the worst pair at 3.02:1
+(tokyo light `selected`, nord dark `fill`). No palette overrides `--rule`.
+`lint`, `typecheck` at exit 0; the e2e probe goes exit 1 → exit 0.
+`DESIGN.md` §2.1 updated with the measurement.
+
+L6 (T1 visual judgement, follow-up): at 44 % the line reads correctly where it
+is the only separation (legal card, OTP cells, inputs — none of them carry a
+shadow). Where a block carries **both** the hairline and a shadow
+(`ui/molecules/palette-swatch.vue`, and the cards of the spike route) the two
+cues stack, the shadow stops registering and the block reads as an outlined
+box — the "caja gris alrededor de cada bloque" `DESIGN.md` §4 rejects. The rule
+is now written in §2.1; applying it to the components that double up is a
+follow-up, deliberately not done inside T1.
 
 L4 (known): PrimeVue's built-in locale is still English ("Choose Date",
 "Page {page}"), which `DatePicker` and `DataTable` will show. It is not a
