@@ -18,6 +18,13 @@ export default defineI18nConfig(() => ({
         transfers: "Transferencias",
         config: "Configuración",
       },
+      shell: {
+        sidebar: "Panel lateral",
+        sidebarResize: "Redimensionar el panel lateral",
+        themeToLight: "Usar tema claro",
+        themeToDark: "Usar tema oscuro",
+        noSession: "Sesión sin iniciar",
+      },
       legal: {
         navLabel: "Páginas legales",
         terms: {

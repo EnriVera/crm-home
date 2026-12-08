@@ -31,8 +31,8 @@ function toggleTheme() {
       class="hidden size-8 shrink-0 place-items-center rounded-md text-text-secondary transition-colors hover:bg-hover hover:text-text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus md:grid"
       aria-controls="app-sidebar"
       :aria-expanded="!sidebar.collapsed"
-      aria-label="Panel lateral"
-      title="Panel lateral"
+      :aria-label="t('shell.sidebar')"
+      :title="t('shell.sidebar')"
       data-testid="sidebar-toggle"
       @click="sidebar.toggleCollapsed()"
     >
@@ -49,7 +49,7 @@ function toggleTheme() {
       <button
         type="button"
         class="grid size-8 place-items-center rounded-md text-text-secondary transition-colors hover:bg-hover hover:text-text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
-        :aria-label="theme.isDark ? 'Usar tema claro' : 'Usar tema oscuro'"
+        :aria-label="theme.isDark ? t('shell.themeToLight') : t('shell.themeToDark')"
         data-testid="topbar-theme"
         @click="toggleTheme"
       >

@@ -42,7 +42,7 @@ const sidebar = useSidebarStore();
 // The shell restores the width and the collapsed state the browser kept.
 sidebar.init();
 
-const accountName = computed(() => auth.session?.name ?? "Sesión sin iniciar");
+const accountName = computed(() => auth.session?.name ?? t("shell.noSession"));
 const accountEmail = computed(() => auth.session?.email ?? "");
 
 /**
@@ -225,7 +225,7 @@ function onResizeKeydown(event: KeyboardEvent) {
       :aria-valuenow="sidebar.width"
       :aria-valuemin="SIDEBAR_MIN_WIDTH"
       :aria-valuemax="SIDEBAR_MAX_WIDTH"
-      aria-label="Redimensionar el panel lateral"
+      :aria-label="t('shell.sidebarResize')"
       tabindex="0"
       class="absolute inset-y-0 right-0 w-1.5 cursor-col-resize touch-none transition-colors hover:bg-rule/60 focus-visible:bg-rule/60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
       data-testid="sidebar-resize"
