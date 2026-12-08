@@ -1,31 +1,14 @@
 <script setup lang="ts">
-import { onMounted, onUnmounted } from "vue";
 import { PhCheck } from "~/shared/vendor/icons";
-import { useThemeStore } from "~/stores/theme";
 
 const { t } = useI18n();
-const theme = useThemeStore();
 
 const highlights = ["brand.task", "brand.timer", "brand.finance"];
 
 // Public pages follow the operating system preference (DESIGN.md §5) and the
-// Neutro palette. The theme store owns the class of `<html>`, so the layout
-// does not paint a theme of its own: it only tells the store that the
-// preference changed while the visitor was reading the page.
-const schemeQuery = window.matchMedia("(prefers-color-scheme: dark)");
-
-function onSchemeChange(event: MediaQueryListEvent) {
-  theme.prefersDark = event.matches;
-  theme.applyTheme();
-}
-
-onMounted(() => {
-  schemeQuery.addEventListener("change", onSchemeChange);
-});
-
-onUnmounted(() => {
-  schemeQuery.removeEventListener("change", onSchemeChange);
-});
+// Neutro palette. The theme store owns that: it keeps its own
+// `prefers-color-scheme` listener and the class of `<html>`, so the layout
+// paints no theme and registers no listener of its own.
 </script>
 
 <template>
