@@ -369,9 +369,34 @@ app/
 - Accesibilidad: se usan los componentes tal cual (PrimeVue implementa WAI-ARIA y teclado); el lint prohíbe `div` con `@click` sin rol.
 - Densidad: el preset fija `formField.paddingY`/`paddingX` y `list.option.padding` para filas de 32–36 px (densidad tipo Linear). Ver `DESIGN.md` §4.
 
-### 10.4 Spike previo (bloqueante)
+### 10.4 Spike previo (bloqueante) — HECHO
 
-Antes de migrar pantallas, un spike de 2 días en una rama:
+**Veredicto** (`odd/tasks/prd-v5-primevue-spike.md`, L7, medido en Chromium sobre
+los 8 componentes, 7 paletas × 2 temas): el preset aguanta. D-v5-1 como está
+escrito sobrevive y **no** hace falta el modo unstyled. Los cambios de token
+están aplicados (`e11c698`, `f90cb38`); el pass-through quedó solo para el radio
+de 12 px de `Drawer` y `DataTable`, que Aura no tokeniza, por el pass-through
+global de PrimeVue (`importPT`). `InputOtp` conserva los ceros a la izquierda
+pero no es reemplazo directo del wrapper de Zag (L9).
+
+**Presupuesto de bundle, re-basado sobre el shell** (decisión del dueño tras la
+medición de L8). El objetivo original —«< 180 kB gzip de JS inicial en
+`/tasks`»— no podía decidir nada: el shell de la app solo mide **197.9 kB gzip**,
+ya por encima de ese número antes de cargar un componente. Se separan los dos
+problemas:
+
+| Presupuesto | Límite | Medido hoy |
+| --- | --- | --- |
+| Shell (el JS que carga toda ruta) | ≤ 198 kB gzip | 197.9 kB |
+| Una ruta, **por encima** del shell | ≤ 150 kB gzip | `/tasks` a mano: 159.3 kB · los 8 componentes: 118.9 kB |
+
+El límite por ruta sale de lo medido: queda por debajo del `/tasks` escrito a
+mano de hoy y por encima del costo de los ocho componentes, así que exige
+mejorar sin volver imposible usar la librería. Método de medición: `nuxt build`
+de producción, cierre del grafo de imports estáticos de los chunks emitidos,
+gzip nivel 9. Un número sin su método no es evidencia.
+
+El plan original del spike, cumplido:
 1. Generar el preset desde `tokens.css` y renderizar Button, InputText, Select, DatePicker, DataTable, Drawer, Popover, Toast en claro y oscuro.
 2. Comparar contra las pantallas de Claude Design construidas con `DESIGN.md`.
 3. Medir peso del bundle (objetivo: < 180 kB gzip de JS inicial en `/tasks`).
