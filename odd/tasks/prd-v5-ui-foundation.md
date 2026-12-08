@@ -70,8 +70,9 @@ no CDN (`DESIGN.md:133`). Scale 11·12·13·14·15·16·18·20·24·32, body lin
 for identifiers and amounts.
 
 S11. Icons move from `@phosphor-icons/vue` to Keyline Icons, vendored under
-`app/shared/vendor/icons/` and registered with `addCollection` of `@iconify/vue`,
-with no runtime calls to the Iconify API (`DESIGN.md:219-225`). The 39 icons
+`app/shared/vendor/icons/` and registered with `addCollection` of
+`@iconify/vue/offline`, with no runtime calls to the Iconify API
+(`DESIGN.md:219-225`). The 38 icons
 currently re-exported keep their export names so consumers do not change.
 `@phosphor-icons/vue` and `@fontsource/roboto` are removed only in the commit
 that replaces them, never before.
@@ -117,9 +118,9 @@ WCAG 2.2 AA — 4.5:1 for body text, 3:1 for non-text (`DESIGN.md:116-129`).
 | ID | Specs | Route | Commit |
 | --- | --- | --- | --- |
 | T1 | S2, S3, S4, S5 | inline | 73ccc89 |
-| T2a | S8, S9, S10, S12 | worker | |
+| T2a | S8, S9, S10, S12 | worker | fe4b0ce |
 | T2b | S6, S7, S17 | worker | |
-| T2c | S11 | worker | |
+| T2c | S11 | worker | TBD |
 | T3 | S13 | worker | |
 | T4 | S14 | worker | |
 | T5 | S15 | worker | |
@@ -202,6 +203,32 @@ L9 (slice boundary): `develop` carries 171,502 authored changed lines across
 193 commits since `origin/main`, far past the ~400-line review slice. Each task
 of this feature is reviewed as its own commit range, never as the accumulated
 branch. Delivery shape for `develop` as a whole is the owner's decision.
+
+L12 (S11 corrections, from T2c): the barrel exported 38 `Ph*` names, not 39 —
+S11 miscounted and is corrected above; all 38 were kept. The registration uses
+`@iconify/vue/offline`, the same `addCollection` API without the API loader, so a
+runtime Iconify call is structurally impossible; S11 is corrected to name it.
+`DESIGN.md:220-221` ("trazo 1.75") does not describe the asset: all 19,432 Keyline
+icons carry `stroke-width="2"` on a 24×24 grid, so at 12–18 px the rendered stroke
+is ~1.0–1.5 px. The 1.75 rule applies to the custom state/priority icons of
+`DESIGN.md:224-225`, outside T2c.
+
+L13 (T2c carry-overs): `weight` is now inert (Keyline has one stroke variant), so
+the active nav item in `app/layouts/default.vue:117` loses its filled drawing — a
+visual decision for T4. Iconify adds `aria-hidden="true"` and `role="img"` by
+default, which Phosphor did not; T4 and T3 check that no icon carrying meaning is
+now hidden from assistive tech. Cosmetic leftovers for a later slice:
+`apps/web/eslint.config.ts` still lists `@phosphor-icons/vue` in
+`thirdPartyUiPackages`, `apps/web/components.json:18` still says
+`"iconLibrary": "phosphor"`, and `app/ui/molecules/account-icon.vue:10` still
+mentions phosphor in a comment.
+
+L11 (T2a evidence): commit `fe4b0ce`. Tokens, 7 palettes, Inter, `@custom-variant
+dark`, theme+palette store and anti-FOUC script landed. Measured baseline recorded
+in memory `crm-web/design-tokens-derived-palettes`: all 7 palettes × 2 themes pass
+AA for text on background/sidebar/zone/surface; Nord light primary was corrected
+(#4f7a3a → #446e2e). Two gaps carried to T6: `warning` light (4.36:1 on zone) and
+white text on the dark `error` fill (2.28:1, delete button in `client-drawer.vue`).
 
 L10 (advisory, out of scope here): `vue-sonner` is vendored in
 `app/shared/vendor/toast/` but has no eslint guard entry — a pre-existing gap,
