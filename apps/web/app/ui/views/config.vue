@@ -1,13 +1,18 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from "vue";
-import type { Component } from "vue";
-import type { TaskState, ThemePreference, TypeModule } from "~/domain/config/entities";
+import type { TaskState, TypeModule } from "~/domain/config/entities";
 import { categoryTypeName } from "~/domain/config/entities";
+import {
+  DEFAULT_PALETTE,
+  isPaletteId,
+  type PaletteId,
+} from "~/domain/theme/palettes";
 import { useConfig } from "~/shared/composables/use-config";
 import { useRouteSearch } from "~/shared/composables/use-route-search";
 import type { SearchParams } from "~/router/search-schemas";
 import { useAuthStore } from "~/stores/auth";
 import { useThemeStore } from "~/stores/theme";
+import AppearanceSettings from "~/ui/organisms/appearance-settings.vue";
 import BaseView from "~/ui/organisms/base-view.vue";
 import ConfigCategoryDrawer from "~/ui/organisms/config-drawers/config-category-drawer.vue";
 import ConfigCurrencyDrawer from "~/ui/organisms/config-drawers/config-currency-drawer.vue";
@@ -16,15 +21,11 @@ import ConfigTypeDrawer from "~/ui/organisms/config-drawers/config-type-drawer.v
 import ConfigCard from "~/ui/molecules/config-card.vue";
 import ConfigDeleteAction from "~/ui/molecules/config-delete-action.vue";
 import {
-  PhCheck,
   PhGear,
   PhInfo,
-  PhMonitor,
-  PhMoon,
   PhPencilSimple,
   PhPlus,
   PhSignOut,
-  PhSun,
 } from "~/shared/vendor/icons";
 
 const { t } = useI18n();
@@ -260,13 +261,27 @@ async function submitCurrency(values: {
   }
 }
 
-const themeOptions = computed<{ id: ThemePreference; label: string; icon: Component }[]>(
-  () => [
-    { id: "light", label: t("config.theme.light"), icon: PhSun },
-    { id: "dark", label: t("config.theme.dark"), icon: PhMoon },
-    { id: "system", label: t("config.theme.system"), icon: PhMonitor },
-  ],
+/**
+ * The palette that is applied right now.
+ *
+ * The store only accepts the seven ids of the domain, but it reads them
+ * back from `localStorage`, where anything can be written by hand: the
+ * guard keeps a value that is not a palette out of the screen.
+ */
+const activePalette = computed<PaletteId>(() =>
+  isPaletteId(theme.palette) ? theme.palette : DEFAULT_PALETTE,
 );
+
+/**
+ * Applies a palette.
+ *
+ * The store is the only writer of `data-palette` and of `user_palette`:
+ * it applies the attribute and persists the choice at the same time, so
+ * the switch has no flicker and the next paint starts with it (DESIGN.md §5).
+ */
+function selectPalette(palette: PaletteId): void {
+  theme.setPalette(palette);
+}
 
 const initials = computed(() => {
   const name = auth.session?.name?.trim() ?? "";
@@ -349,7 +364,10 @@ function selectTab(id: Tab["id"]) {
 </script>
 
 <template>
-  <section class="mx-auto w-full max-w-5xl">
+  <!-- The padding of a settings page: 32–56 px (DESIGN.md §4). The shell
+       already leaves 32 px on the wide screens; the section adds the rest
+       for the narrow ones. -->
+  <section class="mx-auto w-full max-w-5xl px-4 py-4 md:px-0">
     <header>
       <h1 class="text-2xl font-semibold tracking-tight text-text">
         {{ t("config.title") }}
@@ -495,39 +513,13 @@ function selectTab(id: Tab["id"]) {
         </dl>
       </article>
 
-      <article class="rounded-lg border border-border bg-surface p-6">
-        <h2 class="text-base font-semibold text-text">
-          {{ t("config.appearance.title") }}
-        </h2>
-        <p class="mt-1 text-sm text-text-2">
-          {{ t("config.appearance.subtitle") }}
-        </p>
-
-        <div class="mt-4 grid gap-3 sm:grid-cols-3">
-          <button
-            v-for="option in themeOptions"
-            :key="option.id"
-            type="button"
-            class="flex items-center gap-2 rounded-lg border px-4 py-3 text-sm transition-colors"
-            :class="
-              theme.theme === option.id
-                ? 'border-accent text-text'
-                : 'border-border text-text-2 hover:bg-surface-2'
-            "
-            :data-testid="`config-theme-${option.id}`"
-            @click="setTheme(option.id)"
-          >
-            <component :is="option.icon" :size="18" weight="regular" />
-            <span>{{ option.label }}</span>
-            <PhCheck
-              v-if="theme.theme === option.id"
-              :size="16"
-              weight="bold"
-              class="ml-auto text-accent"
-            />
-          </button>
-        </div>
-      </article>
+      <AppearanceSettings
+        :theme="theme.theme"
+        :palette="activePalette"
+        :dark="theme.isDark"
+        @theme-change="setTheme"
+        @palette-change="selectPalette"
+      />
 
       <article class="rounded-lg border border-border bg-surface p-6">
         <h2 class="text-base font-semibold text-text">

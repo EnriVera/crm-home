@@ -28,6 +28,23 @@ export type PaletteId = (typeof PALETTE_IDS)[number];
 export const DEFAULT_PALETTE: PaletteId = "neutro";
 
 /**
+ * The i18n key of the name of each palette.
+ *
+ * The names are product names ("Nord", "Gruvbox", "Tokyo Night"), but they
+ * live with the rest of the copy: the screen reads them through the
+ * translator like every other label.
+ */
+export const PALETTE_LABEL_KEYS: Record<PaletteId, string> = {
+  neutro: "config.palettes.neutro",
+  nord: "config.palettes.nord",
+  catppuccin: "config.palettes.catppuccin",
+  gruvbox: "config.palettes.gruvbox",
+  solarized: "config.palettes.solarized",
+  tokyo: "config.palettes.tokyo",
+  one: "config.palettes.one",
+};
+
+/**
  * Whether a value is one of the seven palette ids.
  *
  * The store reads the palette back from `localStorage`, where anything can be

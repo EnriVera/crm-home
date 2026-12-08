@@ -48,6 +48,34 @@ export const useThemeStore = defineStore("theme", () => {
     applyPalette();
   }
 
+  /**
+   * The media query that carries the preference of the system.
+   *
+   * It is kept to be able to stop listening to it: the store lives as long
+   * as the app, but the query is created again on every `init()`.
+   */
+  let prefersDarkQuery: MediaQueryList | null = null;
+
+  /**
+   * Follows the system theme while it changes.
+   *
+   * The "Sistema" option is a live contract, not a snapshot: when the
+   * operating system switches to dark, the app switches with it (DESIGN.md §5).
+   */
+  function onPrefersDarkChange(event: MediaQueryListEvent): void {
+    prefersDark.value = event.matches;
+    apply();
+  }
+
+  function watchPrefersDark(): void {
+    if (typeof window === "undefined" || typeof window.matchMedia !== "function") {
+      return;
+    }
+    prefersDarkQuery?.removeEventListener("change", onPrefersDarkChange);
+    prefersDarkQuery = window.matchMedia("(prefers-color-scheme: dark)");
+    prefersDarkQuery.addEventListener("change", onPrefersDarkChange);
+  }
+
   function setTheme(next: ThemePreference) {
     theme.value = next;
     localStorage.setItem(STORAGE_KEY, next);
@@ -75,9 +103,8 @@ export const useThemeStore = defineStore("theme", () => {
     if (isPaletteId(storedPalette)) {
       palette.value = storedPalette;
     }
-    prefersDark.value = window.matchMedia(
-      "(prefers-color-scheme: dark)",
-    ).matches;
+    watchPrefersDark();
+    prefersDark.value = prefersDarkQuery?.matches ?? false;
     if (options?.publicPage !== undefined) {
       publicPage.value = options.publicPage;
     }

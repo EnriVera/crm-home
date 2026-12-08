@@ -155,6 +155,18 @@ export default defineI18nConfig(() => ({
         appearance: {
           title: "Apariencia",
           subtitle: "Elegí cómo querés ver la interfaz",
+          themeLabel: "Tema",
+          paletteLabel: "Paleta",
+          saved: "Guardado",
+        },
+        palettes: {
+          neutro: "Neutro",
+          nord: "Nord",
+          catppuccin: "Catppuccin",
+          gruvbox: "Gruvbox",
+          solarized: "Solarized",
+          tokyo: "Tokyo Night",
+          one: "One",
         },
         theme: {
           light: "Claro",
