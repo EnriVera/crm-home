@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { Component } from 'vue'
-import { computed, markRaw, onMounted } from 'vue'
+import { computed, markRaw, onMounted, watch } from 'vue'
 import AuthLayout from '~/layouts/auth.vue'
 import DefaultLayout from '~/layouts/default.vue'
 import LegalLayout from '~/layouts/legal.vue'
@@ -21,7 +21,15 @@ const layout = computed<Component>(() => {
   return layouts[name] ?? DefaultLayout
 })
 
-onMounted(() => theme.init())
+// The public screens (login, OTP, legal) follow `prefers-color-scheme` and the
+// Neutro palette, whatever the visitor picked inside the app (DESIGN.md §5).
+const isPublicPage = computed(
+  () => route.meta.layout === 'auth' || route.meta.layout === 'legal'
+)
+
+onMounted(() => theme.init({ publicPage: isPublicPage.value }))
+
+watch(isPublicPage, (publicPage) => theme.setPublicPage(publicPage))
 </script>
 
 <template>

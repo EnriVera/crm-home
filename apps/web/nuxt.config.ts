@@ -1,4 +1,57 @@
 import tailwindcss from "@tailwindcss/vite";
+import { DEFAULT_PALETTE, PALETTE_IDS } from "./app/domain/theme/palettes";
+import { routes } from "./app/router/routes";
+
+/**
+ * The public screens (login, OTP, legal) follow `prefers-color-scheme` and the
+ * Neutro palette (DESIGN.md §5); the rest of the app follows the stored
+ * choices.
+ */
+const publicPaths = routes
+  .filter(
+    (route) =>
+      route.meta?.layout === "auth" || route.meta?.layout === "legal",
+  )
+  .map((route) => route.path);
+
+/**
+ * Anti-FOUC script (DESIGN.md §5): the theme class and the palette attribute
+ * are applied before the first paint, so the app never shows a flash of the
+ * wrong theme. The script reads the same keys the theme store writes
+ * (`user_theme`, `user_palette`).
+ */
+const antiFoucScript = `(function () {
+  try {
+    var root = document.documentElement;
+    var path = window.location.pathname;
+    var publicPage = ${JSON.stringify(publicPaths)}.some(function (prefix) {
+      return path === prefix || path.indexOf(prefix + "/") === 0;
+    });
+    var prefersDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
+    if (publicPage) {
+      root.classList.toggle("dark", prefersDark);
+      root.setAttribute("data-palette", ${JSON.stringify(DEFAULT_PALETTE)});
+      return;
+    }
+    var theme = localStorage.getItem("user_theme");
+    if (theme !== "light" && theme !== "dark" && theme !== "system") {
+      theme = "system";
+    }
+    root.classList.toggle(
+      "dark",
+      theme === "dark" || (theme === "system" && prefersDark),
+    );
+    var palette = localStorage.getItem("user_palette");
+    root.setAttribute(
+      "data-palette",
+      palette && ${JSON.stringify(PALETTE_IDS)}.indexOf(palette) !== -1
+        ? palette
+        : ${JSON.stringify(DEFAULT_PALETTE)},
+    );
+  } catch (error) {
+    // A blocked localStorage must not stop the page from painting.
+  }
+})();`;
 
 export default defineNuxtConfig({
   // PRD-v4 §11.2 (D-v4-1): the product lives behind a login, so the app is a SPA.
@@ -63,6 +116,7 @@ export default defineNuxtConfig({
     head: {
       title: "CRM-HOME",
       htmlAttrs: { lang: "es" },
+      script: [{ innerHTML: antiFoucScript, tagPosition: "head" }],
     },
   },
 

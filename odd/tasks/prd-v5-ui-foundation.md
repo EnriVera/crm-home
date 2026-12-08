@@ -22,7 +22,9 @@ cleaned in the same commit.
 S3. PRD-v5 §10.1 packages required by steps 2–5 are added and no others, so the
 step that removes dead dependencies does not create new ones: `primevue`,
 `@primeuix/themes`, `@primevue/nuxt-module`, `tailwindcss-primeui`,
-`@iconify/vue`, `@fontsource-variable/inter`. `primeicons` is NOT installed
+`@iconify/vue`, `@fontsource-variable/inter`, plus the build-time Iconify
+collection `@iconify-json/keyline-icons` that S11 vendors from (devDependency,
+never shipped). `primeicons` is NOT installed
 (`docs/PRD-v5.md:337`, `DESIGN.md:219-225`). Packages for later phases
 (`chart.js`, `idb-keyval`, `@tanstack/query-persist-client-core`, `tinykeys`,
 `@vite-pwa/nuxt`) are NOT installed by this feature.
@@ -101,6 +103,12 @@ S15. Settings: Ajustes › Apariencia offers theme (Claro/Oscuro/Sistema) and th
 use 32–56 px padding (`DESIGN.md:152-155`). The existing `?tab=` URL contract of
 `app/ui/views/config.vue` is preserved.
 
+S17. The eslint `@primevue/*` restricted group must not block the module the
+configuration itself requires. The guard is narrowed so `@primevue/nuxt-module`
+stays importable from build configuration, while `primevue`, `primevue/*` and
+the remaining `@primevue/*` entry points stay blocked outside
+`app/shared/vendor/primevue/`.
+
 S16. Contrast is measured, not assumed: every palette × theme combination meets
 WCAG 2.2 AA — 4.5:1 for body text, 3:1 for non-text (`DESIGN.md:116-129`).
 
@@ -108,8 +116,10 @@ WCAG 2.2 AA — 4.5:1 for body text, 3:1 for non-text (`DESIGN.md:116-129`).
 
 | ID | Specs | Route | Commit |
 | --- | --- | --- | --- |
-| T1 | S2, S3, S4, S5 | inline | |
-| T2 | S6, S7, S8, S9, S10, S11, S12 | worker | |
+| T1 | S2, S3, S4, S5 | inline | 73ccc89 |
+| T2a | S8, S9, S10, S12 | worker | |
+| T2b | S6, S7, S17 | worker | |
+| T2c | S11 | worker | |
 | T3 | S13 | worker | |
 | T4 | S14 | worker | |
 | T5 | S15 | worker | |
@@ -121,11 +131,18 @@ file changes beyond eslint config. Check: `bun install` resolves, `bun run lint`
 and `bun run typecheck` stay green in `@crm/web`, and the vitest suite still
 passes.
 
-T2 — Initial configuration: PrimeVue module wiring + vendor re-export barrel +
-preset from tokens, the rewritten `tokens.css` with the 7 palettes, Tailwind
-`@custom-variant dark` and `tailwindcss-primeui`, Inter, vendored Keyline icons
-replacing Phosphor, anti-FOUC script. Removes `@phosphor-icons/vue` and
-`@fontsource/roboto` once nothing imports them.
+T2a — Theme foundation: rewritten `tokens.css` (S8), the 7 palettes (S9), Inter
+replacing Roboto (S10), Tailwind `@custom-variant dark`, anti-FOUC script and
+palette persistence (S12). Removes `@fontsource/roboto` once nothing imports it.
+
+T2b — PrimeVue wiring: `@primevue/nuxt-module` with `autoImport: false`, the
+`definePreset` preset over `aura-compat` reading the S8 CSS variables, the
+`app/shared/vendor/primevue/` barrel, `tailwindcss-primeui`, and the eslint
+guard correction of S17. Depends on T2a tokens.
+
+T2c — Icons: Keyline vendored from `@iconify-json/keyline-icons` and registered
+with `addCollection`, keeping the 39 current export names, then removing
+`@phosphor-icons/vue` (S11).
 
 T3 — Login aesthetics on the v2 system.
 
@@ -165,4 +182,28 @@ the root `DESIGN.md` rules, which it declares authoritative on conflict
 L6 (deferred): PRD-v5 §10.4 defines a blocking 2-day spike (bundle budget
 < 180 kB gzip on `/tasks`, `InputOtp` with leading zeros, preset density vs
 `DESIGN.md`). `/tasks` is not in this feature's scope, so the bundle measurement
-is deferred to the Tareas feature; T2 covers the preset-density half.
+is deferred to the Tareas feature; T2b covers the preset-density half.
+
+L7 (T1 evidence): commit `73ccc89`. Independent verification returned `pass` on
+S2, S3, S4 and S5, with `bun install --frozen-lockfile`, `lint`, `typecheck`,
+`vitest` (193 tests) and a clean-copy `nuxt build` all at exit 0.
+
+L8 (native review of T1, lineage `review-330615251be2d30e`, approved and
+acknowledged): two non-blocking advisory findings, both reliability WARNINGs.
+`R3-package-allowlist` — `@iconify-json/keyline-icons` fell outside the "and no
+others" wording of S3; S3 is rewritten to name it, since the package is correct
+and the spec text was not. `R3-primevue-module-restriction` — the
+`@primevue/*` eslint group also matches `@primevue/nuxt-module`, the module the
+configuration itself needs. Harmless today because guard 1 matches only
+`app/**` while `nuxt.config.ts` sits at the package root, but it becomes real
+when T2b imports the preset from `app/`; recorded as S17 and fixed there.
+
+L9 (slice boundary): `develop` carries 171,502 authored changed lines across
+193 commits since `origin/main`, far past the ~400-line review slice. Each task
+of this feature is reviewed as its own commit range, never as the accumulated
+branch. Delivery shape for `develop` as a whole is the owner's decision.
+
+L10 (advisory, out of scope here): `vue-sonner` is vendored in
+`app/shared/vendor/toast/` but has no eslint guard entry — a pre-existing gap,
+not a regression of T1. `.pi/skills/zag/SKILL.md:18`, `.agents/skills/zag/SKILL.md:18`
+and `PRODUCT.md:11` still describe the dependencies T1 removed.

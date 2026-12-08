@@ -1,45 +1,308 @@
+/*
+ * DESIGN.md §2 — the single source of truth for colour, elevation and shape.
+ *
+ * Rules of the file (DESIGN.md §2, §4, §5):
+ *  - Every colour is a semantic token declared here; no component hardcodes one.
+ *  - Greys are written in `oklch()`; the brand greens stay in hex because their
+ *    exact value matters for contrast (DESIGN.md §2).
+ *  - The theme is a class (`.dark` on `<html>`); the palette is the attribute
+ *    `data-palette="<id>"` on `<html>`. Without the attribute the app is
+ *    Neutro.
+ *  - `zone`, `fill`, `hover` and the green ramp of a palette are derived with
+ *    `color-mix(in oklch, …)` (DESIGN.md §2.3), so a palette only declares its
+ *    own core colours and the derived ones follow it automatically.
+ *
+ * The file is not inside a cascade layer: `main.css` maps these tokens into
+ * Tailwind's `@theme`, and unlayered rules always win over the theme layer.
+ */
+
+/* Mix anchors. Pure black and white, used only as the second colour of a
+   `color-mix()`; they are never a surface of their own. */
 :root {
-  /* Primary (green): estática, no cambia por tema */
+  --mix-black: oklch(0 0 0);
+  --mix-white: oklch(1 0 0);
+}
+
+/* ---------------------------------------------------------------------------
+ * Neutro — the default palette (DESIGN.md §2.1).
+ * Without `data-palette` the app is Neutro.
+ * ------------------------------------------------------------------------- */
+:root,
+:root[data-palette="neutro"] {
+  color-scheme: light;
+
+  /* Core colours */
+  --background: oklch(0.985 0 0);
+  --sidebar: oklch(0.965 0 0);
+  --surface: oklch(0.998 0 0);
+  --selected: oklch(0.935 0 0);
+  --text-primary: oklch(0.18 0 0);
+  --text-secondary: oklch(0.45 0 0);
+  --primary: #15803d;
+  --primary-foreground: #ffffff;
+
+  /* Derived (DESIGN.md §2.3). The percentages land on the §2.1 values:
+     zone 0.955, fill 0.95, hover 0.955, primary-hover ≈ #166534. */
+  --zone: color-mix(in oklch, var(--background), var(--mix-black) 3%);
+  --fill: color-mix(in oklch, var(--background), var(--mix-black) 3.5%);
+  --hover: color-mix(in oklch, var(--background), var(--mix-black) 3%);
+  --primary-hover: color-mix(in oklch, var(--primary), var(--mix-black) 15%);
+  --primary-text: var(--primary);
+  --focus: var(--primary);
+  --primary-subtle: color-mix(in oklch, var(--primary) 10%, transparent);
+
+  /* Palette-independent (DESIGN.md §2.1) */
+  --error: oklch(0.505 0.21 27);
+  --error-fill: rgb(220 38 38 / 9%);
+  --warning: oklch(0.55 0.12 72);
+  --rule: rgb(0 0 0 / 8%);
+
+  /* Elevation (DESIGN.md §2.2) */
+  --shadow-sm: 0 1px 2px rgb(0 0 0 / 6%);
+  --shadow-md: 0 1px 2px rgb(0 0 0 / 6%), 0 4px 12px rgb(0 0 0 / 5%);
+  --shadow-lg: 0 8px 28px rgb(0 0 0 / 12%);
+}
+
+/* ---------------------------------------------------------------------------
+ * The other six palettes, light mode (DESIGN.md §2.3).
+ * Each one declares its core colours only; zone, fill, hover and the green
+ * ramp are derived above and follow the palette automatically.
+ * ------------------------------------------------------------------------- */
+
+:root[data-palette="nord"] {
+  --background: #eceff4;
+  --sidebar: #e5e9f0;
+  --surface: #f8f9fb;
+  --selected: #d8dee9;
+  --text-primary: #2e3440;
+  --text-secondary: #4c566a;
+  /* The provisional value of DESIGN.md §2.3 (#4f7a3a) measured 4.36:1 on the
+     Nord background, below the 4.5:1 of §2.4, so its OKLCH lightness moved
+     down (0.532 → 0.492) with the hue and the chroma untouched. */
+  --primary: #446e2e;
+  --primary-foreground: #fff;
+}
+
+:root[data-palette="catppuccin"] {
+  --background: #eff1f5;
+  --sidebar: #e6e9ef;
+  --surface: #ffffff;
+  --selected: #dce0e8;
+  --text-primary: #4c4f69;
+  --text-secondary: #5c5f77;
+  --primary: #2f7d1f;
+  --primary-foreground: #fff;
+}
+
+:root[data-palette="gruvbox"] {
+  --background: #fbf1c7;
+  --sidebar: #f2e5bc;
+  --surface: #fdf6dc;
+  --selected: #ebdbb2;
+  --text-primary: #3c3836;
+  --text-secondary: #5f554d;
+  --primary: #66620c;
+  --primary-foreground: #fff;
+}
+
+:root[data-palette="solarized"] {
+  --background: #fdf6e3;
+  --sidebar: #eee8d5;
+  --surface: #fffbf0;
+  --selected: #e6dfc8;
+  --text-primary: #073642;
+  --text-secondary: #4f6369;
+  --primary: #586800;
+  --primary-foreground: #fff;
+}
+
+:root[data-palette="tokyo"] {
+  --background: #e6e7ed;
+  --sidebar: #dcdee6;
+  --surface: #f2f3f7;
+  --selected: #d0d3de;
+  --text-primary: #343b58;
+  --text-secondary: #565a6e;
+  --primary: #3f6e1a;
+  --primary-foreground: #fff;
+}
+
+:root[data-palette="one"] {
+  --background: #fafafa;
+  --sidebar: #f0f0f1;
+  --surface: #ffffff;
+  --selected: #e5e5e6;
+  --text-primary: #383a42;
+  --text-secondary: #5c5f69;
+  --primary: #3d7d3c;
+  --primary-foreground: #fff;
+}
+
+/* ---------------------------------------------------------------------------
+ * Neutro — dark mode (DESIGN.md §2.1).
+ * ------------------------------------------------------------------------- */
+:root.dark,
+:root[data-palette="neutro"].dark {
+  color-scheme: dark;
+
+  /* Core colours */
+  --background: oklch(0.185 0 0);
+  --sidebar: oklch(0.145 0 0);
+  --surface: oklch(0.245 0 0);
+  --selected: oklch(0.27 0 0);
+  --text-primary: oklch(0.965 0 0);
+  --text-secondary: oklch(0.72 0 0);
+  --primary: #22c55e;
+  --primary-foreground: oklch(0.16 0 0);
+
+  /* Derived (DESIGN.md §2.3). The percentages land on the §2.1 values:
+     zone 0.205, fill 0.29, hover 0.25. */
+  --zone: color-mix(in oklch, var(--background), var(--surface) 33%);
+  --fill: color-mix(in oklch, var(--surface), var(--mix-white) 6%);
+  --hover: color-mix(in oklch, var(--surface), var(--fill) 10%);
+  --primary-hover: color-mix(in oklch, var(--primary), var(--mix-white) 22%);
+  --primary-text: var(--primary-hover);
+  --focus: var(--primary-hover);
+  --primary-subtle: color-mix(in oklch, var(--primary) 12%, transparent);
+
+  /* Palette-independent (DESIGN.md §2.1) */
+  --error: oklch(0.76 0.14 25);
+  --error-fill: rgb(248 113 113 / 16%);
+  --warning: oklch(0.8 0.15 80);
+  --rule: rgb(255 255 255 / 10%);
+
+  /* Elevation (DESIGN.md §2.2) */
+  --shadow-sm: 0 1px 2px rgb(0 0 0 / 35%);
+  --shadow-md: 0 1px 2px rgb(0 0 0 / 40%), 0 4px 12px rgb(0 0 0 / 25%);
+  --shadow-lg: 0 8px 28px rgb(0 0 0 / 50%);
+}
+
+/* ---------------------------------------------------------------------------
+ * The other six palettes, dark mode (DESIGN.md §2.3).
+ * ------------------------------------------------------------------------- */
+
+:root[data-palette="nord"].dark {
+  --background: #2e3440;
+  --sidebar: #272c36;
+  --surface: #3b4252;
+  --selected: #434c5e;
+  --text-primary: #eceff4;
+  --text-secondary: #c0c7d4;
+  --primary: #a3be8c;
+  --primary-foreground: #2e3440;
+}
+
+:root[data-palette="catppuccin"].dark {
+  --background: #1e1e2e;
+  --sidebar: #181825;
+  --surface: #313244;
+  --selected: #45475a;
+  --text-primary: #cdd6f4;
+  --text-secondary: #a6adc8;
+  --primary: #a6e3a1;
+  --primary-foreground: #1e1e2e;
+}
+
+:root[data-palette="gruvbox"].dark {
+  --background: #282828;
+  --sidebar: #1d2021;
+  --surface: #3c3836;
+  --selected: #504945;
+  --text-primary: #ebdbb2;
+  --text-secondary: #bdae93;
+  --primary: #b8bb26;
+  --primary-foreground: #282828;
+}
+
+:root[data-palette="solarized"].dark {
+  --background: #002b36;
+  --sidebar: #00212b;
+  --surface: #073642;
+  --selected: #0d4552;
+  --text-primary: #eee8d5;
+  --text-secondary: #a3b1b1;
+  --primary: #859900;
+  --primary-foreground: #002b36;
+}
+
+:root[data-palette="tokyo"].dark {
+  --background: #1a1b26;
+  --sidebar: #16161e;
+  --surface: #24283b;
+  --selected: #2f3549;
+  --text-primary: #c0caf5;
+  --text-secondary: #9aa5ce;
+  --primary: #9ece6a;
+  --primary-foreground: #1a1b26;
+}
+
+:root[data-palette="one"].dark {
+  --background: #282c34;
+  --sidebar: #21252b;
+  --surface: #2f343e;
+  --selected: #3a404b;
+  --text-primary: #d7dae0;
+  --text-secondary: #a3a9b6;
+  --primary: #98c379;
+  --primary-foreground: #282c34;
+}
+
+/* ---------------------------------------------------------------------------
+ * Shape (DESIGN.md §4).
+ * ------------------------------------------------------------------------- */
+:root {
+  --radius-sm: 6px; /* chips, kbd, checkbox, table cells */
+  --radius-md: 8px; /* buttons, inputs, nav items, hovered rows */
+  --radius-lg: 10px; /* cards */
+  --radius-xl: 12px; /* zones, tables, panels, popovers, menus, modals, drawer */
+  --radius-full: 9999px; /* avatars and dots */
+
+  /* Legacy alias: the cards of the app use `rounded-[var(--radius)]`. */
+  --radius: var(--radius-lg);
+}
+
+/* ---------------------------------------------------------------------------
+ * Motion (DESIGN.md §7): hover and state changes are 120–200 ms, panels and
+ * popovers 200–300 ms.
+ * ------------------------------------------------------------------------- */
+:root {
+  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+  --ease-out-strong: cubic-bezier(0.23, 1, 0.32, 1);
+  --duration-drawer: 250ms;
+  --duration-hover: 150ms;
+}
+
+/* ---------------------------------------------------------------------------
+ * Typography (DESIGN.md §3): one family, Inter, self-hosted.
+ * ------------------------------------------------------------------------- */
+:root {
+  --font-family: "Inter Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-family-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+/* ---------------------------------------------------------------------------
+ * Brand green ramp (DESIGN.md §2 keeps the brand greens in hex).
+ * The semantic `primary` token above is what the UI uses; the ramp is still
+ * referenced by the login screen and by the kanban focus ring.
+ * ------------------------------------------------------------------------- */
+:root {
   --color-primary-50: #f0fdf4;
   --color-primary-100: #dcfce7;
   --color-primary-200: #bbf7d0;
   --color-primary-300: #86efac;
   --color-primary-400: #4ade80;
-  --color-primary-500: #22c55e; /* accent (dark) */
-  --color-primary-600: #16a34a; /* accent (light) + hover base */
-  --color-primary-700: #15803d; /* accent hover/active + texto verde AA en claro */
+  --color-primary-500: #22c55e; /* the accent of the dark theme */
+  --color-primary-600: #16a34a;
+  --color-primary-700: #15803d; /* the accent of the light theme */
   --color-primary-800: #166534;
   --color-primary-900: #14532d;
+}
 
-  /* Zinc (neutral) */
-  --color-zinc-50: #fafafa; /* bg */
-  --color-zinc-100: #f4f4f5;
-  --color-zinc-200: #e4e4e7; /* border */
-  --color-zinc-300: #d4d4d8;
-  --color-zinc-400: #a1a1aa;
-  --color-zinc-500: #71717a;
-  --color-zinc-600: #52525b; /* text-2 */
-  --color-zinc-700: #3f3f46;
-  --color-zinc-800: #27272a;
-  --color-zinc-900: #18181b; /* text */
-  --color-zinc-950: #09090b;
-
-  /* Semantic (light) */
-  --color-bg: var(--color-zinc-50);
-  --color-surface: #ffffff;
-  --color-surface-2: var(--color-zinc-100); /* sidebar, secciones anidadas */
-  --color-border: var(--color-zinc-200);
-  --color-text: var(--color-zinc-900);
-  --color-text-2: var(--color-zinc-600);
-  --color-accent: var(--color-primary-600);
-  --color-accent-hover: var(--color-primary-700);
-  --color-accent-fg: #ffffff;
-  --color-error: #dc2626;
-  --color-warning: #d97706;
-  --color-success: #15803d; /* estado de éxito (DESIGN.md §2.2) */
-  --color-info-bg: var(--color-primary-50); /* banners informativos */
-
-  /* Data palette: los 8 swatches de tipos/categorías/estados/cuentas */
+/* ---------------------------------------------------------------------------
+ * Data colours (DESIGN.md §1): the eight swatches of types, clients, tags and
+ * accounts. They are data, not accent, and they never compete with the green.
+ * ------------------------------------------------------------------------- */
+:root {
   --color-data-blue: #3b82f6;
   --color-data-green: #22c55e;
   --color-data-pink: #db2777;
@@ -49,51 +312,16 @@
   --color-data-red: #dc2626;
   --color-data-gray: #3f3f46;
 
-  /* Texto sobre un chip sólido del color de dato.
-     El texto blanco sobre el color de dato NO alcanza AA en 4 de los 8
-     tokens (blue 3.68, green 2.28, cyan 3.68, amber 3.19), así que cada
-     token declara el foreground que sí lo alcanza (WCAG AA, R-25). */
-  --color-data-blue-fg: var(--color-zinc-900);
-  --color-data-green-fg: var(--color-zinc-900);
+  /* The text over a solid chip of the data colour. White on the data colour
+     does not reach AA on four of the eight tokens (blue 3.68, green 2.28,
+     cyan 3.68, amber 3.19), so every token declares the foreground that does
+     reach it (WCAG AA, R-25). */
+  --color-data-blue-fg: oklch(0.18 0 0);
+  --color-data-green-fg: oklch(0.18 0 0);
   --color-data-pink-fg: #ffffff;
-  --color-data-cyan-fg: var(--color-zinc-900);
-  --color-data-amber-fg: var(--color-zinc-900);
+  --color-data-cyan-fg: oklch(0.18 0 0);
+  --color-data-amber-fg: oklch(0.18 0 0);
   --color-data-purple-fg: #ffffff;
   --color-data-red-fg: #ffffff;
   --color-data-gray-fg: #ffffff;
-
-  /* Radius: marca registrada, esquinas suaves */
-  --radius-sm: 0.5rem; /* inputs, selects, badges */
-  --radius: 0.75rem; /* botones, cards, items, chips */
-  --radius-lg: 1rem; /* cards grandes, drawers, panel timer */
-  --radius-xl: 1.25rem; /* contenedores destacados */
-  --radius-full: 9999px; /* pills, avatares, botones primarios */
-
-  /* Elevación funcional (PRD-v4 §11.5 bans): solo drag/popover/drawer */
-  --shadow-elevation: 0 8px 24px rgb(0 0 0 / 0.08);
-
-  /* Motion (PRD-v4 §11.5 momentos fijos) */
-  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
-  --ease-out-strong: cubic-bezier(0.23, 1, 0.32, 1);
-  --duration-drawer: 250ms;
-  --duration-hover: 150ms;
-
-  /* Type: Roboto, escala ratio ~1.125 */
-  --font-family: "Roboto", system-ui, sans-serif;
-}
-
-.dark {
-  --color-bg: var(--color-zinc-950);
-  --color-surface: var(--color-zinc-900);
-  --color-surface-2: var(--color-zinc-800);
-  --color-border: var(--color-zinc-800);
-  --color-text: var(--color-zinc-50);
-  --color-text-2: var(--color-zinc-400);
-  --color-accent: var(--color-primary-500);
-  --color-accent-hover: var(--color-primary-400);
-  --color-accent-fg: var(--color-zinc-950);
-  --color-error: #f87171;
-  --color-warning: #fbbf24;
-  --color-success: #4ade80;
-  --shadow-elevation: 0 8px 24px rgb(0 0 0 / 0.4);
 }
