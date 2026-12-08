@@ -53,6 +53,7 @@
   --color-focus: var(--focus);
   --color-error: var(--error);
   --color-error-fill: var(--error-fill);
+  --color-error-foreground: var(--error-foreground);
   --color-warning: var(--warning);
   --color-rule: var(--rule);
 

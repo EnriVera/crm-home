@@ -217,7 +217,7 @@ function confirmDelete() {
         <button
           type="button"
           :disabled="saving || loadingDependencies || dependenciesError"
-          class="rounded-[var(--radius)] bg-error px-4 py-2 text-sm font-semibold text-white transition-opacity hover:opacity-90 disabled:opacity-60"
+          class="rounded-[var(--radius)] bg-error px-4 py-2 text-sm font-semibold text-error-foreground transition-opacity hover:opacity-90 disabled:opacity-60"
           data-testid="client-delete-confirm-button"
           @click="confirmDelete"
         >

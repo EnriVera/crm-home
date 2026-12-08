@@ -17,6 +17,13 @@ const tokensCss = readFileSync(
   "utf8",
 );
 
+/**
+ * The same file without its comments: the assertions below are about what the
+ * stylesheet *declares*, and a comment that mentions an old syntax (the
+ * anchors, for instance) is not a declaration.
+ */
+const declarations = tokensCss.replace(/\/\*[\s\S]*?\*\//g, "");
+
 describe("paletas ↔ tokens.css", () => {
   it("cada paleta que acepta el store tiene sus dos selectores", () => {
     for (const id of PALETTE_IDS) {
@@ -43,30 +50,53 @@ describe("paletas ↔ tokens.css", () => {
 });
 
 /**
- * The mix anchors decide the hue of every derived token.
+ * The derived tokens must not depend on a mix anchor.
  *
- * In `color-mix(in oklch, …)` a hue is only powerless when it is written
- * `none`; a hue of `0` with chroma `0` is a real 0° that gets interpolated.
- * With `oklch(1 0 0)` as the dark anchor, `--primary-hover` of the default
- * palette resolved to hue 116.67° instead of 149.57° — a yellow-green focus
- * ring, measured in Chromium. The anchors therefore carry `none`, and the
- * derived tokens keep the hue of the colour they derive from.
+ * In `color-mix(in oklch, …)` the hue of the second colour is interpolated: a
+ * hue of `0` with chroma `0` is a real 0° and it rotated every derived token
+ * toward yellow — the dark `--primary-hover` resolved to hue 116.67° instead
+ * of 149.57°, measured in Chromium (611c827). A hue of `none` is powerless
+ * but not portable: the `zone` of the Tokyo palette painted reddish in
+ * Playwright's Chromium while the browser of the Gentle Shell app kept the
+ * hue (L24).
+ *
+ * The derived tokens use the relative colour syntax instead: the origin
+ * colour carries its own hue and chroma and only the lightness moves, so
+ * there is nothing to interpolate and every browser agrees. This test pins
+ * that syntax, because jsdom does not compute it.
  */
-describe("anclas de color-mix", () => {
-  const anchors = [
-    ["--mix-black", /--mix-black:\s*([^;]+);/],
-    ["--mix-white", /--mix-white:\s*([^;]+);/],
-  ] as const;
+describe("los tokens derivados no dependen de un ancla de color-mix", () => {
+  it("no quedan las anclas de mezcla", () => {
+    expect(declarations).not.toContain("--mix-black");
+    expect(declarations).not.toContain("--mix-white");
+  });
 
-  for (const [name, pattern] of anchors) {
-    it(`${name} declara el matiz como none, no como 0`, () => {
-      const value = tokensCss.match(pattern)?.[1]?.trim();
+  it("el único color-mix() que queda mezcla con transparent", () => {
+    const mixes = [...declarations.matchAll(/color-mix\([^;]*\)/g)].map(
+      (match) => match[0],
+    );
 
-      expect(value, `${name} no está declarada en tokens.css`).toBeDefined();
-      expect(
-        value,
-        `${name} = "${value}": un matiz 0 rota el matiz de todo token derivado`,
-      ).toMatch(/^oklch\(\s*[01]\s+0\s+none\s*\)$/);
-    });
-  }
+    expect(mixes.length).toBeGreaterThan(0);
+    for (const mix of mixes) {
+      expect(mix, `color-mix(${mix}) mezcla con un color que no es transparent`).toContain(
+        "transparent",
+      );
+    }
+  });
+
+  it("zone, fill, hover y primary-hover se derivan con la sintaxis relativa", () => {
+    for (const name of ["zone", "fill", "hover", "primary-hover"]) {
+      const declared = [
+        ...declarations.matchAll(new RegExp(`--${name}:\\s*([^;]+);`, "g")),
+      ].map((match) => match[1]!.trim());
+
+      expect(declared.length, `${name} no está declarado`).toBeGreaterThan(0);
+      for (const value of declared) {
+        expect(
+          value,
+          `--${name} = "${value}": un token derivado no se interpola`,
+        ).toMatch(/^oklch\(from var\(--[a-z-]+\) /);
+      }
+    }
+  });
 });

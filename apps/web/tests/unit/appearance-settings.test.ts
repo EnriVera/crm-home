@@ -453,7 +453,11 @@ describe("las vistas previas de las paletas siguen a tokens.css", () => {
    * one.
    */
   function tokensOf(id: string, mode: "light" | "dark"): Record<string, string> {
-    const blocks = [...tokensCss.matchAll(/([^{}]+)\{([^{}]*)\}/g)];
+    // The comments are stripped first: a comment that mentions `.dark` or a
+    // palette id would otherwise be read as part of a selector.
+    const blocks = [
+      ...tokensCss.replace(/\/\*[\s\S]*?\*\//g, "").matchAll(/([^{}]+)\{([^{}]*)\}/g),
+    ];
     for (const [, selector, body] of blocks) {
       if (!selector.includes(`[data-palette="${id}"]`)) continue;
       const isDark = selector.includes(".dark");

@@ -335,7 +335,7 @@ function onSubmit() {
         <!-- Aviso de moneda: la API no convierte (PRD-v2 §8.6). -->
         <div
           v-if="sameCurrency"
-          class="flex items-start gap-2 rounded-[var(--radius-sm)] border border-warning/40 bg-warning/10 px-3 py-2.5 text-xs text-warning"
+          class="flex items-start gap-2 rounded-[var(--radius-sm)] border border-warning bg-warning/10 px-3 py-2.5 text-xs text-warning"
           data-testid="transfer-same-currency"
         >
           <PhInfo :size="14" weight="bold" aria-hidden="true" class="mt-0.5" />
