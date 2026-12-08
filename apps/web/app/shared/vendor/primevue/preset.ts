@@ -35,6 +35,37 @@ export const themeOptions = {
 };
 
 /**
+ * A toast of the app (DESIGN.md §2, §4).
+ *
+ * The toast of `aura-compat` paints its own greens (`#16a34a`, `#f0fdf4`) and
+ * reads its detail line out of the surface scale, where it lands on the same
+ * lightness as its own background: the detail measured 1.00:1 — invisible —
+ * in both themes. The whole toast is therefore put on the tokens of the
+ * product:
+ *
+ * - the surface (`--surface`), with no hairline (DESIGN.md §4 separates with
+ *   space, background and shadow);
+ * - the elevation of an overlay (`--shadow-lg`);
+ * - the detail on the secondary text (`--text-secondary`), which reads on the
+ *   surface;
+ * - the severity on the summary: `--primary-text` is the green of a success
+ *   (DESIGN.md §2.1), `--warning` the attention and `--error` the failure.
+ *   The product has no informational colour, so the `info` toast takes the
+ *   text of the product.
+ */
+const toastSeverity = (color: string) => ({
+  background: "var(--surface)",
+  borderColor: "transparent",
+  color,
+  detailColor: "var(--text-secondary)",
+  shadow: "var(--shadow-lg)",
+  closeButton: {
+    hoverBackground: "var(--hover)",
+    focusRing: { color: "var(--focus)", shadow: "none" },
+  },
+});
+
+/**
  * The preset over `aura-compat` (S7).
  *
  * - 14 px base (the scale of DESIGN.md §3 has 14 px as its base).
@@ -251,6 +282,13 @@ export const preset = definePreset(AuraCompat, {
   // The component tier: the tokens of one component that the semantic tier
   // cannot reach. A semantic token of a component is overwritten by the
   // component's own stylesheet, which is injected after it.
+  //
+  // What Aura reads and from where (the spike's lesson): the toast reads
+  // `toast.<severity>.detail.color` and not `text.muted.color`, the table
+  // reads `datatable.body.cell.border.color`, which Aura fills from
+  // `content.border.color` in the light theme and from `surface.800` in the
+  // dark one, and the button reads `button.text.primary.color` for the ghost
+  // label.
   components: {
     button: {
       root: {
@@ -270,6 +308,80 @@ export const preset = definePreset(AuraCompat, {
             color: "var(--focus)",
           },
         },
+      },
+      text: {
+        primary: {
+          // The label of the ghost button. Aura reads it out of `primary.color`,
+          // the brand green; DESIGN.md §8 keeps the green for the single
+          // primary action and not for a ghost label, which is text of the
+          // product (DESIGN.md §2).
+          color: "var(--text-primary)",
+        },
+      },
+    },
+
+    // The toast (DESIGN.md §2, §4): see `toastSeverity` above.
+    //
+    // The position of the toast (bottom-right, DESIGN.md §10.1) is a prop of
+    // whoever mounts it, not a token of the theme: the preset does not move
+    // it.
+    toast: {
+      // No hairline around the toast (DESIGN.md §4).
+      root: {
+        borderWidth: "0",
+      },
+      success: toastSeverity("var(--primary-text)"),
+      info: toastSeverity("var(--text-primary)"),
+      warn: toastSeverity("var(--warning)"),
+      error: toastSeverity("var(--error)"),
+      secondary: toastSeverity("var(--text-primary)"),
+      contrast: toastSeverity("var(--text-primary)"),
+      normal: toastSeverity("var(--text-primary)"),
+    },
+
+    // The table (DESIGN.md §4).
+    datatable: {
+      bodyCell: {
+        // The density of DESIGN.md §4: a row of the table is 36 px tall — 21
+        // px of text + 2 × 7 px of padding.
+        padding: "7px 1rem",
+        // The rule is allowed under the header of the table and under no
+        // other row (DESIGN.md §4). Aura draws it under every cell of the
+        // body (in the dark theme, `surface.800`).
+        borderColor: "transparent",
+      },
+      headerCell: {
+        // The canonical focus ring of DESIGN.md §2.4. Aura offsets it by
+        // −1 px, which puts the ring inside the cell.
+        focusRing: {
+          offset: "2px",
+        },
+      },
+      row: {
+        // The same ring on the row (Aura offsets it by −1 px as well).
+        focusRing: {
+          offset: "2px",
+        },
+      },
+    },
+
+    // The date picker (DESIGN.md §4).
+    datepicker: {
+      dropdown: {
+        // The icon of the calendar. Aura reads it out of `surface.600` and
+        // `surface.300`, which the surface scale maps onto the hairline: the
+        // icon was a 44 % line.
+        color: "var(--text-secondary)",
+        // The dropdown button of Aura sits on `surface.800` in the dark theme
+        // (the sidebar) while the input sits on `fill`: the field read as two
+        // boxes. The button takes the background of the input.
+        background: "var(--fill)",
+      },
+      panel: {
+        // No hairline around the panel (DESIGN.md §4). The radius of the panel
+        // is not set here: Aura reads `content.border.radius`, which is
+        // already the 12 px of DESIGN.md §4.
+        borderColor: "transparent",
       },
     },
   },

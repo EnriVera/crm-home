@@ -83,6 +83,14 @@ export default defineNuxtConfig({
       as: "AppTheme",
       from: "~/shared/vendor/primevue/preset",
     },
+    // The two radii Aura has no token for (DESIGN.md §4), as PrimeVue's own
+    // global pass-through. It is imported by the module's plugin like the
+    // theme, so a function in it stays a function instead of being
+    // serialised into the public runtime config.
+    importPT: {
+      as: "AppPassThrough",
+      from: "~/shared/vendor/primevue/pass-through",
+    },
   },
 
   // S5: the PrimeUI license key comes from the environment
