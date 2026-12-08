@@ -79,7 +79,14 @@ se define como token semántico en ese único archivo. Los valores se escriben e
 | `error-foreground` | `#ffffff` | `oklch(0.16 0 0)` | Label sobre un relleno `error` sólido (botón de borrar) |
 | `error-fill` | `rgb(220 38 38 / 9%)` | `rgb(248 113 113 / 16%)` | Fondo del chip de vencido |
 | `warning` | `oklch(0.463 0.12 72)` | `oklch(0.814 0.15 80)` | Atención sin bloqueo; estado «En curso» |
-| `rule` | `rgb(0 0 0 / 8%)` | `rgb(255 255 255 / 10%)` | Línea fina, solo en la excepción del §4 |
+| `rule` | `rgb(0 0 0 / 44%)` | `rgb(255 255 255 / 44%)` | Línea fina, solo en la excepción del §4 |
+
+El 44 % de `rule` no es gusto: cuando la línea es el **único** límite de un
+control, WCAG 1.4.11 le exige 3:1 contra su superficie. Medido, 43 % no pasa
+(2.95:1 en claro) y 44 % deja el peor par en 3.02:1. Por eso mismo, un bloque
+que ya se separa con superficie y sombra **no** lleva además la línea: a este
+alfa, sumar las dos lo hace leer como caja delineada, que es lo que el §4
+evita.
 
 ### 2.2 Elevación
 

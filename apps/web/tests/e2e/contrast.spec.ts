@@ -5,6 +5,10 @@ import { expect, test } from "@playwright/test";
 /**
  * S16 — el contraste WCAG 2.2 AA de las 7 paletas × 2 temas (DESIGN.md §2.4).
  *
+ * S6 — además, `rule` (la línea de 1 px, la única frontera de los inputs,
+ * las tarjetas y las celdas del OTP) se afirma a 3:1 contra cada superficie
+ * en la que se dibuja (WCAG 1.4.11, spike `odd/tasks/prd-v5-primevue-spike.md`).
+ *
  * El contraste se **mide**, no se estima: los tokens se resuelven en el
  * navegador (jsdom no computa `color-mix()` ni la sintaxis de color relativo,
  * así que el valor del CSS no es el valor que se ve) y cada par se convierte
@@ -212,21 +216,38 @@ PAIRS.push({
 });
 
 /**
- * Aviso, no_rotura: `rule` (la línea de 1 px) y `error-fill` (el fondo del
- * chip de error) son hairlines decorativos. DESIGN.md §2.4 sólo exige 3:1
- * para íconos sueltos, el anillo de foco y las barras de prioridad, así que
- * no forman parte del contrato de este test: se miden y se informan, pero
- * no lo rompen. Subirlos es una decisión de alcance, no de este test.
+ * `rule` (la línea de 1 px) es la **única** frontera de los controles que
+ * la usan: los inputs, las tarjetas y las celdas del OTP. WCAG 1.4.11 pide
+ * 3:1 para el borde que sustituye a un contorno perceptible, así que tiene
+ * que alcanzar ese contraste contra cada superficie en la que se dibuja
+ * (S6 del spike `odd/tasks/prd-v5-primevue-spike.md`).
+ *
+ * El dueño eligió **subir su alfa** en vez de quitar la línea y dejarla en
+ * manos de la superficie y su sombra (L2 del spike): la línea pesa más y el
+ * sistema se lee menos sutil, pero la frontera se ve.
  */
-for (const background of ["background", "sidebar", "surface", "selected", "zone"]) {
+for (const background of [
+  "background",
+  "sidebar",
+  "zone",
+  "surface",
+  "fill",
+  "selected",
+]) {
   PAIRS.push({
     label: `rule on ${background}`,
     foreground: ["rule"],
     background: [background],
     threshold: NONTEXT,
-    blocking: false,
+    blocking: true,
   });
 }
+
+/**
+ * Aviso, no_rotura: `error-fill` es el **fondo** del chip de error, no una
+ * frontera — el borde del chip lo trae `--error`, que sí se mide como texto
+ * más arriba. Se mide y se informa, pero no lo rompe el test.
+ */
 for (const background of ["background", "sidebar", "surface", "selected"]) {
   PAIRS.push({
     label: `error-fill on ${background}`,
@@ -394,7 +415,7 @@ test("las 7 paletas × 2 temas cumplen el contraste WCAG 2.2 AA", async ({ page 
 
   if (advisory.length > 0) {
     console.log(
-      `\n=== avisos (hairlines decorativos, no rompen el test) ===\n${advisory
+      `\n=== avisos (fondo del chip de error, no rompe el test) ===\n${advisory
         .map(
           (failure) =>
             `${failure.palette}/${failure.theme}: ${failure.pair} = ${failure.ratio.toFixed(

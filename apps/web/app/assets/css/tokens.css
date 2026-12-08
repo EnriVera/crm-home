@@ -80,7 +80,15 @@
      4.5:1 on every light surface and on its own chip; the hue and the
      chroma are the ones of §2.1. */
   --warning: oklch(0.463 0.12 72);
-  --rule: rgb(0 0 0 / 8%);
+  /* The hairline is the only boundary some controls have (the inputs, the
+     cards, the cells of the OTP), so it has to reach 3:1 against every
+     surface it is drawn on (WCAG 1.4.11; S6 of `odd/tasks/prd-v5-primevue-spike.md`).
+     Measured in Chromium over the 7 palettes × 2 themes, 44 % is the
+     smallest alpha that clears 3:1 against background, sidebar, zone,
+     surface, fill and selected: the tightest pair is Tokyo's `selected`
+     (3.02:1) in the light theme and Nord's `fill` (3.02:1) in the dark one.
+     At 43 % the two drop to 2.95:1 and 2.97:1, so 44 % is the floor. */
+  --rule: rgb(0 0 0 / 44%);
 
   /* Elevation (DESIGN.md §2.2) */
   --shadow-sm: 0 1px 2px rgb(0 0 0 / 6%);
@@ -219,7 +227,10 @@
      on its own chip over the Nord surface; the hue and the chroma are the
      ones of §2.1. */
   --warning: oklch(0.814 0.15 80);
-  --rule: rgb(255 255 255 / 10%);
+  /* The alpha of the hairline follows the light theme: 44 % is the smallest
+     that reaches 3:1 against every surface it is drawn on (the tightest
+     pair is Nord's `fill`, 3.02:1; at 43 % it is 2.97:1). */
+  --rule: rgb(255 255 255 / 44%);
 
   /* Elevation (DESIGN.md §2.2) */
   --shadow-sm: 0 1px 2px rgb(0 0 0 / 35%);
