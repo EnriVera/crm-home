@@ -16,8 +16,15 @@ App web multi-user para freelancers: tareas + time-tracking + finanzas sobre un
 bun install          # resuelve el workspace completo con bun.lock commitado
 cp .env.example .env # opcional: sin .env la telemetría es no-op
 make up              # postgres + mailpit (infra que ambos necesitan)
+make db-migrate      # aplica las migraciones a crm_home (idempotente)
 make dev             # api (3000) + web (5175), salida etiquetada por paquete
 ```
+
+`make db-migrate` corre desde la raíz a propósito: bun lee el `.env` del
+directorio donde arranca el proceso, así que `cd apps/api && bun run db:migrate`
+y `bun --filter '@crm/api' db:migrate` fallan los dos con `DATABASE_URL is
+required`. Para apuntar a otra base, la URL va explícita:
+`DATABASE_URL=… bun run db:migrate` desde `apps/api`.
 
 ### Backend + SPA de Nuxt
 
@@ -56,6 +63,7 @@ cada uno prefijada (`@crm/api:dev:` / `@crm/web:dev:`). Ctrl-C los baja juntos.
 | `make build` / `make test` | igual que `bun run build` / `bun run test` |
 | `make up` / `make down` | postgres + mailpit |
 | `make db-up` / `make mail-up` | solo postgres / solo mailpit |
+| `make db-migrate` | aplica las migraciones pendientes a `crm_home` |
 | `make kiri-up` / `make kiri-down` | lo mismo, con Kiri en lugar de Docker |
 
 Los targets de infra no saben qué runtime los corre: toman el comando de la

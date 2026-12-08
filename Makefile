@@ -48,6 +48,15 @@ db-up: ## Levanta solo postgres:17-alpine y espera a que esté healthy
 db-down: ## Detiene los servicios de docker compose
 	$(COMPOSE) down
 
+# Aplica las migraciones pendientes a la base de DESARROLLO (`crm_home`).
+# Corre desde la raíz a propósito: bun lee el `.env` del directorio donde
+# arranca el proceso, y el `.env` está acá. Por eso ni `cd apps/api && bun run
+# db:migrate` ni `bun --filter '@crm/api' db:migrate` funcionan — los dos
+# terminan con cwd en apps/api y sin DATABASE_URL.
+# La base de TEST no se migra con esto: `cd apps/api && bun run test:db:setup`.
+db-migrate: ## Aplica las migraciones pendientes a crm_home (idempotente)
+	bun apps/api/src/infrastructure/kysely/migrate.ts
+
 # Levanta Mailpit (SMTP :1025, UI :8025) sin postgres. Útil cuando solo se
 # quieren inspeccionar emails sin levantar la base de datos. Override de
 # puertos via docker-compose.override.yml (no commitear overrides locales).
@@ -88,5 +97,5 @@ kiri-dev: dev ## Igual que `dev`: los dev servers no dependen del runtime
 help: ## Lista los targets disponibles
 	@grep -E '^[a-zA-Z0-9_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "\033[36m%-12s\033[0m %s\n", $$1, $$2}'
 
-.PHONY: dev build test db-up db-down mail-up mail-down up down \
+.PHONY: dev build test db-up db-down db-migrate mail-up mail-down up down \
 	kiri-up kiri-down kiri-dev help
