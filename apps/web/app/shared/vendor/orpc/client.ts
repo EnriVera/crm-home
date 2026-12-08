@@ -701,16 +701,16 @@ export function callAccounts<P extends AccountProcedure>(
 }
 
 /**
- * Calls one timer procedure. The timer lives under the `timers` segment of
+ * Calls one timer procedure. The timer lives under the `time` segment of
  * the orpc router (it is NOT the `schedules` context, which holds the
  * recurring billing rules).
  */
-export function callTimers<P extends TimerProcedure>(
+export function callTime<P extends TimerProcedure>(
   procedure: P,
   input: TimerProcedureMap[P]["input"],
 ): Promise<TimerProcedureMap[P]["output"]> {
   return callProcedure<TimerProcedureMap[P]["output"]>(
-    ["timers", procedure],
+    ["time", procedure],
     input,
   );
 }

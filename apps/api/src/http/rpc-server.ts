@@ -45,13 +45,13 @@ import {
 import {
   createTimerProcedures,
   type TimerRouteDependencies,
-} from "./timers/timer-routes";
+} from "./time/timer-routes";
 import {
   createAccountProcedures,
   type AccountsRouteDependencies,
 } from "./accounts/accounts-routes";
 import { mapDomainErrorToStatus } from "./error-mapping";
-import type { RpcContext } from "./orpc-bridge";
+import type { RpcContext } from "./rpc-context";
 
 /**
  * Servidor oRPC de la API.
@@ -70,9 +70,12 @@ import type { RpcContext } from "./orpc-bridge";
  *
  * Los doce namespaces (`auth`, `tasks`, `clients`, `incomes`, `expenses`,
  * `accounts`, `transfers`, `schedules`, `config`, `types`, `categories`,
- * `timers`) los sirve este servidor (T2b). Lo que NO entra acá son los dos
+ * `time`) los sirve este servidor (T2b). Lo que NO entra acá son los dos
  * endpoints legacy de tasks y el health: su wire no es oRPC y siguen
  * servidos a mano por el router.
+ *
+ * `schedules` son las reglas recurrentes de cobro y `time` es el timer
+ * (S4: una palabra, un significado).
  */
 
 /** Prefijo con el que se monta el servidor oRPC. */
@@ -308,12 +311,12 @@ export function createRpcServer(deps: RpcServerDependencies): RpcServer {
       update: impl.categories.update.handler(categories.update),
       remove: impl.categories.remove.handler(categories.remove),
     },
-    timers: {
-      current: impl.timers.current.handler(timers.current),
-      start: impl.timers.start.handler(timers.start),
-      stop: impl.timers.stop.handler(timers.stop),
-      heartbeat: impl.timers.heartbeat.handler(timers.heartbeat),
-      history: impl.timers.history.handler(timers.history),
+    time: {
+      current: impl.time.current.handler(timers.current),
+      start: impl.time.start.handler(timers.start),
+      stop: impl.time.stop.handler(timers.stop),
+      heartbeat: impl.time.heartbeat.handler(timers.heartbeat),
+      history: impl.time.history.handler(timers.history),
     },
   });
 

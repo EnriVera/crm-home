@@ -11,7 +11,7 @@ import { CreateExpense } from "../../application/expenses/create-expense";
 import { UpdateExpense } from "../../application/expenses/update-expense";
 import { RemoveExpense } from "../../application/expenses/remove-expense";
 import { ExpenseNotFound } from "../../application/expenses/errors";
-import type { ProcedureOptions } from "../orpc-bridge";
+import type { ProcedureOptions } from "../rpc-context";
 import { requireUserId } from "../request-user";
 
 /**

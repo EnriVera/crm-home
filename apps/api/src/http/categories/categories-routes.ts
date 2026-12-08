@@ -9,7 +9,7 @@ import type { ListCategories } from "../../application/categories/list-categorie
 import type { CreateCategory } from "../../application/categories/create-category";
 import type { UpdateCategory } from "../../application/categories/update-category";
 import type { RemoveCategory } from "../../application/categories/remove-category";
-import type { ProcedureOptions } from "../orpc-bridge";
+import type { ProcedureOptions } from "../rpc-context";
 import { requireUserId } from "../request-user";
 
 /**

@@ -3,7 +3,7 @@ import type { ListApps } from "../../application/config/list-apps";
 import type { ListCurrencies } from "../../application/config/list-currencies";
 import type { CreateCurrency } from "../../application/config/create-currency";
 import { createCurrencyInputSchema } from "@crm/contract/config";
-import type { ProcedureOptions } from "../orpc-bridge";
+import type { ProcedureOptions } from "../rpc-context";
 import { requireUserId } from "../request-user";
 
 /**

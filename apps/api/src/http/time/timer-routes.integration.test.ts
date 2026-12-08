@@ -8,16 +8,16 @@ import { describeIntegration, openTestDatabase } from "../../infrastructure/kyse
 import { createAppFetch } from "../composition-root";
 
 /**
- * Integration test opt-in del TIMER de /schedules (`/timers/*`).
+ * Integration test opt-in del TIMER de /time (`/time/*`).
  * Skippea limpiamente sin `TEST_DATABASE_URL`.
  *
  * Cubre los criterios de aceptación de PRD-v2 §8.4:
- * - Un schedule libre se guarda sin tarea, cliente, tipo ni categoría.
+ * - Un timer libre se guarda sin tarea, cliente, tipo ni categoría.
  * - Cerrar el browser con timer corriendo y volver: el tiempo no se pierde
  *   (el `current` devuelve la corrida abierta con su `start` original).
  * - Un timer que cruza medianoche reporta duración correcta (el cierre
  *   calcula la duración desde el `start` del servidor).
- * - Iniciar un schedule desde el historial cierra el que estaba corriendo.
+ * - Iniciar un timer desde el historial cierra el que estaba corriendo.
  */
 // Resuelve y valida la URL al importar el archivo: si falta o apunta a la
 // base de desarrollo, el archivo falla de inmediato (no se saltea en silencio).
@@ -94,7 +94,7 @@ describeIntegration("timer HTTP endpoints (integration)", () => {
   });
 
   test("un timer libre se guarda sin tarea, cliente, tipo ni categoría", async () => {
-    const startRes = await post("/rpc/timers/start", {
+    const startRes = await post("/rpc/time/start", {
       timer_title: "Diseño de logo",
     });
     expect(startRes.status).toBe(200);
@@ -107,74 +107,74 @@ describeIntegration("timer HTTP endpoints (integration)", () => {
     expect(started.json.timer_end).toBeNull();
 
     // Limpieza: se cierra para no dejarlo abierto.
-    const stopRes = await post("/rpc/timers/stop", {
+    const stopRes = await post("/rpc/time/stop", {
       timer_id: started.json.timer_id,
     });
     expect(stopRes.status).toBe(200);
   });
 
   test("el timer abierto se recupera con su start original", async () => {
-    const startRes = await post("/rpc/timers/start", {
+    const startRes = await post("/rpc/time/start", {
       timer_title: "Reunión de cliente",
     });
     const started = (await startRes.json()) as OrpcEnvelope<TimerWire>;
 
     // "Cerrar el browser y volver": el current devuelve la misma corrida.
-    const currentRes = await post("/rpc/timers/current", {});
+    const currentRes = await post("/rpc/time/current", {});
     const current = (await currentRes.json()) as OrpcEnvelope<TimerWire | null>;
     expect(current.json?.timer_id).toBe(started.json.timer_id);
     expect(current.json?.timer_start).toBe(started.json.timer_start);
 
-    await post("/rpc/timers/stop", { timer_id: started.json.timer_id });
+    await post("/rpc/time/stop", { timer_id: started.json.timer_id });
   });
 
   test("el heartbeat registra el último latido", async () => {
     const started = (
-      await (await post("/rpc/timers/start", { timer_title: "Timer con pulso" })).json()
+      await (await post("/rpc/time/start", { timer_title: "Timer con pulso" })).json()
     ) as OrpcEnvelope<TimerWire>;
 
-    const beatRes = await post("/rpc/timers/heartbeat", {
+    const beatRes = await post("/rpc/time/heartbeat", {
       timer_id: started.json.timer_id,
     });
     expect(beatRes.status).toBe(200);
     const beat = (await beatRes.json()) as OrpcEnvelope<TimerWire>;
     expect(beat.json.timer_last_heartbeat).not.toBeNull();
 
-    await post("/rpc/timers/stop", { timer_id: started.json.timer_id });
+    await post("/rpc/time/stop", { timer_id: started.json.timer_id });
   });
 
   test("iniciar un timer desde el historial cierra el que estaba corriendo", async () => {
     const first = (
-      await (await post("/rpc/timers/start", { timer_title: "Primero" })).json()
+      await (await post("/rpc/time/start", { timer_title: "Primero" })).json()
     ) as OrpcEnvelope<TimerWire>;
 
     const second = (
-      await (await post("/rpc/timers/start", { timer_title: "Segundo" })).json()
+      await (await post("/rpc/time/start", { timer_title: "Segundo" })).json()
     ) as OrpcEnvelope<TimerWire>;
     expect(second.json.timer_id).not.toBe(first.json.timer_id);
 
     // El primero quedó cerrado (con duración) y el segundo es el abierto.
-    const currentRes = await post("/rpc/timers/current", {});
+    const currentRes = await post("/rpc/time/current", {});
     const current = (await currentRes.json()) as OrpcEnvelope<TimerWire | null>;
     expect(current.json?.timer_id).toBe(second.json.timer_id);
 
-    const historyRes = await post("/rpc/timers/history", { timer_limit: 50 });
+    const historyRes = await post("/rpc/time/history", { timer_limit: 50 });
     const history = (await historyRes.json()) as OrpcEnvelope<TimerWire[]>;
     const closed = history.json.find((run) => run.timer_id === first.json.timer_id);
     expect(closed?.timer_end).not.toBeNull();
     expect(closed?.timer_duration_seconds).toBeGreaterThanOrEqual(0);
 
-    await post("/rpc/timers/stop", { timer_id: second.json.timer_id });
+    await post("/rpc/time/stop", { timer_id: second.json.timer_id });
   });
 
   test("el historial filtra por búsqueda", async () => {
-    await post("/rpc/timers/start", { timer_title: "Auditoría web" });
+    await post("/rpc/time/start", { timer_title: "Auditoría web" });
     const other = (
-      await (await post("/rpc/timers/start", { timer_title: "Otro tema" })).json()
+      await (await post("/rpc/time/start", { timer_title: "Otro tema" })).json()
     ) as OrpcEnvelope<TimerWire>;
-    await post("/rpc/timers/stop", { timer_id: other.json.timer_id });
+    await post("/rpc/time/stop", { timer_id: other.json.timer_id });
 
-    const res = await post("/rpc/timers/history", {
+    const res = await post("/rpc/time/history", {
       timer_search: "auditor",
       timer_limit: 50,
     });
@@ -185,5 +185,17 @@ describeIntegration("timer HTTP endpoints (integration)", () => {
         run.timer_title.toLowerCase().includes("auditor"),
       ),
     ).toBe(true);
+  });
+
+  test("el timer vive bajo `/rpc/time/*` y `/rpc/timers/*` ya no existe", async () => {
+    // S4: el namespace del timer en el wire es `time` (una palabra, un
+    // significado). `timers` no matchea ninguna procedure: el path viejo
+    // responde el 404 en texto plano del router.
+    const currentRes = await post("/rpc/time/current", {});
+    expect(currentRes.status).toBe(200);
+
+    const oldRes = await post("/rpc/timers/current", {});
+    expect(oldRes.status).toBe(404);
+    expect(await oldRes.text()).toBe("Not Found");
   });
 });

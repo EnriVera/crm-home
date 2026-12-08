@@ -11,7 +11,7 @@ import { CreateTransfer } from "../../application/transfers/create-transfer";
 import { UpdateTransfer } from "../../application/transfers/update-transfer";
 import { RemoveTransfer } from "../../application/transfers/remove-transfer";
 import { TransferNotFound } from "../../application/transfers/errors";
-import type { ProcedureOptions } from "../orpc-bridge";
+import type { ProcedureOptions } from "../rpc-context";
 import { requireUserId } from "../request-user";
 
 /**

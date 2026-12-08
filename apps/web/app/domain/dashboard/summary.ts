@@ -6,7 +6,7 @@
  */
 import type { Currency } from "~/domain/config/entities";
 import type { MoneyRecord } from "~/domain/finance/entities";
-import type { TimerRun } from "~/domain/schedule/entities";
+import type { TimerRun } from "~/domain/time/entities";
 
 /** A window of wire dates ("YYYY-MM-DD"), inclusive on both ends. */
 export interface DateWindow {

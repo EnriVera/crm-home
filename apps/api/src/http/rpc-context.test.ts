@@ -3,13 +3,15 @@ import {
   createRpcContext,
   extractCookiesFromH3Event,
   extractHeadersFromH3Event,
-} from "./orpc-bridge";
+} from "./rpc-context";
 
 /**
- * El módulo `orpc-bridge.ts` ya no bridgea: con la tabla de dispatch
- * jubilada (T2b) los handlers `H3Event` hybrids y su normalización
- * desaparecieron. Lo que queda es el CONTEXTO oRPC: lo que el request
- * trae y lo que la response lleva.
+ * El contexto oRPC de la API (`rpc-context.ts`).
+ *
+ * Antes este módulo era el *bridge* entre el protocolo oRPC y los handlers
+ * `H3Event`: con la tabla de dispatch jubilada (T2b) los handlers hybrids
+ * y su normalización desaparecieron. Lo que queda es el CONTEXTO oRPC: lo
+ * que el request trae y lo que la response lleva.
  */
 
 describe("extractHeadersFromH3Event", () => {

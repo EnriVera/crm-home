@@ -14,8 +14,8 @@ import type { Transaction } from "./transaction";
  * Multi-módulo:
  * - Un `type` pertenece a N módulos (0..4). Vacío `[]` = "aplica a todos
  *   los módulos" (semántica all-modules).
- * - Set cerrado enforced por CHECK en DB (migration 007) Y por
- *   validación en el use case `CreateType` / `UpdateType`.
+ * - Set cerrado enforced por CHECK en DB (migration 007, migrada a `time`
+ *   en 010b) Y por validación en el use case `CreateType` / `UpdateType`.
  * - El filter del list usa array-overlap (Postgres `&&`) para matchear
  *   un type que tenga AL MENOS uno de los módulos seleccionados.
  */
@@ -23,7 +23,7 @@ export const TYPE_MODULE_NAMES = [
  "tasks",
  "incomes",
  "expenses",
- "schedules",
+ "time",
 ] as const;
 
 export type TypeModuleName = (typeof TYPE_MODULE_NAMES)[number];

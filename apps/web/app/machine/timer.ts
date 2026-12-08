@@ -1,5 +1,5 @@
 import { assign, setup } from "xstate";
-import { elapsedSeconds, type TimerRun } from "~/domain/schedule/entities";
+import { elapsedSeconds, type TimerRun } from "~/domain/time/entities";
 
 /**
  * Timer workflow (PRD-v4 §11.1: workflows live in XState).

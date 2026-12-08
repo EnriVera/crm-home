@@ -1,5 +1,8 @@
 /**
- * Schedule (timer) read model — pure TypeScript (PRD-v4 §11.4).
+ * Time (timer) read model — pure TypeScript (PRD-v4 §11.4).
+ *
+ * The namespace `time` is the TIMER; `schedules` is the recurring billing
+ * rules (a different context, with no frontend screen yet).
  *
  * The wire format is snake_case (`timer_*`); the domain speaks camelCase.
  * The mapping lives in the infrastructure adapter.

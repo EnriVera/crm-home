@@ -10,7 +10,7 @@ const CANONICAL_PATHS = [
   "/dashboard",
   "/tasks",
   "/tasks-config",
-  "/schedules",
+  "/time",
   "/clients",
   "/incomes",
   "/expenses",
@@ -26,7 +26,7 @@ const AUTHENTICATED_PATHS = [
   "/dashboard",
   "/tasks",
   "/tasks-config",
-  "/schedules",
+  "/time",
   "/clients",
   "/incomes",
   "/expenses",
@@ -79,6 +79,17 @@ describe("route table (PRD-v4 §7.2, §12.6)", () => {
 
   it("keeps the catch-all last", () => {
     expect(routes.at(-1)?.path, driftMessage).toBe("/:pathMatch(.*)*");
+  });
+
+  it("serves the timer at /time and leaves /schedules free", () => {
+    // S4: el timer vive en /time. `/schedules` queda LIBRE para las reglas
+    // recurrentes, que todavía no tienen pantalla.
+    const timer = routes.find((route) => route.path === "/time");
+    expect(timer, driftMessage).toBeDefined();
+    expect(timer?.meta?.auth, driftMessage).toBe(true);
+
+    const schedules = routes.find((route) => route.path === "/schedules");
+    expect(schedules, driftMessage).toBeUndefined();
   });
 
   it("keeps the legal pages and the 404 readable with a session open", () => {

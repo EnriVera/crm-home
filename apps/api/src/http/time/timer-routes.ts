@@ -4,21 +4,23 @@ import {
   stopTimerInputSchema,
   heartbeatTimerInputSchema,
   listTimerRunsInputSchema,
-} from "@crm/contract/schedule";
+} from "@crm/contract";
 import type { StartTimer } from "../../application/timers/start-timer";
 import type { StopTimer } from "../../application/timers/stop-timer";
 import type { HeartbeatTimer } from "../../application/timers/heartbeat-timer";
 import type { GetCurrentTimer } from "../../application/timers/get-current-timer";
 import type { ListTimerRuns } from "../../application/timers/list-timer-runs";
 import type { TimerRunRow } from "../../domain/ports/timer-run-repository";
-import type { ProcedureOptions } from "../orpc-bridge";
+import type { ProcedureOptions } from "../rpc-context";
 import { requireUserId } from "../request-user";
 
 /**
- * Procedures oRPC del TIMER de /schedules (PRD-v4 §8.5).
+ * Procedures oRPC del TIMER de /time (PRD-v4 §8.5).
  *
- * No confundir con `/schedules/*` (reglas recurrentes de cobro): el timer
- * vive bajo `/timers/*`.
+ * El namespace `time` es el timer (barra, historial y gráfica). El
+ * namespace `schedules` es otro contexto —las reglas recurrentes de
+ * cobro— y vive en `../schedules/schedules-routes.ts` (S4: una palabra,
+ * un significado).
  */
 
 export interface TimerRouteDependencies {
@@ -34,7 +36,7 @@ type StopTimerInput = z.infer<typeof stopTimerInputSchema>;
 type HeartbeatTimerInput = z.infer<typeof heartbeatTimerInputSchema>;
 type ListTimerRunsInput = z.infer<typeof listTimerRunsInputSchema>;
 
-// Los schemas de entrada vienen del contrato (`@crm/contract/schedule`): la
+// Los schemas de entrada vienen del contrato (`@crm/contract`): la
 // API no re-declara lo que el contrato ya define.
 
 function mapTimerRunToContract(row: TimerRunRow) {

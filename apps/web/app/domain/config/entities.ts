@@ -9,12 +9,17 @@
  * imports.
  */
 
-/** The modules a type can belong to (`types.type_modules`). */
+/**
+ * The modules a type can belong to (`types.type_modules`).
+ *
+ * `time` is the TIMER's module (S4: one word, one meaning). The recurring
+ * billing rules have no module of their own yet.
+ */
 export const TYPE_MODULES = [
   "tasks",
   "incomes",
   "expenses",
-  "schedules",
+  "time",
 ] as const;
 
 export type TypeModule = (typeof TYPE_MODULES)[number];

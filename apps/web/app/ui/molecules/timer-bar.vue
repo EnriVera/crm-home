@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, useId, watch } from "vue";
-import type { TimerRun } from "~/domain/schedule/entities";
-import { formatDuration } from "~/domain/schedule/entities";
+import type { TimerRun } from "~/domain/time/entities";
+import { formatDuration } from "~/domain/time/entities";
 import { PhClock, PhPlay, PhSquare } from "~/shared/vendor/icons";
 
 /**
@@ -102,7 +102,7 @@ function onStart() {
         type="button"
         :disabled="busy"
         class="grid size-10 shrink-0 place-items-center rounded-full bg-accent text-accent-fg transition-transform duration-100 ease-out hover:opacity-90 active:scale-95 disabled:opacity-60"
-        :aria-label="t('schedules.stop')"
+        :aria-label="t('time.stop')"
         data-testid="timer-stop"
         @click="emit('stop')"
       >
@@ -113,12 +113,12 @@ function onStart() {
     <!-- At rest: what you are about to do. -->
     <template v-else>
       <label class="min-w-0 flex-1">
-        <span class="sr-only">{{ t("schedules.start") }}</span>
+        <span class="sr-only">{{ t("time.start") }}</span>
         <input
           v-model="title"
           type="text"
           :list="taskListId"
-          :placeholder="t('schedules.startPlaceholder')"
+          :placeholder="t('time.startPlaceholder')"
           class="h-9 w-full rounded-full border border-border bg-surface px-4 text-sm text-text outline-none transition-colors placeholder:text-text-2 focus:border-accent"
           data-testid="timer-title-input"
           @keydown.enter.prevent="onStart"
@@ -135,7 +135,7 @@ function onStart() {
         type="button"
         :disabled="busy || title.trim().length === 0"
         class="grid size-10 shrink-0 place-items-center rounded-full bg-accent text-accent-fg transition-transform duration-100 ease-out hover:opacity-90 active:scale-95 disabled:opacity-60"
-        :aria-label="t('schedules.start')"
+        :aria-label="t('time.start')"
         data-testid="timer-start"
         @click="onStart"
       >

@@ -78,7 +78,9 @@ export class KyselyUserSeedService implements UserSeedService {
 
     const types = [
       { modules: ["tasks"], name: "Tarea" },
-      { modules: ["schedules"], name: "Evento" },
+      // El módulo del timer es `time` (S4): `schedules` es el namespace de
+      // las reglas recurrentes de cobro, que todavía no tienen tipos.
+      { modules: ["time"], name: "Evento" },
       { modules: ["incomes"], name: "Ingreso" },
     ];
 

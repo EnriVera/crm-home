@@ -64,7 +64,7 @@ function formatSlice(seconds: number): string {
         viewBox="0 0 100 100"
         class="size-full -rotate-90"
         role="img"
-        :aria-label="t('schedules.chart.title')"
+        :aria-label="t('time.chart.title')"
       >
         <circle
           :cx="SIZE / 2"
@@ -119,7 +119,7 @@ function formatSlice(seconds: number): string {
         class="text-sm text-text-2"
         data-testid="time-donut-empty"
       >
-        {{ t("schedules.chart.empty") }}
+        {{ t("time.chart.empty") }}
       </li>
     </ul>
   </div>

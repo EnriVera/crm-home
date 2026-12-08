@@ -39,7 +39,7 @@ import {
  * handles the loading and error state.
  *
  * The timer (active run, elapsed, history) comes from `useTimer`: the
- * dashboard uses the SAME composable as /schedules so the clock cannot get
+ * dashboard uses the SAME composable as /time so the clock cannot get
  * out of sync between screens.
  */
 export function useDashboard() {

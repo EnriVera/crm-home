@@ -1,10 +1,11 @@
 /**
- * Timer bounded context (el /schedules del PRD-v4 §8.5) — schemas de
+ * Timer bounded context (el /time del PRD-v4 §8.5) — schemas de
  * request/response.
  *
- * OJO: este NO es el módulo `schedule` de las reglas recurrentes de cobro
- * (`contracts.ts` de este mismo archivo). El timer es lo que se ve en
- * /schedules: barra de timer, historial y gráfica.
+ * El namespace `time` es el TIMER: barra de timer, historial y gráfica.
+ * El namespace `schedules` es OTRO contexto — las reglas recurrentes de
+ * cobro (`../schedule/contracts.ts`) — y no se mezcla con éste (S4: una
+ * palabra, un significado).
  *
  * Wire en snake_case (`timer_*`), el dominio en camelCase.
  */
@@ -69,7 +70,7 @@ export const timerErrors = {
    TIMER_ALREADY_RUNNING: { status: 409 },
 };
 
-export const timerContract = oc
+export const timeContract = oc
    .errors(timerErrors)
    .router({
      /** The run that is running right now (null when there is none). */
@@ -81,4 +82,4 @@ export const timerContract = oc
    });
 
 export type TimerRunWire = z.infer<typeof timerRunSchema>;
-export type TimerContract = typeof timerContract;
+export type TimeContract = typeof timeContract;

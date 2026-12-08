@@ -10,7 +10,7 @@ import {
   startOfWeek,
   totalSeconds,
   type TimerRun,
-} from "~/domain/schedule/entities";
+} from "~/domain/time/entities";
 
 function run(overrides: Partial<TimerRun> = {}): TimerRun {
   return {

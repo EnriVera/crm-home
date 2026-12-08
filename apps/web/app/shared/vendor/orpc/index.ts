@@ -6,7 +6,7 @@ export {
   callConfig,
   callFinance,
   callTasks,
-  callTimers,
+  callTime,
 } from "./client";
 export type {
   AccountProcedure,

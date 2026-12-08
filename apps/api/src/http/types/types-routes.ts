@@ -10,7 +10,7 @@ import type { CreateType } from "../../application/types/create-type";
 import type { UpdateType } from "../../application/types/update-type";
 import type { RemoveType } from "../../application/types/remove-type";
 import type { TypeRow } from "../../domain/ports/type-repository";
-import type { ProcedureOptions } from "../orpc-bridge";
+import type { ProcedureOptions } from "../rpc-context";
 import { requireUserId } from "../request-user";
 
 /**

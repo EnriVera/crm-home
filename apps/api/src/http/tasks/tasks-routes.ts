@@ -47,7 +47,7 @@ import type {
   TypeCategoriesClientRow,
 } from "../../domain/types";
 import { mapDomainErrorToStatus } from "../error-mapping";
-import type { ProcedureOptions } from "../orpc-bridge";
+import type { ProcedureOptions } from "../rpc-context";
 import { readUserId, requireUserId } from "../request-user";
 
 /**

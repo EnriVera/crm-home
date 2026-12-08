@@ -7,13 +7,13 @@ import {
 import { listClients } from "~/infrastructure/client/orpc-client";
 
 /**
- * useScheduleFilters: the catalogs the /schedules screen needs (PRD-v4 §8.5).
+ * useTimeFilters: the catalogs the /time screen needs (PRD-v4 §8.5).
  *
  * The screen shows the task, type, category and client names of every run,
  * and offers them as filters. The data is loaded once and kept in maps:
  * the view only reads them.
  */
-export function useScheduleFilters() {
+export function useTimeFilters() {
   const taskList = ref<{ id: string; title: string }[]>([]);
   const typeNames = ref(new Map<string, string>());
   const categoryNames = ref(new Map<string, string>());
@@ -43,7 +43,7 @@ export function useScheduleFilters() {
     } catch {
       // Los nombres no llegan: la pantalla los muestra vacíos y el error
       // queda a la vista (no se traga la excepción).
-      error.value = "schedules.loadError";
+      error.value = "time.loadError";
     } finally {
       isLoading.value = false;
     }

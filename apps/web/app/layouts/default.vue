@@ -37,7 +37,7 @@ const navGroups = computed<NavGroup[]>(() => [
     items: [
       { label: t('nav.dashboard'), to: '/dashboard', icon: PhSquaresFour },
       { label: t('nav.tasks'), to: '/tasks', icon: PhCheckSquare },
-      { label: t('nav.schedules'), to: '/schedules', icon: PhClock },
+      { label: t('nav.time'), to: '/time', icon: PhClock },
       { label: t('nav.clients'), to: '/clients', icon: PhUsers },
     ],
   },

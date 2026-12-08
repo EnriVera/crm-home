@@ -23,6 +23,13 @@ import { sql, type Kysely } from "kysely";
  *     del array. Si el array está vacío, queda NULL (no hay
  *     "all modules" en el modelo viejo).
  *   - LOWER() normaliza mayúsculas (el set cerrado es lowercase).
+ *
+ * Nota posterior (S4): el set cerrado de esta migración usaba
+ * `schedules` para el TIMER. La migración `010b_type_modules_time`
+ * renombra ese módulo a `time` y actualiza las filas: el set vigente es
+ * `{tasks, incomes, expenses, time}`. Esta migración no se toca —ya corrió
+ * en todas las bases— y la 010b es la que deja el esquema en su estado
+ * actual.
  */
 const TYPE_MODULES_CLOSED_SET = ["tasks", "incomes", "expenses", "schedules"];
 

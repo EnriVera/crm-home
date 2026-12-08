@@ -105,7 +105,7 @@ describeIntegration("servidor oRPC: los once namespaces migrados (integration)",
     ["config", "/rpc/config/listApps"],
     ["types", "/rpc/types/list"],
     ["categories", "/rpc/categories/list"],
-    ["timers", "/rpc/timers/current"],
+    ["time", "/rpc/time/current"],
   ];
 
   for (const [namespace, path] of namespaces) {

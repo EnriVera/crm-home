@@ -14,7 +14,7 @@ import { DeleteClient } from "../../application/clients/delete-client";
 import { ListClientDependencies } from "../../application/clients/list-client-dependencies";
 import { ClientNotFound } from "../../application/clients/errors";
 import type { ClientRow } from "../../domain/types";
-import type { ProcedureOptions } from "../orpc-bridge";
+import type { ProcedureOptions } from "../rpc-context";
 import { requireUserId } from "../request-user";
 
 /**

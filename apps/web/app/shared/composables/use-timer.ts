@@ -6,7 +6,7 @@ import {
   startOfWeek,
   totalSeconds,
   type TimerRun,
-} from "~/domain/schedule/entities";
+} from "~/domain/time/entities";
 import { timerMachine } from "~/machine/timer";
 import {
   getCurrentTimer,
@@ -14,7 +14,7 @@ import {
   listTimerRuns,
   startTimer as startTimerRequest,
   stopTimer as stopTimerRequest,
-} from "~/infrastructure/schedule/orpc-timer";
+} from "~/infrastructure/time/orpc-timer";
 
 /** How often the timer sends its heartbeat to the server (PRD-v2 §8.4). */
 const HEARTBEAT_MS = 60_000;
@@ -22,7 +22,7 @@ const HEARTBEAT_MS = 60_000;
 const TICK_MS = 1_000;
 
 /**
- * useTimer: the state of /schedules (PRD-v4 §8.5).
+ * useTimer: the state of /time (PRD-v4 §8.5).
  *
  * The server is the source of truth: `current` returns the open run with
  * its original `start`, so reloading the page does not lose the time
@@ -114,7 +114,7 @@ export function useTimer() {
       }
     } catch {
       if (generation !== syncGeneration) return generation;
-      error.value = "schedules.loadError";
+      error.value = "time.loadError";
     }
     return generation;
   }

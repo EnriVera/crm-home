@@ -1,5 +1,5 @@
 import { describe, expect, it } from "bun:test";
-import { heartbeatTimerInputSchema } from "@crm/contract/schedule";
+import { heartbeatTimerInputSchema } from "@crm/contract";
 import { HeartbeatTimer } from "./heartbeat-timer";
 import { TimerNotFound } from "./errors";
 import type {

@@ -3,10 +3,10 @@
  * (PRD-v4 §8.5).
  *
  * CAREFUL: the `schedules` context of the API is the recurring billing
- * rules; the timer lives in `timers/*`.
+ * rules; the timer lives in `time/*`.
  */
-import type { TimerRun } from "~/domain/schedule/entities";
-import { callTimers, type TimerWire } from "~/shared/vendor/orpc";
+import type { TimerRun } from "~/domain/time/entities";
+import { callTime, type TimerWire } from "~/shared/vendor/orpc";
 
 function toTimerRun(wire: TimerWire): TimerRun {
   return {
@@ -28,7 +28,7 @@ function toTimerRun(wire: TimerWire): TimerRun {
 
 /** The run that is running right now (null when there is none). */
 export async function getCurrentTimer(): Promise<TimerRun | null> {
-  const wire = await callTimers("current", undefined);
+  const wire = await callTime("current", undefined);
   return wire ? toTimerRun(wire) : null;
 }
 
@@ -42,7 +42,7 @@ export interface StartTimerInput {
 }
 
 export async function startTimer(input: StartTimerInput): Promise<TimerRun> {
-  const wire = await callTimers("start", {
+  const wire = await callTime("start", {
     timer_title: input.title,
     timer_task_id: input.taskId,
     timer_client_id: input.clientId,
@@ -54,12 +54,12 @@ export async function startTimer(input: StartTimerInput): Promise<TimerRun> {
 }
 
 export async function stopTimer(timerId: string): Promise<TimerRun> {
-  const wire = await callTimers("stop", { timer_id: timerId });
+  const wire = await callTime("stop", { timer_id: timerId });
   return toTimerRun(wire);
 }
 
 export async function heartbeatTimer(timerId: string): Promise<TimerRun> {
-  const wire = await callTimers("heartbeat", { timer_id: timerId });
+  const wire = await callTime("heartbeat", { timer_id: timerId });
   return toTimerRun(wire);
 }
 
@@ -76,7 +76,7 @@ export interface TimerHistoryInput {
 export async function listTimerRuns(
   input: TimerHistoryInput = {},
 ): Promise<TimerRun[]> {
-  const wire = await callTimers("history", {
+  const wire = await callTime("history", {
     ...(input.from ? { timer_from: input.from.toISOString() } : {}),
     ...(input.to ? { timer_to: input.to.toISOString() } : {}),
     ...(input.typeId ? { timer_type_id: input.typeId } : {}),

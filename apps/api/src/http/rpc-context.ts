@@ -1,7 +1,7 @@
 import type { H3Event } from "h3";
 
 /**
- * Contexto oRPC de la API.
+ * El contexto oRPC de la API.
  *
  * Antes este módulo era el *bridge* entre el protocolo oRPC y los handlers
  * `H3Event`: materializaba un evento híbrido (`buildH3EventFromBase`),
@@ -13,9 +13,8 @@ import type { H3Event } from "h3";
  * Lo que queda es el contexto: lo que el request trae (headers, cookies) y
  * lo que la respuesta lleva (los `Set-Cookie`).
  *
- * El nombre del archivo quedó viejo: `orpc-bridge` ya no bridgea nada.
- * Renombrarlo a `rpc-context.ts` es una operación de un solo `git mv` que
- * queda para el PR que cierre la deuda de nombres.
+ * El nombre del archivo acompaña lo que hace: `rpc-context.ts` (antes
+ * `orpc-bridge.ts`, que ya no bridgea nada).
  */
 
 /** Lo que una procedure oRPC recibe como contexto. */

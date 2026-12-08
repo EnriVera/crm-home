@@ -1,11 +1,15 @@
 import { sql, type Kysely } from "kysely";
 
 /**
- * Migración `008_timer_runs` — módulo /schedules (el TIMER de PRD-v4 §8.5).
+ * Migración `008_timer_runs` — módulo /time (el TIMER de PRD-v4 §8.5).
  *
  * El módulo `schedules` que ya existe (migración 006) es OTRO cosa: reglas
  * recurrentes de cobro (nombre + monto + cuenta + frecuencia). El timer del
  * PRD no tenía ninguna tabla, así que va en su propia.
+ *
+ * (El módulo del timer se llama `/time` desde S4: antes esta cabecera
+ * decía `/schedules`, que era el nombre del módulo `schedules` de la
+ * migración 006.)
  *
  * Schema:
  * - Prefijo `timr_` (4 letras), como el resto de las tablas.

@@ -139,7 +139,7 @@ describe("ListTypes", () => {
       makeType({ id: "t-1", name: "Dev", modules: ["tasks"] }),
       makeType({ id: "t-2", name: "Diseno", modules: ["tasks", "incomes"] }),
       makeType({ id: "t-3", name: "Sueldo", modules: ["incomes"] }),
-      makeType({ id: "t-4", name: "Schedule", modules: ["schedules"] }),
+      makeType({ id: "t-4", name: "Schedule", modules: ["time"] }),
     ]);
     const useCase = new ListTypes({ typeRepository: repo });
 

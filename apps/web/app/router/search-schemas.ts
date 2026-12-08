@@ -32,7 +32,7 @@ export const tasksSearchSchema = z.object({
  due: z.enum(["todas", "vencidas", "hoy", "semana", "sin-fecha"]).optional(),
 });
 
-export const schedulesSearchSchema = z.object({
+export const timeSearchSchema = z.object({
  range: z.enum(["hoy", "semana", "mes"]).optional(),
 });
 
@@ -55,7 +55,7 @@ export const financeSearchSchema = z.object({
 export const searchSchemas = {
  config: configSearchSchema,
  tasks: tasksSearchSchema,
- schedules: schedulesSearchSchema,
+ time: timeSearchSchema,
  clients: clientsSearchSchema,
  incomes: financeSearchSchema,
  expenses: financeSearchSchema,

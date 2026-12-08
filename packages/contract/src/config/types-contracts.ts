@@ -9,11 +9,19 @@ import { oc } from "@orpc/contract";
 import { z } from "zod";
 import { uuidSchema } from "../shared/identifiers/index.js";
 
+/**
+ * Los módulos que puede llevar un type.
+ *
+ * `time` es el módulo del TIMER (S4: una palabra, un significado). Antes
+ * se llamaba `schedules` —que es el namespace de las reglas recurrentes de
+ * cobro, que todavía no tienen tipos— y la migración 010b renombró las
+ * filas que lo llevaban.
+ */
 export const TYPE_MODULE_NAMES = [
  "tasks",
  "incomes",
  "expenses",
- "schedules",
+ "time",
 ] as const;
 export type TypeModuleName = (typeof TYPE_MODULE_NAMES)[number];
 export type TypeModules = readonly TypeModuleName[];

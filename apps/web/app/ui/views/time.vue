@@ -11,15 +11,15 @@ import {
   startOfWeek,
   totalSeconds,
   type TimerRun,
-} from "~/domain/schedule/entities";
+} from "~/domain/time/entities";
 import { useTimer } from "~/shared/composables/use-timer";
-import { useScheduleFilters } from "~/shared/composables/use-schedule-filters";
+import { useTimeFilters } from "~/shared/composables/use-time-filters";
 import TimerBar from "~/ui/molecules/timer-bar.vue";
 import TimeDonut from "~/ui/organisms/time-donut.vue";
 import { PhArrowCounterClockwise, PhPlay } from "~/shared/vendor/icons";
 
 /**
- * /schedules — the timer (PRD-v4 §8.5, PRD-v2 §8.4).
+ * /time — the timer (PRD-v4 §8.5, PRD-v2 §8.4).
  *
  * Screen in three parts: the timer bar, the three stat cards (today /
  * this week / the task with the most hours) and the history with the range
@@ -55,7 +55,7 @@ const {
   clientNames,
   error: filtersError,
   load: loadFilters,
-} = useScheduleFilters();
+} = useTimeFilters();
 
 // Filters of the per-day detail (PRD-v2 §8.4.3: search + type, category and task).
 const detailSearch = ref("");
@@ -143,7 +143,7 @@ function runSubtitle(item: TimerRun): string {
     item.typeId ? (typeNames.value.get(item.typeId) ?? null) : null,
     item.categoryId ? (categoryNames.value.get(item.categoryId) ?? null) : null,
   ].filter((part): part is string => Boolean(part));
-  return parts.length > 0 ? parts.join(" · ") : t("schedules.freeTimer");
+  return parts.length > 0 ? parts.join(" · ") : t("time.freeTimer");
 }
 
 async function onStart(title: string) {
@@ -151,7 +151,7 @@ async function onStart(title: string) {
   try {
     await start({ title });
   } catch {
-    error.value = "schedules.startError";
+    error.value = "time.startError";
   } finally {
     busy.value = false;
   }
@@ -162,7 +162,7 @@ async function onStop() {
   try {
     await stop();
   } catch {
-    error.value = "schedules.stopError";
+    error.value = "time.stopError";
   } finally {
     busy.value = false;
   }
@@ -208,7 +208,7 @@ async function startRun(item: TimerRun, context: StartContext) {
       origin: "resumed",
     });
   } catch {
-    error.value = "schedules.startError";
+    error.value = "time.startError";
   } finally {
     busy.value = false;
   }
@@ -219,12 +219,12 @@ async function startRun(item: TimerRun, context: StartContext) {
   <section class="mx-auto w-full max-w-5xl">
     <header>
       <h1 class="text-2xl font-semibold tracking-tight text-text">
-        {{ t("schedules.title") }}
+        {{ t("time.title") }}
       </h1>
-      <p class="mt-1 text-sm text-text-2">{{ t("schedules.subtitle") }}</p>
+      <p class="mt-1 text-sm text-text-2">{{ t("time.subtitle") }}</p>
     </header>
 
-    <p v-if="shownError" class="mt-4 text-sm text-error" data-testid="schedules-error">
+    <p v-if="shownError" class="mt-4 text-sm text-error" data-testid="time-error">
       {{ t(shownError) }}
     </p>
 
@@ -246,38 +246,38 @@ async function startRun(item: TimerRun, context: StartContext) {
     <div class="mt-5 grid gap-4 sm:grid-cols-3">
       <article class="rounded-[var(--radius)] border border-border bg-surface p-5">
         <p class="text-xs font-medium uppercase tracking-wide text-text-2">
-          {{ t("schedules.stats.today") }}
+          {{ t("time.stats.today") }}
         </p>
         <p class="mt-2 text-2xl font-semibold tabular-nums text-text">
           {{ formatDuration(todaySeconds) }}
         </p>
         <p class="mt-1 text-xs text-text-2">
           <span v-if="isRunning" class="text-accent">
-            {{ t("schedules.stats.runningNow") }}
+            {{ t("time.stats.runningNow") }}
           </span>
-          <span v-else>{{ t("schedules.stats.todayHint") }}</span>
+          <span v-else>{{ t("time.stats.todayHint") }}</span>
         </p>
       </article>
 
       <article class="rounded-[var(--radius)] border border-border bg-surface p-5">
         <p class="text-xs font-medium uppercase tracking-wide text-text-2">
-          {{ t("schedules.stats.week") }}
+          {{ t("time.stats.week") }}
         </p>
         <p class="mt-2 text-2xl font-semibold tabular-nums text-text">
           {{ formatDuration(weekSeconds) }}
         </p>
-        <p class="mt-1 text-xs text-text-2">{{ t("schedules.stats.weekHint") }}</p>
+        <p class="mt-1 text-xs text-text-2">{{ t("time.stats.weekHint") }}</p>
       </article>
 
       <article class="rounded-[var(--radius)] border border-border bg-surface p-5">
         <p class="text-xs font-medium uppercase tracking-wide text-text-2">
-          {{ t("schedules.stats.longest") }}
+          {{ t("time.stats.longest") }}
         </p>
         <p class="mt-2 text-2xl font-semibold tabular-nums text-text">
           {{ formatDuration(longest?.durationSeconds ?? 0) }}
         </p>
         <p class="mt-1 truncate text-xs text-text-2">
-          {{ longest?.title ?? t("schedules.stats.noRuns") }}
+          {{ longest?.title ?? t("time.stats.noRuns") }}
         </p>
       </article>
     </div>
@@ -285,7 +285,7 @@ async function startRun(item: TimerRun, context: StartContext) {
     <!-- Chart: the time of the range by type (PRD-v4 §8.5). -->
     <article class="mt-5 rounded-[var(--radius)] border border-border bg-surface p-6">
       <h2 class="text-base font-semibold text-text">
-        {{ t("schedules.chart.title") }}
+        {{ t("time.chart.title") }}
       </h2>
       <div class="mt-4">
         <TimeDonut :slices="chartSlices" />
@@ -297,24 +297,24 @@ async function startRun(item: TimerRun, context: StartContext) {
     <article class="mt-5 rounded-[var(--radius)] border border-border bg-surface p-6">
       <div class="flex flex-wrap items-center justify-between gap-3">
         <h2 class="text-base font-semibold text-text">
-          {{ t("schedules.detail.title") }}
+          {{ t("time.detail.title") }}
         </h2>
         <div class="flex flex-wrap items-center gap-2">
           <input
             v-model="detailSearch"
             type="search"
-            :placeholder="t('schedules.detail.search')"
-            :aria-label="t('schedules.detail.search')"
+            :placeholder="t('time.detail.search')"
+            :aria-label="t('time.detail.search')"
             class="h-9 w-full max-w-48 rounded-full border border-border bg-surface px-3 text-sm text-text outline-none transition-colors placeholder:text-text-2 focus:border-accent"
             data-testid="detail-search"
           />
           <select
             v-model="detailTypeId"
             class="h-9 rounded-full border border-border bg-surface px-3 text-sm text-text outline-none transition-colors focus:border-accent"
-            :aria-label="t('schedules.detail.allTypes')"
+            :aria-label="t('time.detail.allTypes')"
             data-testid="detail-type-filter"
           >
-            <option :value="null">{{ t("schedules.detail.allTypes") }}</option>
+            <option :value="null">{{ t("time.detail.allTypes") }}</option>
             <option v-for="[id, name] in typeNames" :key="id" :value="id">
               {{ name }}
             </option>
@@ -322,11 +322,11 @@ async function startRun(item: TimerRun, context: StartContext) {
           <select
             v-model="detailCategoryId"
             class="h-9 rounded-full border border-border bg-surface px-3 text-sm text-text outline-none transition-colors focus:border-accent"
-            :aria-label="t('schedules.detail.allCategories')"
+            :aria-label="t('time.detail.allCategories')"
             data-testid="detail-category-filter"
           >
             <option :value="null">
-              {{ t("schedules.detail.allCategories") }}
+              {{ t("time.detail.allCategories") }}
             </option>
             <option v-for="[id, name] in categoryNames" :key="id" :value="id">
               {{ name }}
@@ -335,10 +335,10 @@ async function startRun(item: TimerRun, context: StartContext) {
           <select
             v-model="detailTaskId"
             class="h-9 rounded-full border border-border bg-surface px-3 text-sm text-text outline-none transition-colors focus:border-accent"
-            :aria-label="t('schedules.detail.allTasks')"
+            :aria-label="t('time.detail.allTasks')"
             data-testid="detail-task-filter"
           >
-            <option :value="null">{{ t("schedules.detail.allTasks") }}</option>
+            <option :value="null">{{ t("time.detail.allTasks") }}</option>
             <option v-for="task in taskList" :key="task.id" :value="task.id">
               {{ task.title }}
             </option>
@@ -351,7 +351,7 @@ async function startRun(item: TimerRun, context: StartContext) {
         class="mt-4 rounded-[var(--radius)] border border-dashed border-border px-4 py-10 text-center text-sm text-text-2"
         data-testid="detail-empty"
       >
-        {{ t("schedules.detail.empty") }}
+        {{ t("time.detail.empty") }}
       </p>
 
       <div v-else class="mt-4 space-y-6">
@@ -379,8 +379,8 @@ async function startRun(item: TimerRun, context: StartContext) {
               >
                 {{
                   item.origin === "resumed"
-                    ? t("schedules.origin.resumed")
-                    : t("schedules.origin.manual")
+                    ? t("time.origin.resumed")
+                    : t("time.origin.manual")
                 }}
               </span>
               <span class="shrink-0 text-sm tabular-nums text-text-2">
@@ -399,12 +399,12 @@ async function startRun(item: TimerRun, context: StartContext) {
     <article class="mt-5 rounded-[var(--radius)] border border-border bg-surface p-6">
       <div class="flex flex-wrap items-center justify-between gap-3">
         <h2 class="text-base font-semibold text-text">
-          {{ range === "hoy" ? t("schedules.history.today") : t("schedules.history.week") }}
+          {{ range === "hoy" ? t("time.history.today") : t("time.history.week") }}
         </h2>
         <div
           class="flex gap-1 rounded-full bg-surface-2 p-1"
           role="group"
-          :aria-label="t('schedules.history.range')"
+          :aria-label="t('time.history.range')"
         >
           <button
             v-for="option in RANGES"
@@ -417,10 +417,10 @@ async function startRun(item: TimerRun, context: StartContext) {
                 : 'text-text-2 hover:text-text'
             "
             :aria-pressed="range === option"
-            :data-testid="`schedules-range-${option}`"
+            :data-testid="`time-range-${option}`"
             @click="range = option"
           >
-            {{ t(`schedules.range.${option}`) }}
+            {{ t(`time.range.${option}`) }}
           </button>
         </div>
       </div>
@@ -428,7 +428,7 @@ async function startRun(item: TimerRun, context: StartContext) {
       <p
         v-if="isLoading"
         class="mt-4 text-sm text-text-2"
-        data-testid="schedules-loading"
+        data-testid="time-loading"
       >
         {{ t("common.loading") }}
       </p>
@@ -436,9 +436,9 @@ async function startRun(item: TimerRun, context: StartContext) {
       <p
         v-else-if="visibleRuns.length === 0"
         class="mt-4 rounded-[var(--radius)] border border-dashed border-border px-4 py-10 text-center text-sm text-text-2"
-        data-testid="schedules-empty"
+        data-testid="time-empty"
       >
-        {{ t("schedules.history.empty") }}
+        {{ t("time.history.empty") }}
       </p>
 
       <ul v-else class="mt-4 divide-y divide-border">
@@ -446,7 +446,7 @@ async function startRun(item: TimerRun, context: StartContext) {
           v-for="item in visibleRuns"
           :key="item.id"
           class="flex flex-wrap items-center gap-3 py-3"
-          data-testid="schedule-row"
+          data-testid="time-row"
         >
           <div class="min-w-0 flex-1">
             <p class="truncate text-sm font-medium text-text">{{ item.title }}</p>
@@ -462,8 +462,8 @@ async function startRun(item: TimerRun, context: StartContext) {
             type="button"
             :disabled="busy"
             class="grid size-8 shrink-0 place-items-center rounded-full text-text-2 transition-colors hover:bg-surface-2 hover:text-text disabled:opacity-60"
-            :aria-label="t('schedules.history.restart')"
-            :data-testid="`schedule-restart-${item.id}`"
+            :aria-label="t('time.history.restart')"
+            :data-testid="`time-restart-${item.id}`"
             @click="onRestart(item)"
           >
             <PhArrowCounterClockwise :size="16" weight="regular" />
@@ -472,8 +472,8 @@ async function startRun(item: TimerRun, context: StartContext) {
             type="button"
             :disabled="busy"
             class="grid size-8 shrink-0 place-items-center rounded-full bg-primary-50 text-primary-700 transition-transform duration-100 ease-out hover:opacity-90 active:scale-95 disabled:opacity-60"
-            :aria-label="t('schedules.history.resume')"
-            :data-testid="`schedule-resume-${item.id}`"
+            :aria-label="t('time.history.resume')"
+            :data-testid="`time-resume-${item.id}`"
             @click="onResume(item)"
           >
             <PhPlay :size="14" weight="fill" />
@@ -484,9 +484,9 @@ async function startRun(item: TimerRun, context: StartContext) {
       <p
         v-if="visibleRuns.length > 0"
         class="mt-4 text-right text-sm font-medium text-accent"
-        data-testid="schedules-total"
+        data-testid="time-total"
       >
-        {{ t("schedules.history.total", { time: formatDuration(rangeTotalSeconds) }) }}
+        {{ t("time.history.total", { time: formatDuration(rangeTotalSeconds) }) }}
       </p>
     </article>
   </section>

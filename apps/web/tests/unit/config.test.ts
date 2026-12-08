@@ -180,7 +180,7 @@ const MESSAGES: Record<string, string> = {
   "config.modules.tasks": "Tareas",
   "config.modules.incomes": "Ingresos",
   "config.modules.expenses": "Gastos",
-  "config.modules.schedules": "Schedule",
+  "config.modules.time": "Temporizador",
   "common.loading": "Cargando…",
 };
 

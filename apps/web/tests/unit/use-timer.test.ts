@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { TimerRun } from "~/domain/schedule/entities";
+import type { TimerRun } from "~/domain/time/entities";
 
 const getCurrentTimer = vi.fn();
 const listTimerRuns = vi.fn();
@@ -7,7 +7,7 @@ const startTimer = vi.fn();
 const stopTimer = vi.fn();
 const heartbeatTimer = vi.fn();
 
-vi.mock("~/infrastructure/schedule/orpc-timer", () => ({
+vi.mock("~/infrastructure/time/orpc-timer", () => ({
   getCurrentTimer: () => getCurrentTimer(),
   heartbeatTimer: () => heartbeatTimer(),
   listTimerRuns: (params: unknown) => listTimerRuns(params),

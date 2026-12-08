@@ -20,8 +20,9 @@ import {
   incomesContract,
   transfersContract,
 } from "./finance";
-import { schedulesContract, timerContract } from "./schedule";
+import { schedulesContract } from "./schedule";
 import { tasksContract } from "./task";
+import { timeContract } from "./time";
 
 export * as Task from "./task";
 export * as Schedule from "./schedule";
@@ -30,6 +31,17 @@ export * as Auth from "./auth";
 export * as Config from "./config";
 export * as Finance from "./finance";
 export * as Shared from "./shared";
+/** El namespace `time`: el TIMER (barra, historial y gráfica). */
+export * as Time from "./time";
+/**
+ * Los schemas del timer también salen planos desde la raíz.
+ *
+ * El mapa de `exports` del paquete (`packages/contract/package.json`) no
+ * puede ganar la entrada `./time` en esta unidad (el archivo está fuera
+ * de las superficies permitidas), así que `@crm/contract/time` no
+ * resuelve: la API importa los schemas del timer desde la raíz.
+ */
+export * from "./time/timer-contracts.js";
 
 /**
  * Contract raíz del servidor oRPC.
@@ -37,7 +49,10 @@ export * as Shared from "./shared";
  * Sus claves son los segmentos que el frontend ya manda
  * (`apps/web/app/shared/vendor/orpc/client.ts`): `auth`, `tasks`,
  * `clients`, `incomes`, `expenses`, `accounts`, `transfers`, `schedules`,
- * `config`, `types`, `categories`, `timers`.
+ * `config`, `types`, `categories`, `time`.
+ *
+ * Una palabra, un significado (S4): `schedules` son las reglas
+ * recurrentes de cobro y `time` es el timer.
  *
  * La estructura ES la ruta: oRPC matchea por las propiedades del router
  * (`/rpc/auth/session`), no por metadata del contract. El prefijo `/rpc`
@@ -68,5 +83,5 @@ export const rootContract = oc.router({
   config: configContract,
   types: typesContract,
   categories: categoriesContract,
-  timers: timerContract,
+  time: timeContract,
 });

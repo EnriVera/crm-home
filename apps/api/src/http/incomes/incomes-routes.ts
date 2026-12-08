@@ -11,7 +11,7 @@ import { CreateIncome } from "../../application/incomes/create-income";
 import { UpdateIncome } from "../../application/incomes/update-income";
 import { RemoveIncome } from "../../application/incomes/remove-income";
 import { IncomeNotFound } from "../../application/incomes/errors";
-import type { ProcedureOptions } from "../orpc-bridge";
+import type { ProcedureOptions } from "../rpc-context";
 import { requireUserId } from "../request-user";
 
 /**

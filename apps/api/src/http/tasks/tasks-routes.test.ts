@@ -16,7 +16,7 @@ import type { CreateTask } from "../../application/tasks/create-task";
 import type { GetTask } from "../../application/tasks/get-task";
 import type { ListTasks } from "../../application/tasks/list-tasks";
 import type { MoveTask } from "../../application/tasks/move-task";
-import type { RpcContext } from "../orpc-bridge";
+import type { RpcContext } from "../rpc-context";
 import { createTaskProcedures, type TasksRouteDependencies } from "./tasks-routes";
 
 // ─── Mocks ──────────────────────────────────────────────────────────────────

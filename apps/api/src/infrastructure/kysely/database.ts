@@ -95,8 +95,8 @@ export interface TypesTable {
  /**
   * Array de módulos a los que pertenece el type. Vacío `{}` = "aplica a
   * todos los módulos" (semántica all-modules). Cada elemento ∈
-  * `{tasks, incomes, expenses, schedules}` enforced por CHECK en
-  * migration 007.
+  * `{tasks, incomes, expenses, time}` enforced por CHECK en
+  * migration 007 y renombrado en la 010b (`schedules` → `time`).
   */
  type_modules: string[];
  /** Token de color del design system (data-blue…data-gray). NULL = sin definir. */

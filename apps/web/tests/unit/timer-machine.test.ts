@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { createActor } from "xstate";
 import { timerMachine } from "~/machine/timer";
-import type { TimerRun } from "~/domain/schedule/entities";
+import type { TimerRun } from "~/domain/time/entities";
 
 function run(start: string): TimerRun {
   return {

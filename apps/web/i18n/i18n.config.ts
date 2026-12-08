@@ -11,7 +11,7 @@ export default defineI18nConfig(() => ({
         dashboard: "Dashboard",
         tasks: "Tareas",
         tasksConfig: "Configuración de tareas",
-        schedules: "Temporizador",
+        time: "Temporizador",
         clients: "Clientes",
         incomes: "Ingresos",
         expenses: "Gastos",
@@ -255,7 +255,7 @@ export default defineI18nConfig(() => ({
           tasks: "Tareas",
           incomes: "Ingresos",
           expenses: "Gastos",
-          schedules: "Temporizador",
+          time: "Temporizador",
         },
       },
       baseview: {
@@ -264,7 +264,7 @@ export default defineI18nConfig(() => ({
         list: "Lista",
         kanban: "Kanban",
       },
-      schedules: {
+      time: {
         title: "Temporizador",
         subtitle: "Registrá tu tiempo y ligalo a una tarea",
         start: "Empezar a contar",

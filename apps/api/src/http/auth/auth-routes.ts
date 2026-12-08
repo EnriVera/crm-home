@@ -13,7 +13,7 @@ import type { RequestOtp } from "../../application/auth/request-otp";
 import type { UpdateProfile } from "../../application/auth/update-profile";
 import type { UpdateTheme } from "../../application/auth/update-theme";
 import type { VerifyOtp } from "../../application/auth/verify-otp";
-import type { RpcContext } from "../orpc-bridge";
+import type { RpcContext } from "../rpc-context";
 import {
   SESSION_COOKIE_NAME,
   serializeExpiredSessionCookie,

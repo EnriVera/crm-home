@@ -1,7 +1,7 @@
 import type { H3Event } from "h3";
 import { getHeader } from "h3";
 import { Unauthorized } from "../domain/errors";
-import type { RpcContext } from "./orpc-bridge";
+import type { RpcContext } from "./rpc-context";
 
 /**
  * El `userId` del request.

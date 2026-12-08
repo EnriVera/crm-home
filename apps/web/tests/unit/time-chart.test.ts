@@ -4,7 +4,7 @@ import {
   groupByDay,
   groupByType,
   type TimerRun,
-} from "~/domain/schedule/entities";
+} from "~/domain/time/entities";
 
 function run(overrides: Partial<TimerRun> = {}): TimerRun {
   return {

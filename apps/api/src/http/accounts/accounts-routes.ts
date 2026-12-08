@@ -2,7 +2,7 @@ import { z } from "zod";
 import { createAccountInputSchema } from "@crm/contract/finance";
 import type { ListAccounts } from "../../application/accounts/list-accounts";
 import type { CreateAccount } from "../../application/accounts/create-account";
-import type { ProcedureOptions } from "../orpc-bridge";
+import type { ProcedureOptions } from "../rpc-context";
 import { requireUserId } from "../request-user";
 
 /**

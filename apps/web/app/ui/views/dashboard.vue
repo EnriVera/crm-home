@@ -29,7 +29,7 @@ const {
   formatMoney,
 } = useDashboard();
 
-// The timer: the same composable as /schedules, so the dashboard clock
+// The timer: the same composable as /time, so the dashboard clock
 // cannot drift from the timer screen (PRD-v4 §8.3: the "Timer activo" card).
 const { run, history, elapsedSeconds, sync, stop } = useTimer();
 const activity = computed(() => recentActivity(history.value));
@@ -115,7 +115,7 @@ async function onStop() {
           {{ t("dashboard.emptyCreateTask") }}
         </NuxtLink>
         <NuxtLink
-          to="/schedules"
+          to="/time"
           class="rounded-[var(--radius)] border border-border px-4 py-2 text-sm font-medium text-text transition-colors hover:bg-surface-2"
         >
           {{ t("dashboard.emptyStartTimer") }}

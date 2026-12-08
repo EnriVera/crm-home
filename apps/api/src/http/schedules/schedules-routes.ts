@@ -12,7 +12,7 @@ import { UpdateSchedule } from "../../application/schedules/update-schedule";
 import { RemoveSchedule } from "../../application/schedules/remove-schedule";
 import { ScheduleNotFound } from "../../application/schedules/errors";
 import type { ScheduleRow } from "../../domain/types";
-import type { ProcedureOptions } from "../orpc-bridge";
+import type { ProcedureOptions } from "../rpc-context";
 import { requireUserId } from "../request-user";
 
 /**
