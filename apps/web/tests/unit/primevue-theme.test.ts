@@ -97,8 +97,21 @@ describe("PrimeVue theme preset (S6, S7)", () => {
   });
 
   it("deja el color de los tokens del producto en tokens.css", () => {
+    // `transparent` es la única alternativa admitida, y no es una escapatoria:
+    // significa que ese borde no existe (DESIGN.md §4 separa con espacio,
+    // fondo y sombra, no con una línea de 1 px). Un borde que no se dibuja no
+    // tiene color que seguir al tema ni a la paleta. Cualquier otro valor
+    // literal sigue prohibido, y el test de abajo lo confirma.
     for (const [path, value] of Object.entries(brandTokens)) {
-      expect(value, path).toMatch(/^var\(--[a-z0-9-]+\)$/);
+      expect(value, path).toMatch(/^(?:var\(--[a-z0-9-]+\)|transparent)$/);
+    }
+  });
+
+  it("solo admite transparent en los bordes, no en una superficie ni en un texto", () => {
+    for (const [path, value] of Object.entries(brandTokens)) {
+      if (value === "transparent") {
+        expect(path, path).toMatch(/[Bb]orderColor$/);
+      }
     }
   });
 

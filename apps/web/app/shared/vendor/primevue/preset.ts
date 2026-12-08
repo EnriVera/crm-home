@@ -87,13 +87,16 @@ export const preset = definePreset(AuraCompat, {
 
     // The form fields (DESIGN.md §2: surface, rule, text, focus).
     formField: {
-      background: "var(--surface)",
+      // The inputs sit on `fill` (DESIGN.md §4).
+      background: "var(--fill)",
       disabledBackground: "var(--zone)",
       filledBackground: "var(--fill)",
       filledHoverBackground: "var(--hover)",
       filledFocusBackground: "var(--fill)",
-      borderColor: "var(--rule)",
-      hoverBorderColor: "var(--rule)",
+      // No hairline on a control (DESIGN.md §4): the focus ring is what
+      // distinguishes the input.
+      borderColor: "transparent",
+      hoverBorderColor: "transparent",
       focusBorderColor: "var(--focus)",
       invalidBorderColor: "var(--error)",
       color: "var(--text-primary)",
@@ -105,6 +108,9 @@ export const preset = definePreset(AuraCompat, {
       floatLabelActiveColor: "var(--primary-text)",
       floatLabelInvalidColor: "var(--error)",
       iconColor: "var(--text-secondary)",
+      // The density of DESIGN.md §4: a control is 32 px tall — 21 px of text
+      // (14 px × 1.5) + 2 × 4.5 px of padding + 2 × 1 px of border.
+      paddingY: "4.5px",
       // The inputs carry no shadow (DESIGN.md §2.2: the elevation belongs to
       // the cards, the panels and the overlays).
       shadow: "none",
@@ -120,6 +126,9 @@ export const preset = definePreset(AuraCompat, {
     // The lists (options of a select, of a listbox, of a table).
     list: {
       option: {
+        // The density of DESIGN.md §4: an option row is 36 px tall — 21 px
+        // of text + 2 × 7.5 px of padding.
+        padding: "7.5px 0.75rem",
         focusBackground: "var(--hover)",
         selectedBackground: "var(--selected)",
         selectedFocusBackground: "var(--selected)",
@@ -138,7 +147,10 @@ export const preset = definePreset(AuraCompat, {
     content: {
       background: "var(--surface)",
       hoverBackground: "var(--hover)",
-      borderColor: "var(--rule)",
+      // The shape of DESIGN.md §4: a panel is 12 px, and it carries no
+      // hairline (the shadow separates it).
+      borderRadius: "var(--radius-xl)",
+      borderColor: "transparent",
       color: "var(--text-primary)",
       hoverColor: "var(--text-primary)",
     },
@@ -166,19 +178,23 @@ export const preset = definePreset(AuraCompat, {
       select: {
         shadow: "var(--shadow-lg)",
         background: "var(--surface)",
-        borderColor: "var(--rule)",
+        // 12 px and no hairline (DESIGN.md §4).
+        borderRadius: "var(--radius-xl)",
+        borderColor: "transparent",
         color: "var(--text-primary)",
       },
       popover: {
         shadow: "var(--shadow-lg)",
         background: "var(--surface)",
-        borderColor: "var(--rule)",
+        borderRadius: "var(--radius-xl)",
+        borderColor: "transparent",
         color: "var(--text-primary)",
       },
       modal: {
         shadow: "var(--shadow-lg)",
         background: "var(--surface)",
-        borderColor: "var(--rule)",
+        borderRadius: "var(--radius-xl)",
+        borderColor: "transparent",
         color: "var(--text-primary)",
       },
       navigation: {
@@ -195,6 +211,12 @@ export const preset = definePreset(AuraCompat, {
       300: "var(--rule)",
       400: "var(--text-secondary)",
       500: "var(--text-secondary)",
+      // This step stays on the hairline. Moving it to the text colour also
+      // fixed the secondary button, but it feeds 24 consumers of Aura, and
+      // two of them regressed: the active state of the secondary button
+      // turned into an inverted block, and the hovered and disabled track of
+      // the toggle switch turned near-white in dark. The component tier below
+      // fixes the button alone.
       600: "var(--rule)",
       700: "var(--sidebar)",
       800: "var(--sidebar)",
@@ -223,6 +245,32 @@ export const preset = definePreset(AuraCompat, {
       fontSize: "14px",
       lineHeight: "1.5",
       fontWeight: "400",
+    },
+  },
+
+  // The component tier: the tokens of one component that the semantic tier
+  // cannot reach. A semantic token of a component is overwritten by the
+  // component's own stylesheet, which is injected after it.
+  components: {
+    button: {
+      root: {
+        secondary: {
+          // The label of the secondary button. Aura reads it out of the
+          // surface scale — `light-dark({surface.600}, {surface.300})` — and
+          // with the surface scale mapped onto the hairline the label
+          // measured 3.07–4.35:1 in the 14 palette × theme combinations. The
+          // label of a button is the text of the product (DESIGN.md §2), so it
+          // points at the text. The dark branch of the surface scale
+          // (`surface.300`) cannot move: the toggle switch and the border of
+          // the form fields read it too.
+          color: "var(--text-primary)",
+          // The canonical focus ring of DESIGN.md §2.4, read by Aura out of
+          // the same step of the surface scale.
+          focusRing: {
+            color: "var(--focus)",
+          },
+        },
+      },
     },
   },
 });
