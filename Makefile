@@ -11,6 +11,11 @@
 # lo agrega). bunx lo resuelve localmente, sin red.
 TURBO := bunx turbo
 
+# El runtime de contenedores. Kiri habla el mismo lenguaje que docker, así que
+# los targets de infra no saben cuál de los dos los corre: los `kiri-*` de
+# abajo reinvocan estos mismos con COMPOSE pisado.
+COMPOSE ?= docker compose
+
 # Backend + SPA de Nuxt a la vez: el API en 3000 y el SPA en 5175, con la
 # salida de cada uno etiquetada por turbo. Requiere la infra (make up) para
 # que el API pueda hablar con Postgres. Desde que `apps/web` es el único
@@ -33,32 +38,32 @@ test: ## Ejecuta los tests de todos los paquetes (turbo run test)
 # Levanta postgres:17-alpine y espera a que esté healthy. Mantenido como alias
 # de solo-postgres para no forzar Mailpit en flujos que no necesitan SMTP.
 db-up: ## Levanta solo postgres:17-alpine y espera a que esté healthy
-	docker compose up -d postgres
-	@until docker compose exec -T postgres pg_isready -U crm -d crm_home > /dev/null 2>&1; do \
+	$(COMPOSE) up -d postgres
+	@until $(COMPOSE) exec -T postgres pg_isready -U crm -d crm_home > /dev/null 2>&1; do \
 		echo "Esperando a postgres..."; \
 		sleep 2; \
 	done
 	@echo "postgres listo en localhost:5432 (db crm_home)"
 
 db-down: ## Detiene los servicios de docker compose
-	docker compose down
+	$(COMPOSE) down
 
 # Levanta Mailpit (SMTP :1025, UI :8025) sin postgres. Útil cuando solo se
 # quieren inspeccionar emails sin levantar la base de datos. Override de
 # puertos via docker-compose.override.yml (no commitear overrides locales).
 mail-up: ## Levanta solo Mailpit (SMTP localhost:1025, UI http://localhost:8025)
-	docker compose up -d mailpit
+	$(COMPOSE) up -d mailpit
 	@echo "Mailpit listo en http://localhost:8025 (SMTP localhost:1025)"
 
 mail-down: ## Detiene solo Mailpit
-	docker compose stop mailpit
+	$(COMPOSE) stop mailpit
 
 # Levanta postgres + mailpit. Es el target canónico para dev local end-to-end.
 # Si algún puerto está ocupado, parar el servicio local correspondiente o usar
 # un docker-compose.override.yml (no versionado).
 up: ## Levanta postgres + mailpit y espera a que ambos estén healthy
-	docker compose up -d
-	@until docker compose exec -T postgres pg_isready -U crm -d crm_home > /dev/null 2>&1; do \
+	$(COMPOSE) up -d
+	@until $(COMPOSE) exec -T postgres pg_isready -U crm -d crm_home > /dev/null 2>&1; do \
 		echo "Esperando a postgres..."; \
 		sleep 2; \
 	done
@@ -66,9 +71,22 @@ up: ## Levanta postgres + mailpit y espera a que ambos estén healthy
 	@echo "Mailpit listo en http://localhost:8025 (SMTP localhost:1025)"
 
 down: ## Detiene todos los servicios de docker compose
-	docker compose down
+	$(COMPOSE) down
+
+# Kiri (https://github.com/libracoder/kiri) como runtime en lugar de Docker.
+# Es el mismo docker-compose.yml y los mismos targets: lo único que cambia es
+# quién los corre. `kiri-dev` no toca contenedores — los dev servers son
+# procesos locales — y existe solo para que el trío sea coherente.
+kiri-up: ## Como `up`, con Kiri en lugar de Docker
+	$(MAKE) COMPOSE="kiri compose" up
+
+kiri-down: ## Como `down`, con Kiri en lugar de Docker
+	$(MAKE) COMPOSE="kiri compose" down
+
+kiri-dev: dev ## Igual que `dev`: los dev servers no dependen del runtime
 
 help: ## Lista los targets disponibles
-	@grep -E '^[a-zA-Z0-9_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "\033[36m%-10s\033[0m %s\n", $$1, $$2}'
+	@grep -E '^[a-zA-Z0-9_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "\033[36m%-12s\033[0m %s\n", $$1, $$2}'
 
-.PHONY: dev build test db-up db-down mail-up mail-down up down help
+.PHONY: dev build test db-up db-down mail-up mail-down up down \
+	kiri-up kiri-down kiri-dev help

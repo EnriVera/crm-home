@@ -6,7 +6,9 @@ App web multi-user para freelancers: tareas + time-tracking + finanzas sobre un
 ## Requisitos
 
 - bun (pin exacto en `packageManager` del `package.json` raíz)
-- Docker + docker compose (para PostgreSQL de desarrollo)
+- Docker + docker compose (para PostgreSQL de desarrollo), o
+  [Kiri](https://github.com/libracoder/kiri) — habla el mismo lenguaje y tiene
+  sus propios targets (`make kiri-up` / `make kiri-down`)
 
 ## Arranque rápido
 
@@ -54,6 +56,13 @@ cada uno prefijada (`@crm/api:dev:` / `@crm/web:dev:`). Ctrl-C los baja juntos.
 | `make build` / `make test` | igual que `bun run build` / `bun run test` |
 | `make up` / `make down` | postgres + mailpit |
 | `make db-up` / `make mail-up` | solo postgres / solo mailpit |
+| `make kiri-up` / `make kiri-down` | lo mismo, con Kiri en lugar de Docker |
+
+Los targets de infra no saben qué runtime los corre: toman el comando de la
+variable `COMPOSE` (`docker compose` por defecto), y los `kiri-*` reinvocan esos
+mismos targets con `COMPOSE="kiri compose"`. Para un target suelto alcanza con
+`make COMPOSE="kiri compose" db-up`. `make kiri-dev` existe por simetría: los dev
+servers son procesos locales y no dependen del runtime.
 
 ## Tests de integración y base de datos de test
 
