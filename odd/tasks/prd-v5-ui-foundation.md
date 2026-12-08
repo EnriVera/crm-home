@@ -119,8 +119,8 @@ WCAG 2.2 AA — 4.5:1 for body text, 3:1 for non-text (`DESIGN.md:116-129`).
 | --- | --- | --- | --- |
 | T1 | S2, S3, S4, S5 | inline | 73ccc89 |
 | T2a | S8, S9, S10, S12 | worker | fe4b0ce |
-| T2b | S6, S7, S17 | worker | |
-| T2c | S11 | worker | TBD |
+| T2b | S6, S7, S17 | worker | TBD |
+| T2c | S11 | worker | 5c22eaa |
 | T3 | S13 | worker | |
 | T4 | S14 | worker | |
 | T5 | S15 | worker | |
@@ -203,6 +203,33 @@ L9 (slice boundary): `develop` carries 171,502 authored changed lines across
 193 commits since `origin/main`, far past the ~400-line review slice. Each task
 of this feature is reviewed as its own commit range, never as the accumulated
 branch. Delivery shape for `develop` as a whole is the owner's decision.
+
+L14 (T2b evidence and deviations): module, preset, barrel, `tailwindcss-primeui`
+and the S17 narrowing landed. `bun install --frozen-lockfile`, `bun run lint`,
+`bun run typecheck` and `nuxt build` at exit 0; `apps/web` vitest 220/220 (212
+pre-existing untouched + 8 new). Root `bun run test` stays red only on the
+`@crm/api` integration tests, which need `TEST_DATABASE_URL`.
+
+Two deviations, not silent: (a) PRD-v5 §10 asks for a generated
+`app/theme/preset.ts` that must never be hand-edited, which contradicts S7's
+"switch without regenerating it"; S7 wins per the ODD contract, so the preset is
+hand-written at `app/shared/vendor/primevue/preset.ts`, inside the eslint-exempt
+vendor folder so it may import `@primeuix/themes`. (b) S7's `cssLayer.order`
+omits Tailwind v4's `components` layer and Tailwind v4 emits no full layer-order
+statement, so the order alone is inert in the browser; the theme option keeps
+S7's exact value and `main.css` adds `@layer theme, base, components, primevue,
+utilities;`. The theme reaches the module through `importTheme`, not
+`options.theme`, because the module copies `options` into `runtimeConfig.public`
+and an inline preset would be serialised into the client payload. L8's premise no
+longer bites — the preset lives in the exempt folder — but S17 is implemented
+anyway.
+
+L15 (T2b carry-overs): PrimeVue's built-in locale is still English ("Choose
+Date", "Page {page}"); it belongs to the task that brings the first components
+in. The aura `surface` scale is mapped onto the DESIGN.md tokens (0→surface,
+50→zone, 100→fill, 200/300/600→rule, 400/500→text-secondary, 700/800→sidebar,
+900/950→background) — a judgement call documented in the preset, and T6's audit
+does not cover PrimeVue's own components.
 
 L12 (S11 corrections, from T2c): the barrel exported 38 `Ph*` names, not 39 —
 S11 miscounted and is corrected above; all 38 were kept. The registration uses

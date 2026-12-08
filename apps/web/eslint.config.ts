@@ -19,7 +19,20 @@ const thirdPartyUiPackages = [
 
 // PRD-v5 D-v5-2: every PrimeVue component enters the app through
 // app/shared/vendor/primevue/, never from primevue/* directly.
+// S17: `@primevue/nuxt-module` is the one exception: the build configuration
+// needs the module itself, so it stays importable while the remaining
+// `@primevue/*` entry points stay blocked.
 const thirdPartyUiGroups = [
+  "@tiptap/*",
+  "primevue/*",
+  "@primevue/*",
+  "@primeuix/*",
+  "!@primevue/nuxt-module",
+];
+
+// Guard 2 (the bounded contexts) is stricter: not even the module enters
+// app/domain/, which stays free of any framework.
+const domainThirdPartyUiGroups = [
   "@tiptap/*",
   "primevue/*",
   "@primevue/*",
@@ -112,7 +125,7 @@ export default [
           ),
           patterns: [
             {
-              group: thirdPartyUiGroups,
+              group: domainThirdPartyUiGroups,
               message: domainMessage("a third-party UI library"),
             },
           ],

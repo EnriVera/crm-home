@@ -1,8 +1,28 @@
+/*
+ * The order of the cascade layers of the app (Tailwind v4 + PrimeVue).
+ *
+ * S7 puts the styles of PrimeVue in their own layer, between the base of the
+ * app and its utilities, so a utility of Tailwind can always win over the
+ * style of a component. The layer order of a document is fixed by the first
+ * statement that names the layers, and Tailwind only opens its own layers
+ * (`theme`, `base`, `components`, `utilities`), so the order is declared here,
+ * before Tailwind is imported: `primevue` lands between `components` and
+ * `utilities`, and the utilities keep the last word.
+ */
+@layer theme, base, components, primevue, utilities;
+
 @import "tailwindcss";
 
 /* Inter, self-hosted (DESIGN.md §3): one family for headings, labels, buttons,
    body, data and identifiers. Nothing is loaded from a CDN at runtime. */
 @import "@fontsource-variable/inter";
+
+/* The utilities of PrimeVue (PRD-v5 §10): the `p-*` variants of the
+   components and the animations PrimeFlex used to ship. It comes before the
+   theme block below on purpose: its own `--color-primary*` and
+   `--color-surface*` map to the variables of the preset, and the tokens of
+   DESIGN.md §2 are the ones this app paints with. */
+@import "tailwindcss-primeui";
 
 /* The theme is a class on `<html>` (DESIGN.md §5), so `dark:` follows `.dark`.
    Without this variant Tailwind keeps `dark:` bound to `prefers-color-scheme`
