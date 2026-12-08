@@ -84,7 +84,7 @@ composable → view), with its integration test written the way
 | --- | --- | --- | --- |
 | T1 | S1 | explore | veredicto en L6 |
 | T2a | S1, S2, S3 | worker | 2798e67 |
-| T2b | S1, S2, S3 | worker | |
+| T2b | S1, S2, S3 | worker | 222ee30 |
 | T3 | S4 | worker | |
 | T4 | S5 | worker | |
 | T5 | S6, S7 | worker | |
@@ -105,6 +105,47 @@ T4 — `task_type_id` nullable across database, API, domain and drawer.
 T5 — `011_projects`: migration, contract, routes and the frontend slice.
 
 ## Log
+
+L10 (T2b evidence): commit `222ee30`. All twelve namespaces on the server and
+the dispatch table deleted; the hybrid H3 machinery (`buildH3Event`,
+`buildH3EventFromBase`, `invokeH3HandlerAndParse`, `BridgeHttpError`) is gone.
+`apps/api` 378 pass / 2 skip / 0 fail, `apps/web` 257, `lint` and `typecheck` at
+exit 0. RED was the transport discriminator again (a GET to a POST-only
+procedure: 404 on the base, 405 on the change), observed against a scratch copy
+of the base commit. A 77-request differential against base and change shows
+identical status and payload everywhere except the five deltas below.
+
+**The contract was wrong in four places and the wire won**, because the wire
+is what the frontend and the suites depend on: `tasks.move` answers `{ok}`,
+`types.remove` answers the deleted type, `config.listApps` answers `{id,name}`,
+and `tasks.states.create` ignores `tast_order` (relaxed so the wire does not
+move). Every procedure now declares its `.errors({})` map; without one oRPC
+degrades a defined error to an undefined one.
+
+Five deltas on the wire, measured, none a break for the app: a GET to a
+POST-only procedure answers 405 instead of 404 (unreachable from the app); the
+error body loses the `data` mirror nobody read; dates arrive as `Date` objects
+where the contract already declared `z.coerce.date()`; two error messages got
+better; and `tasks/clients/search` reads its input from the body instead of a
+query string it could never have used — it answered 500 to every oRPC call.
+
+**The date delta was checked by hand, not taken on trust**: every field the
+contract coerces (`*_created_at`, `*_updated_at`) is wrapped in `new Date(...)`
+in `apps/web/app/infrastructure/*/orpc-*.ts`, and the date-only fields
+(`inco_date`, `expe_date`, `tran_date`) are `z.string()` in the contract and
+`string` in the domain, so they stay strings.
+
+L11 (T2b carry-overs): three endpoints stay hand-served with the reasons in
+the code — `tasks/types-for-form` and `tasks/categories-by-type` return a bare
+array and read a query string (the frontend consumes one with a raw `fetch`
+that expects the array unwrapped), and `health` answers plain JSON. Only the
+two legacy tasks endpoints still hold the h3 machinery (`readUserId` and
+`withRequestHeader`). `apps/api/src/http/orpc-bridge.ts` no longer bridges
+anything: it holds only the context, and its rename to `rpc-context.ts` is
+naming debt left because a worker may not delete files. Pre-existing, not
+fixed: `/rpc/health` answers `{}` (it serialises a Promise), and the oRPC
+client cannot parse the API's flat error envelope, so it falls back to the
+status — unchanged by T2b, and the frontend maps by status anyway.
 
 L8 (T2a evidence): commit `2798e67`. The server is built from `rootContract`
 (`packages/contract/src/index.ts`), whose keys are the segments the frontend
