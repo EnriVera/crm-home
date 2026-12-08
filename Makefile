@@ -25,9 +25,15 @@ COMPOSE ?= docker compose
 # anterior hace fallar el arranque con EADDRINUSE (y Nuxt abre un prompt
 # interactivo que cuelga a turbo). Solo mata procesos que sean dev servers de
 # este repo; si el puerto lo tiene otra cosa, avisa y sigue.
+# El `set -a; . ./.env` no es ceremonia: bun carga ese archivo cuando ejecuta
+# un script, pero no cuando corre `bunx turbo`, así que sin esto el API
+# arranca sin DATABASE_URL y todo /rpc responde 503 "Database not configured"
+# mientras /health sigue en verde. La otra mitad del problema vive en
+# turbo.json: turbo 2.x filtra el entorno (envMode strict) y solo pasa lo
+# declarado en `globalEnv`. Hacen falta las dos cosas.
 dev: ## Arranca el backend (:3000) y el SPA de Nuxt (:5175) a la vez
 	@tools/free-dev-ports.sh 3000 5175
-	$(TURBO) run dev --filter=@crm/api --filter=@crm/web
+	@set -a; [ -f .env ] && . ./.env; set +a; $(TURBO) run dev --filter=@crm/api --filter=@crm/web
 
 build: ## Compila todos los paquetes (turbo run build)
 	$(TURBO) run build

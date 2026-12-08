@@ -20,6 +20,13 @@ make db-migrate      # aplica las migraciones a crm_home (idempotente)
 make dev             # api (3000) + web (5175), salida etiquetada por paquete
 ```
 
+Las variables de entorno que el código lee se declaran en `globalEnv` de
+`turbo.json`. No es decoración: turbo 2.x corre en `envMode: "strict"` y el
+proceso hijo **solo** recibe lo declarado ahí, así que una variable que falte en
+esa lista no llega al API aunque esté en el entorno — el síntoma es `/health` en
+verde y todo `/rpc` respondiendo `503 Database not configured`. Hay un test que
+lo verifica (`tools/workspace-consistency.test.ts`).
+
 `make db-migrate` corre desde la raíz a propósito: bun lee el `.env` del
 directorio donde arranca el proceso, así que `cd apps/api && bun run db:migrate`
 y `bun --filter '@crm/api' db:migrate` fallan los dos con `DATABASE_URL is

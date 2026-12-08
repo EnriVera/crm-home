@@ -302,3 +302,77 @@ describe("scripts the Makefile runs are executable in git", () => {
     });
   }
 });
+
+/**
+ * turbo 2.x runs tasks in `envMode: "strict"`: a child process only receives
+ * the variables declared in `turbo.json`. Everything else is filtered out,
+ * even when it is right there in the parent's environment — the API booted
+ * without `DATABASE_URL` and answered every `/rpc` call with
+ * `503 Database not configured`, while `/health` stayed green and nothing
+ * logged a warning.
+ *
+ * The names are read from the source, not from a hand-written list, so a
+ * variable introduced tomorrow fails here instead of in a running server.
+ */
+describe("turbo passes through the environment the code reads", () => {
+  const SOURCE_DIRECTORIES = ["apps/api/src", "apps/api/tasks"];
+  const ENV_READ = /\b(?:process\.)?env\.([A-Z][A-Z0-9_]*)\b/g;
+
+  /** Variables the code reads but that never come from the environment. */
+  const NOT_FROM_THE_ENVIRONMENT = new Set(["NODE_ENV"]);
+
+  function sourceFiles(directory: string): string[] {
+    const absolute = join(repoRoot, directory);
+    if (!isDirectory(absolute)) return [];
+
+    return readdirSync(absolute, { withFileTypes: true }).flatMap((entry) => {
+      const child = join(directory, entry.name);
+      if (entry.isDirectory()) return sourceFiles(child);
+      return entry.name.endsWith(".ts") && !entry.name.includes(".test.")
+        ? [child]
+        : [];
+    });
+  }
+
+  function variablesReadBy(files: string[]): string[] {
+    const names = new Set<string>();
+    for (const file of files) {
+      for (const match of readText(file).matchAll(ENV_READ)) {
+        names.add(match[1]!);
+      }
+    }
+    return [...names].sort();
+  }
+
+  /** `SMTP_*` in turbo.json covers `SMTP_HOST`; everything else is literal. */
+  function isDeclared(name: string, declared: string[]): boolean {
+    return declared.some((pattern) =>
+      pattern.endsWith("*")
+        ? name.startsWith(pattern.slice(0, -1))
+        : pattern === name,
+    );
+  }
+
+  const declared = (readJson("turbo.json").globalEnv ?? []) as string[];
+  const read = variablesReadBy(
+    SOURCE_DIRECTORIES.flatMap((directory) => sourceFiles(directory)),
+  ).filter((name) => !NOT_FROM_THE_ENVIRONMENT.has(name));
+
+  test("the probe finds the variables the API reads", () => {
+    expect(read).toContain("DATABASE_URL");
+  });
+
+  test("every variable the API reads is declared in turbo.json", () => {
+    expect(read.filter((name) => !isDeclared(name, declared))).toEqual([]);
+  });
+
+  test("the probe catches a variable turbo would filter out", () => {
+    // Teeth: drop the declaration and the checker has to report it.
+    const withoutTheDatabase = declared.filter(
+      (pattern) => pattern !== "DATABASE_URL",
+    );
+    expect(
+      read.filter((name) => !isDeclared(name, withoutTheDatabase)),
+    ).toContain("DATABASE_URL");
+  });
+});
