@@ -24,6 +24,7 @@
     "typecheck": "tsc -p tsconfig.json"
   },
   "dependencies": {
+    "@orpc/contract": "1.15.4",
     "zod": "^4.6.5"
   },
   "devDependencies": {

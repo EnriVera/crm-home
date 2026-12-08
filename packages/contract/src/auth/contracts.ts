@@ -115,13 +115,64 @@ export type UpdateProfileOutput = z.infer<typeof updateProfileOutputSchema>;
 
 import { oc } from "@orpc/contract";
 
+/* ------------------------------------------------------------------ */
+/*  Errores del contexto auth                                          */
+/* ------------------------------------------------------------------ */
+
+/**
+ * Códigos de error que las procedures de auth pueden devolver, con su
+ * status HTTP.
+ *
+ * El mapa vive en el contract porque oRPC lo usa para validar los errores
+ * que una procedure lanza: un error con `defined: true` cuyo status no
+ * coincide con el declarado acá vuelve al cliente como `defined: false`
+ * (oRPC no puede garantizarle al cliente que ese error es parte del
+ * contrato de la procedure).
+ *
+ * Los status son los mismos que mapea `mapDomainErrorToStatus` en la API
+ * (`apps/api/src/http/error-mapping.ts`).
+ */
+const validationError = { VALIDATION_ERROR: { status: 400 } };
+const unauthorizedError = { UNAUTHORIZED: { status: 401 } };
+const rateLimitedError = { RATE_LIMITED: { status: 429 } };
+
 export const authContract = oc.router({
-  requestOtp: oc.input(requestOtpInputSchema).output(requestOtpOutputSchema),
-  verifyOtp: oc.input(verifyOtpInputSchema).output(verifyOtpOutputSchema),
+  requestOtp: oc
+    .errors({ ...validationError, ...rateLimitedError })
+    .input(requestOtpInputSchema)
+    .output(requestOtpOutputSchema),
+  verifyOtp: oc
+    .errors(validationError)
+    .input(verifyOtpInputSchema)
+    .output(verifyOtpOutputSchema),
   logout: oc.output(logoutOutputSchema),
-  session: oc.output(sessionOutputSchema),
-  updateTheme: oc.input(updateThemeInputSchema).output(sessionOutputSchema),
+  /**
+   * `session` se sirve por GET: es la única procedure de auth que se pide
+   * sin body (el guard de sesión del frontend la consulta al cargar la
+   * página). El plugin `StrictGetMethodPlugin` de oRPC rechaza con 405 los
+   * GET a procedures que no declaran `method: "GET"`, así que la ruta tiene
+   * que estar declarada acá.
+   *
+   * El POST sigue funcionando: el plugin solo rechaza el método GET.
+   */
+  session: oc
+    .route({ method: "GET" })
+    .errors(unauthorizedError)
+    .output(sessionOutputSchema),
+  updateTheme: oc
+    .errors({
+      ...validationError,
+      ...unauthorizedError,
+      INVALID_THEME: { status: 400 },
+    })
+    .input(updateThemeInputSchema)
+    .output(sessionOutputSchema),
   updateProfile: oc
+    .errors({
+      ...validationError,
+      ...unauthorizedError,
+      INVALID_PROFILE: { status: 400 },
+    })
     .input(updateProfileInputSchema)
     .output(updateProfileOutputSchema),
 });

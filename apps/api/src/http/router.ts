@@ -1,14 +1,6 @@
 import type { H3Event } from "h3";
 import type { GetHealth } from "../application/health/get-health";
-import {
-  createLogoutHandler,
-  createRequestOtpHandler,
-  createSessionHandler,
-  createUpdateProfileHandler,
-  createUpdateThemeHandler,
-  createVerifyOtpHandler,
-  type AuthRouteDependencies,
-} from "./auth/auth-routes";
+import type { AuthRouteDependencies } from "./auth/auth-routes";
 import {
   createCreateTaskHandler,
   createCreateTaskStateHandler,
@@ -29,8 +21,10 @@ import {
 import {
   buildH3EventFromBase,
   BridgeHttpError,
+  createRpcContext,
   invokeH3HandlerAndParse,
 } from "./orpc-bridge";
+import { createRpcServer } from "./rpc-server";
 import {
   createClientHandler,
   createGetClientHandler,
@@ -107,7 +101,8 @@ import {
 } from "./accounts/accounts-routes";
 
 export interface RouterDependencies
-  extends AuthRouteDependencies,
+  extends
+    AuthRouteDependencies,
     TasksRouteDependencies,
     ClientsRouteDependencies,
     IncomesRouteDependencies,
@@ -123,25 +118,37 @@ export interface RouterDependencies
 }
 
 /**
- * HTTP RPC handler con dispatch manual + wrap del protocolo ORPC.
+ * HTTP RPC handler: servidor oRPC + dispatch manual ( namespaces legacy).
  *
- * Por qué dispatch manual (en vez de `RPCHandler`):
+ * Hay dos caminos y conviven:
+ *
+ * 1. Servidor oRPC (`rpc-server.ts`): es el camino real. Matchea por la
+ *    estructura del contract (`/rpc/auth/session`) y lo sirve el
+ *    `RPCHandler` de oRPC. El contexto `auth` ya viaja por acá.
+ *
+ * 2. Tabla de dispatch manual: los namespaces que todavía no se movieron al
+ *    servidor oRPC (T2b). Cada entry es una función async
+ *    (event, input) => output que:
+ *      1. Construye un H3Event híbrido vía `buildH3EventFromBase` (reusa
+ *         `node.req`/`node.res` del base para preservar cookies y headers).
+ *      2. Invoca el handler H3Event existente vía `invokeH3HandlerAndParse`
+ *         (que normaliza `Response | XxxOutput` al body JSON parseado).
+ *
+ * Por qué el dispatch manual sigue existiendo:
  * Después de 7 rounds peleando con `RPCHandler` (que reportaba "could not
  * match" para paths correctos), decidimos bypasearlo y hacer dispatch
- * manual con un Map<key, procedure>. Cada procedure es una función async
- * (input, event) => output que:
- *   1. Construye un H3Event híbrido vía `buildH3EventFromBase` (reusa
- *      `node.req`/`node.res` del base para preservar cookies y headers).
- *   2. Invoca el handler H3Event existente vía `invokeH3HandlerAndParse`
- *      (que normaliza `Response | XxxOutput` al body JSON parseado).
+ * manual con un Map<key, procedure>. La causa está diagnosticada y
+ * reproducida en L6 del `odd/tasks/prd-v5-backend-foundation.md`: el
+ * prefijo `/rpc` iba en el constructor del handler en vez de en `handle()`.
+ * Con eso arreglado, el servidor oRPC volvió — y el dispatch manual se va
+ * namespace por namespace, no de un saque.
  *
- * El wrapping de protocolo ORPC se hace en el handler público:
- *   - Request body: `{data: input, meta?, lastEventId?, signal?}` → unwrap a `input`.
- *   - Response body success: `{data: output}` (HTTP 200).
- *   - Response body error: ORPC error shape con `code` discriminado y HTTP 4xx/5xx.
+ * El wrapping de protocolo ORPC lo hace el codec de oRPC
+ * (`StandardRPCCodec`): request body `{json: input}` → input, response
+ * body success `{json: output}`.
  *
- * Mantenemos los handlers H3Event existentes intactos (`auth-routes.ts`,
- * `tasks-routes.ts`) — solo cambian cómo se exponen al exterior.
+ * Mantenemos los handlers H3Event intactos (`tasks-routes.ts` y los demás)
+ * — solo cambian cómo se exponen al exterior.
  */
 
 type H3Handler = (event: H3Event) => Promise<Response | unknown>;
@@ -178,13 +185,10 @@ interface ProcedureEntry {
 export function createRpcHandler(
   deps: RouterDependencies,
 ): (event: H3Event) => Promise<Response> {
-  // ─── Pre-instanciar handlers H3Event ────────────────────────────────────
-  const requestOtpH3 = asBridgeHandler(createRequestOtpHandler(deps));
-  const verifyOtpH3 = asBridgeHandler(createVerifyOtpHandler(deps));
-  const logoutH3 = asBridgeHandler(createLogoutHandler(deps));
-  const sessionH3 = asBridgeHandler(createSessionHandler(deps));
-  const updateThemeH3 = asBridgeHandler(createUpdateThemeHandler(deps));
-  const updateProfileH3 = asBridgeHandler(createUpdateProfileHandler(deps));
+  // ─── Servidor oRPC (camino real) + handlers H3Event legacy ─────────────
+  // El contexto `auth` se sirve por acá; el resto de los namespaces sigue
+  // por la tabla de dispatch de más abajo hasta que se muevan (T2b).
+  const rpcServer = createRpcServer(deps);
 
   const listTasksH3 = asBridgeHandler(createListTasksHandler(deps));
   const getTaskH3 = asBridgeHandler(createGetTaskHandler(deps));
@@ -282,64 +286,10 @@ export function createRpcHandler(
       return invokeH3HandlerAndParse(h3, finalHybrid);
     };
   };
-  const wrapGet = (h3: H3Handler, path: string): ProcedureEntry["run"] => {
-    return async (
-      event: H3Event,
-      _input: unknown,
-      userIdFromSession?: string | null,
-    ) => {
-      const hybrid = buildH3EventFromBase(event, {
-        method: "GET",
-        path: `/rpc${path}`,
-      });
-      const finalHybrid = userIdFromSession
-        ? withRequestHeader(hybrid, "x-user-id", userIdFromSession)
-        : hybrid;
-      return invokeH3HandlerAndParse(h3, finalHybrid);
-    };
-  };
 
   const procedures: ProcedureEntry[] = [
-    // Auth
-    {
-      method: "POST",
-      path: "/auth/requestOtp",
-      run: wrapPost(requestOtpH3, "/auth/requestOtp"),
-    },
-    {
-      method: "POST",
-      path: "/auth/verifyOtp",
-      run: wrapPost(verifyOtpH3, "/auth/verifyOtp"),
-    },
-    {
-      method: "POST",
-      path: "/auth/logout",
-      run: wrapPost(logoutH3, "/auth/logout"),
-    },
-    {
-      method: "GET",
-      path: "/auth/session",
-      run: wrapGet(sessionH3, "/auth/session"),
-    },
-    {
-      // Aceptamos POST también: el cliente ORPC v1.15 sin contract binding usa
-      // POST por default, y `getSession()` del session-guard se llama en SSR
-      // sin acceso al contract, por lo que termina enviando POST. Sin esta
-      // entry, `requireSession` ve 404 → null → redirect a /login → loop.
-      method: "POST",
-      path: "/auth/session",
-      run: wrapGet(sessionH3, "/auth/session"),
-    },
-    {
-      method: "POST",
-      path: "/auth/updateTheme",
-      run: wrapPost(updateThemeH3, "/auth/updateTheme"),
-    },
-    {
-      method: "POST",
-      path: "/auth/updateProfile",
-      run: wrapPost(updateProfileH3, "/auth/updateProfile"),
-    },
+    // El contexto `auth` NO está acá: lo sirve el servidor oRPC
+    // (`rpcServer`), que matchea por la estructura del contract.
     // Tasks (procedimientos con input)
     {
       method: "POST",
@@ -647,6 +597,23 @@ export function createRpcHandler(
       path = new URL(event.req.url).pathname;
     } catch {
       return new Response("Bad Request", { status: 400 });
+    }
+
+    // Servidor oRPC: el camino real. Matchea por la estructura del
+    // contract (`/rpc/auth/session` → `auth.session`), así que el contexto
+    // `auth` se sirve acá. Si el path no matchea ninguna procedure del
+    // contract, el servidor devuelve `null` y el request sigue por la
+    // tabla de dispatch de los namespaces legacy.
+    //
+    // Va antes de resolver la sesión del cookie: las procedures de auth
+    // leen la cookie ellas mismas (desde el contexto), así que no hacen
+    // falta el lookup extra ni el header `X-User-Id`.
+    const orpcResponse = await rpcServer.handle(
+      event.req,
+      createRpcContext(event),
+    );
+    if (orpcResponse) {
+      return orpcResponse;
     }
 
     // Resolver userId desde session cookie una sola vez por request (los

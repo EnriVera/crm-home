@@ -2,8 +2,8 @@ import type { H3Event } from "h3";
 
 /**
  * Bridge entre el protocolo ORPC (procedures con shape `({ input, context }) =>
- * Promise<output>`) y los handlers H3Event existentes en `auth-routes.ts` /
- * `tasks-routes.ts` (que reciben `H3Event` y devuelven `Response`).
+ * Promise<output>`) y los handlers H3Event existentes en `tasks-routes.ts` y
+ * los demás `*-routes.ts` (que reciben `H3Event` y devuelven `Response`).
  *
  * Por qué existe:
  * El router custom previo (`if (path === "/rpc/...") return handler(event)`)
@@ -12,6 +12,11 @@ import type { H3Event } from "h3";
  * discriminado. El bridge permite migrar el router a `RPCHandler` canónico de
  * ORPC sin tocar los handlers de dominio (que ya tienen su mapping de errores
  * y de cookies de sesión vía `setSessionCookie`).
+ *
+ * Vigencia: el contexto `auth` ya NO usa este bridge — sus procedures son
+ * oRPC nativas (`apps/api/src/http/rpc-server.ts`) y viajan por el contexto
+ * (`RpcContext`). El bridge sigue sirviendo a los namespaces que todavía no
+ * se movieron al servidor oRPC (T2b).
  *
  * Funcionamiento:
  * 1. `buildH3Event` materializa un `H3Event` standalone (cuando no hay base).
@@ -23,13 +28,31 @@ import type { H3Event } from "h3";
  *    JSON parseado si 2xx; tira `BridgeHttpError` con code discriminado si 4xx/5xx.
  */
 
-export interface OrpcContext {
-  /** H3Event original de nitro (para que los wrappers reusen `node.res`). */
-  readonly h3Event: H3Event;
+export interface RpcContext {
   /** Headers del request original (lowercase keys). */
-  readonly headers: Record<string, string>;
+  readonly reqHeaders: Record<string, string>;
   /** Cookies del request original parseadas (clave → valor). */
   readonly cookies: Record<string, string>;
+  /**
+   * Headers de la respuesta. Acá viaja el `Set-Cookie` de la sesión: una
+   * procedure no devuelve headers, los escribe en el contexto y el
+   * `ResponseHeadersPlugin` los merges a la response final.
+   */
+  readonly resHeaders: Headers;
+}
+
+/**
+ * Arma el contexto oRPC de una request de h3.
+ *
+ * Reusa los extractores que ya existían para el bridge: los headers y las
+ * cookies del request original, tal cual los manda el navegador.
+ */
+export function createRpcContext(event: H3Event): RpcContext {
+  return {
+    reqHeaders: extractHeadersFromH3Event(event),
+    cookies: extractCookiesFromH3Event(event),
+    resHeaders: new Headers(),
+  };
 }
 
 export interface BuildH3EventOptions {
