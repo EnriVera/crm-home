@@ -83,7 +83,8 @@ composable → view), with its integration test written the way
 | ID | Specs | Route | Commit |
 | --- | --- | --- | --- |
 | T1 | S1 | explore | veredicto en L6 |
-| T2 | S1, S2, S3 | worker | |
+| T2a | S1, S2, S3 | worker | 2798e67 |
+| T2b | S1, S2, S3 | worker | |
 | T3 | S4 | worker | |
 | T4 | S5 | worker | |
 | T5 | S6, S7 | worker | |
@@ -91,8 +92,11 @@ composable → view), with its integration test written the way
 T1 — Diagnose the seven rounds: why `RPCHandler` answered "could not match" for
 correct paths. Read-only, with evidence. Its verdict decides T2's shape.
 
-T2 — Restore the oRPC server over the existing contracts, keeping every wire
-path, input, output and error, with the integration suites unmodified.
+T2a — The server, over `auth` alone: the hardest namespace (session cookie,
+one GET), so the pattern is proven where it can break silently.
+
+T2b — The remaining eleven namespaces onto the same server, retiring the
+dispatch table.
 
 T3 — The rename, in every layer, with the data migration the module set needs.
 
@@ -101,6 +105,34 @@ T4 — `task_type_id` nullable across database, API, domain and drawer.
 T5 — `011_projects`: migration, contract, routes and the frontend slice.
 
 ## Log
+
+L8 (T2a evidence): commit `2798e67`. The server is built from `rootContract`
+(`packages/contract/src/index.ts`), whose keys are the segments the frontend
+sends, and mounted with `handle(request, { prefix: "/rpc" })`. The router asks
+it first and falls through to the dispatch table for the other eleven
+namespaces; both paths coexist and are tested. The hand-written protocol
+envelope is gone (native in `StandardRPCCodec`); the error shape the frontend
+reads is preserved.
+
+RED was the transport discriminator, not the preservation assertions: the four
+checks the handoff asked for (six paths, session GET, `Set-Cookie`, plain-text
+404) **pass on the base too**, because they assert that nothing moved. The real
+RED is `GET /rpc/auth/session` answering 405 instead of 404 — 405 is oRPC's
+strict-GET plugin, 404 is the dispatch table not knowing methods — observed
+against a scratch copy of the base commit. Evidence: `apps/api` 375 pass / 0
+fail with `TEST_DATABASE_URL`, `apps/web` 257, `lint` and `typecheck` at exit 0,
+and a differential check driving the real `@orpc/client` the frontend uses.
+
+L9 (T2a decisions and carry-overs): `session` declares
+`.route({ method: "GET" })` and every auth procedure declares its `.errors({})`
+map — without it oRPC degrades `defined: true` to `defined: false`. One
+behaviour changes: a GET to a POST-only auth procedure answers 405 instead of
+the plain-text 404; verified unreachable from the app, which sends no GET other
+than the session (`apps/web/app/shared/vendor/orpc/client.ts` has no GET at
+all). The error body no longer mirrors `data`; neither the frontend nor the
+suites read it. `packages/contract` now declares `@orpc/contract`, which it
+imports in ten files and had been resolving by hoisting — a latent break on any
+clean install.
 
 L6 (T1 verdict — the cause, reproduced): **oRPC is exonerated; the fault was
 the repository's composition.** In v1 the RPC path is *structural*: it is the
