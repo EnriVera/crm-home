@@ -52,7 +52,8 @@ not a boundary, and stays advisory.
 | --- | --- | --- | --- |
 | T1 | S6 | worker | f1ceae2 |
 | T2 | S1, S2, S3, S4, S5 | worker | veredicto en L7 |
-| T3 | L7 | worker | |
+| T3a | L7 | worker | e11c698 |
+| T3b | L7 | worker | f90cb38 |
 | T4 | L7, L8 | worker | 415234a |
 
 T1 — Raise `--rule` until it passes 3:1 in all 14 combinations, measured in a
@@ -83,6 +84,50 @@ L3 (context): the preset is hand-written at
 the DESIGN.md tokens by a judgement call documented in the preset, and T6's
 contrast audit did not cover PrimeVue's own components (L15) — this spike is
 where that gap gets looked at.
+
+L12 (T3 split): T3 as one unit stalled after a single edit — eleven token
+changes across three tiers plus standing up a browser harness, with the spike's
+page deleted and `app/pages/` forbidden, so every measurement needs the
+component mounted inside the running app's Vue context. Split by preset tier:
+T3a semantic, T3b components. Each half measured on its own.
+
+L13 (T3a evidence): commit `e11c698`. Measured 39 px → 32.00 px on Button,
+InputText, Select and DatePicker in the 14 combinations; option rows 37 → 36;
+inputs borderless on `fill`; select overlay and date-picker panel 8 → 12 px.
+Two parent decisions over the worker's delivery:
+- **`surface.600` reverted to `var(--rule)`.** Moving it to the text colour
+  also fixed the secondary button, but it feeds 24 Aura consumers and two
+  regressed: the secondary button's active state became an inverted block and
+  the toggle switch's hovered and disabled track turned near-white in dark.
+  The component tier fixes the button alone. Verified in the browser **after**
+  the revert (the worker had measured with both changes): the label resolves to
+  `var(--text-primary)` and the ring to `var(--focus)`.
+- **The failing colour test was widened, not weakened.** `transparent` is
+  admitted because a border that is not drawn has no colour to follow the theme
+  or the palette; a second test pins that exception to borders so it cannot
+  smuggle a literal into a surface or a text.
+The finding worth keeping: **a semantic token named after a component never
+reaches it** — the component's stylesheet is injected after the semantic one,
+at the same layer and specificity. And Aura does not always read what the token
+name suggests: the overlay radius comes from `overlay.<kind>.borderRadius`, not
+`content.borderRadius`.
+
+L14 (T3b evidence): commit `f90cb38`. Toast detail 1.06 → 7.39:1 light and
+1.14 → 6.54:1 dark, on the app's surface with no border and `--shadow-lg`;
+table rows 46 → 36 px with the rule under the header only and the ring at
+offset 2; the date picker stops reading as two boxes (its dropdown background
+had to move too, beyond the two values L7 named); the ghost label leaves the
+brand green.
+
+Parent decision: the worker delivered the two radii as a **barrel wrapper** —
+130 lines of `defineComponent` forwarding props, slots and the instance through
+a `Proxy`, in the one door the whole app imports PrimeVue through. Replaced by
+PrimeVue's own **global pass-through**, loaded with the module's `importPT`
+exactly like the theme, so the drawer's per-position function stays a function
+instead of being serialised into `runtimeConfig.public`. Verified in the
+running app: `$primevue.config.pt` carries both entries and the drawer function
+returns the right corners. The test pins the mechanism, not the object: a table
+mounted with the pass-through comes out with the radius.
 
 L11 (T4 evidence): commit `415234a`, `.pi/skills/primevue/SKILL.md`, in the
 shape of the repo's own `.pi/skills/orpc` and `nitro`. It states the L7 verdict
