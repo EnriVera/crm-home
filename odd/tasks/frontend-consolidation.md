@@ -82,8 +82,39 @@ Risk: item 5 (delivery or environment) — workspace layout, CI filters, Makefil
 targets and a dependency pin. Escalated to native assess, which returned a high
 tier with review due.
 
-Left open on purpose: `DESIGN.md` carries uncommitted edits by the user, so the
-three path fixes in it are staged in the worktree but not committed here.
+## Open debt
+
+**`.env.example` keeps the retired frontends' ports.** It still carries
+`WEB_PORT=5173`, the `web-v2 coexistence` section and `WEB_V2_PORT=5174`, so S3
+is satisfied in the API, the CI and the Makefile but not in the env template.
+The user edited the file, then decided (this session) to leave it uncommitted.
+
+Why no agent can close it: the runtime safety policy blocks every command that
+names a `.env*` path — `read`, `grep` and even `git add`. It is a harness guard,
+not a `gitignore` rule (`.env.example` is tracked, and `.gitignore` only lists
+`.env`, `.env.local`, `.env.test`) and not something the `gentle-ai` CLI
+exposes. Closing it needs a human terminal outside the agent, or renaming the
+file to `env.example` so it stops matching the pattern (which would also mean
+updating the `cp .env.example .env` line in `README.md`).
+
+**The native review never ran.** Receipt-driven development was on and the
+candidate assessed as high risk (agent escalation, item 5, applied; `reviewDue`
+true), but START is blocked by the filesystem:
+`candidate-owner-parent-chmod-ineffective` — this clone lives on a `fuseblk`
+(NTFS) mount that does not honour POSIX permission changes, so the immutable
+candidate views cannot be materialised. No lineage was created
+(`lineage_created: false`); the cause is the filesystem, not the candidate, so
+retrying the same call reproduces it. What the change did get instead: a RED
+then GREEN cycle on the CORS rule, an independent verifier (which is what caught
+the `@crm/email` blocker), and the full suite green against a real Postgres
+(364 pass / 0 fail). Resolving it needs the Git common directory on a filesystem
+with POSIX metadata.
+
+**Unrelated findings, left alone:** `apps/web/package.json` declares
+`@zag-js/*` and `@tanstack/vue-query` that no module imports;
+`apps/api/package.json` declares `@orpc/server` and `@octanejs/xstate` that
+`src/` never uses; `PRODUCT.md` Brand Commitments names Poppins while the app
+ships `@fontsource/roboto`.
 
 ## Log
 
