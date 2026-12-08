@@ -5,8 +5,7 @@
   "packageManager": "bun@1.4.0",
   "workspaces": [
     "apps/*",
-    "packages/*",
-    "apps/web-v2"
+    "packages/*"
   ],
   "scripts": {
     "prepare": "husky",
@@ -14,8 +13,7 @@
     "build": "turbo run build",
     "test": "turbo run test",
     "lint": "turbo run lint",
-    "typecheck": "turbo run typecheck",
-    "dev:v2": "turbo run dev --filter=@crm/web-v2"
+    "typecheck": "turbo run typecheck"
   },
   "resolutions": {
     "@vue/runtime-dom": "3.5.44",
