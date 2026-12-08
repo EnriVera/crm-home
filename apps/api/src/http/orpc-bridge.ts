@@ -206,8 +206,8 @@ export function buildH3EventFromBase(
 /**
  * Mapea status HTTP + body JSON a un `BridgeHttpError` con code discriminado.
  * Los codes coinciden con los que el cliente espera via `error.code` en el
- * frontend (ver `apps/web/src/components/organisms/login-form/login-form.logic.ts`
- * para los cases manejados en el switch).
+ * frontend (ver `apps/web/app/infrastructure/auth/orpc-auth.ts`, que los
+ * traduce al set cerrado que consumen las vistas).
  */
 
 const STATUS_TO_ORPC_CODE: Record<number, string> = {

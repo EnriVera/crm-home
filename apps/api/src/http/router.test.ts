@@ -38,13 +38,22 @@ describe("dev CORS allowlist (PRD-v4 §15.1)", () => {
       },
     });
 
-  test("por default acepta los tres frontends (5173/5174/5175)", async () => {
+  test("por default acepta el único frontend (5175)", async () => {
     const handler = createAppFetch({});
-    for (const port of [5173, 5174, 5175]) {
+    const response = await handler(preflight("http://localhost:5175"));
+    expect(response.headers.get("access-control-allow-origin")).toBe(
+      "http://localhost:5175",
+    );
+  });
+
+  // 5173 y 5174 eran los puertos de las apps borradas (octane y el SPA Vue).
+  // Dejarlos en la allowlist permitiría que un dev server ajeno levantado en
+  // esos puertos hablara con la API con las cookies de sesión.
+  test("por default rechaza los puertos de los frontends retirados", async () => {
+    const handler = createAppFetch({});
+    for (const port of [5173, 5174]) {
       const response = await handler(preflight(`http://localhost:${port}`));
-      expect(response.headers.get("access-control-allow-origin")).toBe(
-        `http://localhost:${port}`,
-      );
+      expect(response.headers.get("access-control-allow-origin")).toBeNull();
     }
   });
 
