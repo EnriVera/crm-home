@@ -82,7 +82,7 @@ composable → view), with its integration test written the way
 
 | ID | Specs | Route | Commit |
 | --- | --- | --- | --- |
-| T1 | S1 | explore | |
+| T1 | S1 | explore | veredicto en L6 |
 | T2 | S1, S2, S3 | worker | |
 | T3 | S4 | worker | |
 | T4 | S5 | worker | |
@@ -101,6 +101,52 @@ T4 — `task_type_id` nullable across database, API, domain and drawer.
 T5 — `011_projects`: migration, contract, routes and the frontend slice.
 
 ## Log
+
+L6 (T1 verdict — the cause, reproduced): **oRPC is exonerated; the fault was
+the repository's composition.** In v1 the RPC path is *structural*: it is the
+server router's own property path. `oc.prefix` and `oc.route` are OpenAPI-only
+and inert for RPC matching (`@orpc/contract/dist/index.mjs:16-24`), and the
+mount prefix belongs to `handle()`, not to the constructor
+(`StandardHandleOptions`, `@orpc/server/dist/shared/server.BqadksTP.d.mts:33-62`).
+
+The exploration left one residual uncertainty — the failing configuration was
+never committed — and named the experiment that settles it. It was run against
+the installed 1.15.4 (`/tmp/orpc-probe/probe.mjs`), and it reproduces the
+symptom exactly:
+
+| Configuration | Result |
+| --- | --- |
+| Structural keys, no `oc.prefix`, prefix on `handle()` | `matched: true`, 200 |
+| Same, with `oc.prefix("/auth")` on the contract | `matched: true`, 200 |
+| Same, `prefix` passed to `new RPCHandler(router, { prefix })` | **`matched: false`** |
+
+So `oc.prefix` never broke anything, and the one configuration that produces
+"could not match" for a correct path is the prefix in the constructor. The
+round-7 hypothesis recorded in `c60d644` (contract path metadata, kebab vs
+camelCase) was chasing the wrong layer, which is why fixing the contract did not
+help.
+
+Second trap, also reproduced (`/tmp/orpc-probe/probe2.mjs`): `GET
+/rpc/auth/session` returns **405 METHOD_NOT_SUPPORTED** under the default
+`StrictGetMethodPlugin` unless the procedure declares
+`.route({ method: "GET" })`, which makes it 200. `router.ts:299-310` serves that
+GET today, so the contract has to declare it or the plugin has to be disabled.
+
+L7 (T1, shape of the restoration): the root contract is assembled so that its
+**keys are the segments the frontend already sends**
+(`apps/web/app/shared/vendor/orpc/client.ts:573-608`): `auth, tasks, clients,
+incomes, expenses, accounts, transfers, schedules, config, types, categories,
+timers`. The protocol wrapping the dispatch table does by hand
+(`router.ts:139-147`) is native in `StandardRPCCodec` and gets deleted. The
+hybrid `H3Event` of `buildH3EventFromBase` is no longer needed — a procedure
+receives its input as an argument — but **the problems it solved are real**:
+cookies have to travel in the oRPC context and `Set-Cookie` has to be attached
+to the oRPC response, or login silently loses the session. The 12
+`apps/api/src/http/*/*-routes.ts` files become procedures; the application and
+domain layers are untouched. Three endpoints are in no contract
+(`tasks/types-for-form`, `tasks/categories-by-type`, `health`,
+`router.ts:677-702`): they are added to the contract or stay hand-served, and
+the plain-text `"Not Found"` fallback keeps its shape (S3).
 
 L1 (user, verbatim): "Ok, cuales son los siguiente pasos?" — asked to choose,
 the owner picked "§12.1 saneamiento + 011_projects" over the full backend,
