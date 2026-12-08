@@ -91,8 +91,8 @@ async function onResend() {
 
 onMounted(() => {
   if (!email.value) {
-    // Without an email there is nothing to verify, so the visitor goes back to
-    // the login form.
+    // Without an email there is nothing to verify, so the visitor goes back
+    // to the login form.
     void navigateTo("/login", { replace: true });
     return;
   }
@@ -105,26 +105,26 @@ onUnmounted(stopResendTimer);
 <template>
   <section class="w-full max-w-sm text-center">
     <div
-      class="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-primary-50"
+      class="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-fill"
     >
-      <PhShieldCheck :size="24" class="text-primary-600" />
+      <PhShieldCheck :size="24" class="text-text-secondary" />
     </div>
 
-    <h1 class="mt-4 text-xl font-semibold tracking-tight text-text">
+    <h1 class="mt-4 text-xl font-semibold text-text-primary">
       {{ t('auth.verifyTitle') }}
     </h1>
-    <p class="mt-1.5 text-sm text-text-2">
+    <p class="mt-1.5 text-sm text-text-secondary">
       {{ t('auth.otpSubtitle', { email }) }}
     </p>
 
-    <div class="mt-6 flex justify-center">
+    <div class="auth-otp mt-6 flex justify-center">
       <!-- Verifying shows the skeleton of the six boxes instead of the boxes
            themselves (PRD-v4 §11.5). -->
       <div v-if="isLoading" class="flex items-center gap-2" aria-hidden="true">
         <span
           v-for="cell in 6"
           :key="cell"
-          class="otp-shimmer h-12 w-10 rounded-sm border border-border"
+          class="otp-shimmer h-8 w-8 rounded-md"
         ></span>
       </div>
       <OtpInput
@@ -141,10 +141,13 @@ onUnmounted(stopResendTimer);
       {{ t(errorKey) }}
     </p>
 
+    <!-- The only primary action of the screen (DESIGN.md §6). While it is
+         disabled the button drops to the neutral fill, because a faded green
+         with its white label would not pass the contrast of DESIGN.md §2.4. -->
     <button
       type="button"
       :disabled="!canVerify"
-      class="mt-6 w-full rounded bg-accent px-4 py-2.5 text-sm font-semibold text-accent-fg transition duration-100 ease-out hover:bg-accent-hover active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-60"
+      class="mt-6 h-8 w-full rounded-md bg-primary text-sm font-semibold text-primary-foreground transition duration-100 ease-out hover:bg-primary-hover active:scale-[0.97] disabled:cursor-not-allowed disabled:bg-fill disabled:text-text-secondary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
       @click="onVerify"
     >
       {{ t('auth.verify') }}
@@ -154,18 +157,51 @@ onUnmounted(stopResendTimer);
       <button
         v-if="canResend"
         type="button"
-        class="text-primary-700 transition-colors hover:underline"
+        class="rounded text-primary-text transition-colors hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
         @click="onResend"
       >
         {{ t('auth.resendReady') }}
       </button>
-      <span v-else class="text-text-2">
+      <span v-else class="text-text-secondary">
         {{ t('auth.resend', { seconds: countdown }) }}
       </span>
 
-      <RouterLink to="/login" class="text-primary-700 transition-colors hover:underline">
+      <RouterLink
+        to="/login"
+        class="rounded text-primary-text transition-colors hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
+      >
         ← {{ t('auth.backToLogin') }}
       </RouterLink>
     </div>
   </section>
 </template>
+
+<style scoped>
+/*
+ * The six cells of the code are inputs: they take the `fill` background and
+ * no 1 px border, and the focus ring of DESIGN.md §2.4 tells the states
+ * apart. The behaviour of the cells lives in the vendored `OtpInput`, which
+ * is outside the surface of this task, so the page paints them from here.
+ */
+.auth-otp :deep(input) {
+  height: 32px;
+  width: 32px;
+  border: 0;
+  border-radius: var(--radius-md);
+  background-color: var(--fill);
+  color: var(--text-primary);
+  font-size: var(--text-base);
+  font-weight: 600;
+  letter-spacing: 0;
+}
+
+.auth-otp :deep(input:focus-visible) {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.auth-otp :deep(input[aria-invalid="true"]) {
+  background-color: var(--error-fill);
+  color: var(--error);
+}
+</style>
