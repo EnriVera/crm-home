@@ -1,90 +1,90 @@
-# Graph Report - crm  (2026-11-23)
+# Graph Report - crm  (2026-12-08)
 
 ## Corpus Check
-- 1057 files · ~917,424 words
+- 810 files · ~873,611 words
 - Verdict: corpus is large enough that graph structure adds value.
-- Unclassified: 102 file(s) not represented in the graph (top: .tsrx 82, (none) 9, .example 3)
+- Unclassified: 17 file(s) not represented in the graph (top: (none) 8, .example 3, .ttf 1)
 
 ## Summary
-- 10859 nodes · 19206 edges · 601 communities (536 shown, 65 thin omitted)
-- Extraction: 91% EXTRACTED · 9% INFERRED · 0% AMBIGUOUS · INFERRED: 1705 edges (avg confidence: 0.94)
+- 9485 nodes · 16378 edges · 519 communities (479 shown, 40 thin omitted)
+- Extraction: 92% EXTRACTED · 8% INFERRED · 0% AMBIGUOUS · INFERRED: 1383 edges (avg confidence: 0.94)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `ea836482`
+- Built from commit: `ed40a19b`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
 ## Community Hubs (Navigation)
 - octane-email-template-renderer.ts
-- routeTree.gen.ts
-- web-v2/package.json
+- orpc-finance.ts
+- use-dashboard.ts
 - curate-media.mjs
 - ClientRow
 - ref_bun_test
 - ref_bun_test
 - Clock
 - _mappers.ts
-- tasks.vue
-- finance/entities.ts
+- expenses.vue
+- TaskRepository
 - router.ts
 - api/package.json
-- @crm/web-v2
+- tasks.vue
 - validate-coverage-ledger.cjs
 - shoot.mjs
-- useConfig
-- tasks.vue
+- CurrencyRepository
+- CRM-HOME — PRD v5 (Tareas tipo Linear + Tiempo tipo Rize, web-v3 sobre PrimeVue 5)
 - alpine.min.js
 - ExplorerBuildTests
-- use-task-form-listers.ts
+- CRM-HOME: dirección de diseño (v5)
 - Requirements
-- composition-root.ts
-- Dialog.vue
+- KyselyEmailSendingRepository
+- transfer-drawer.vue
 - web/package.json
 - build_explorer.py
 - clients.vue
-- web-v3/eslint.config.ts
-- src/shared/vendor/orpc/index.ts
+- eslint.config.ts
+- components.json
 - incomes-routes.ts
-- IconName
+- Requirement: Verificación de bundle y SSR de bindings visuales
 - schedules-routes.ts
-- User
-- web-v3/package.json
+- update-profile.test.ts
+- useTimer
 - ShootBrowserTests
-- expenses.vue
+- test-db.ts
 - OiloilImageTests
-- octane.config.ts
+- Login
 - test_build_explorer.py
-- ref_zod
+- result/index.ts
 - config.vue
 - kysely
 - verify-otp.test.ts
-- app/shared/composables/use-auth.ts
+- login-verification.vue
 - seed-qa-data.ts
-- transfer-drawer.vue
-- income-drawer.vue
+- router/routes.ts
+- Autenticación OTP y ciclo de vida de la sesión
 - ref_node_path
 - schedule/entities.ts
 - Write Swift
 - CategoryRepository
-- CurrencyRepository
-- move-task.ts
-- theme/use-theme.ts
+- AccountRepository
+- Requirements
+- expense-drawer.vue
 - DatabaseSchema
 - Requirements
-- useT
+- Tasks — stack-alignment
 - devDependencies
-- tasks.ts
+- li
 - transfers-routes.ts
-- dashboard.vue
+- OtpInput.vue
 - identifiers/index.ts
 - dropdown-menu (Radix `DropdownMenu` → Base UI `Menu`)
 - brandkit/SKILL.md
 - validate-findings.cjs
-- octane
+- Work Unit 4 — Adapters de crypto, IDs y tiempo
 - tasks-routes.ts
 - check_update.py
-- err
+- createChrome
 - CRM-HOME — PRD v3 (web-v2)
 - Transaction
 - Tasks — tasks
@@ -92,25 +92,25 @@
 - Tone & Voice
 - OtpVerifier
 - Telemetry
-- compilerOptions
-- web-v2/package.json
+- TransactionManager
+- CategoryRow
 - Expo Animation Recipes
 - CORE DIRECTIVE: IMAGE-FIRST WEBSITE DESIGN TO CODE
 - CORE DIRECTIVE: PREMIUM MOBILE APP IMAGE DIRECTION
 - EmailSender
-- edit-drawer.vue
+- vue
 - steps
 - package.json
-- domainError
+- KyselyUserRepository
 - schedules.vue
-- app/shared/vendor/orpc/client.ts
+- client.ts
 - effect
 - CurateMediaTests
-- web/tsconfig.json
+- compilerOptions
 - validate-findings.test.cjs
-- @tanstack/vue-router
-- contracts/types.ts
-- router/routes.ts
+- timer-bar.vue
+- Requirements
+- Tanstack
 - CRM-HOME — PRD v2
 - Work Unit 4 — Adapters de crypto, IDs y tiempo
 - Design — tasks
@@ -118,12 +118,12 @@
 - High-Agency Frontend Skill
 - value
 - select
-- OtpVerifier
-- TypeRepository
+- Verdict
+- Proposal — backend-auth
 - TypeRow
-- disclosure-props.ts
-- Tasks — stack-alignment
-- devDependencies
+- SDD Tasks — transactional-email
+- slider
+- kysely/expense-repository.ts
 - Requirements
 - antislop-layoutmobile
 - TasksContract
@@ -136,29 +136,29 @@
 - Explore — theme-quieter-minimalist
 - validate-findings.test.cjs
 - api/tsconfig.json
-- RichTextEditor
-- EditTaskDrawer.vue
+- 1. Decisiones D1–D10
+- 8. Módulos
 - auth-routes.ts
-- ref_orpc_contract
+- br
 - Requirement: Tabla de rutas del módulo tasks con BaseView y detalle
-- web-v2/components.json
-- app-shell.vue
-- web-v3/components.json
+- Forms & Inputs
+- Requirement: Máquina de estados OTP tras el puerto OtpVerifier
+- recommend_once.py
 - CRM-HOME — PRD-DESIGN (web-v2)
-- ClientLookupRepository
+- use-timer.test.ts
 - Requirements
 - Verify Report — transactional-email
 - postgres
 - Requirements
 - ATTACK-CLASSES.md
-- VerifyOtp
-- useFetch
+- GetSession
+- TanStack Query migration
 - 2. Decisiones
 - RECEIPT — change `tasks`
 - Requirements
 - finance/contracts.ts
 - client/contracts.ts
-- login-verification.vue
+- tsconfig.tests.json
 - prep-image.mjs
 - captureBatch
 - 3. Decisiones
@@ -166,10 +166,10 @@
 - Apple Design
 - Design Engineering
 - The Fixes
-- useTimer
-- ClientRow
-- login-verification.page.vue
-- Requirements
+- Gesture and Drag Interactions
+- time-donut.vue
+- clock.test.ts
+- VerifyOtp
 - Diseño — theme-quieter-minimalist
 - lr
 - oiloil-image.mjs
@@ -177,7 +177,7 @@
 - Prototyping Variants
 - expenses-routes.ts
 - Requirements
-- types/package.json
+- frontend-consolidation
 - antislop-human
 - x
 - disclosure.md
@@ -187,7 +187,7 @@
 - oil-ui/README.md
 - ShootCLITests
 - Analysis & Synthesis Instructions
-- login.page.vue
+- Requirement: Componente BaseView compartido (PRD §9)
 - Detalles de las funcionalidades
 - Config tabs CRUD — apps + monedas (Phase 1)
 - Requirements
@@ -197,18 +197,18 @@
 - Requirements
 - Agent Skill: Principal UI/UX Architect & Motion Choreographer (Awwwards-Tier)
 - display-misc.md
-- K
+- Work Unit 14 — Página de configuración `/tasks-config` + tab Estados + form `task-state-form`
 - HealthRepository
-- task-form.logic.ts
+- Work Unit 0 — Spike de verificación npm (BLOQUEANTE)
 - NavItem
 - Verify Report — backend-auth
 - web-v2 — task list (PRD-v3 implementation)
 - ADDED Requirements
 - Requirements
-- rpc.ts
-- Database
-- expenses.ts
-- incomes.ts
+- @crm/web
+- kysely/transfer-repository.ts
+- Requirement: Pantalla /login con validación client-side
+- Surface brief — auth (login + verificación OTP)
 - Comments That Add Nothing
 - nuqs
 - Finding Animation Opportunities
@@ -216,35 +216,35 @@
 - Radix -> Base UI migration mapping
 - 设计方向
 - Base vs Radix
-- tasks.page.vue
+- application/README.md
 - setup
 - Requirements
 - Archive Report — stack-alignment
 - Explore — stack-alignment
-- Diseño — transactional-email
+- RequestOtp
 - types-contracts.ts
 - Requirements
-- O
+- auth/README.md
 - 素材
 - restartBrowser
 - Security Audit
 - Commands
 - TimerRunRepository
-- main.ts
+- client/README.md
 - RichTextEditor.vue
 - CRM-HOME
 - Archive Report — backend-auth
 - Requirements
-- contracts/auth.ts
-- clients.ts
+- config/README.md
+- finance/README.md
 - Animation Recipes
-- The Build Sequence
+- Building Animations
 - tasteskill: Anti-Slop Frontend Skill
 - Appendix B - Canonical Sources (read these before reinventing)
 - I
 - Animation Standards Reference
 - Design System: Taste Standard
-- Telemetry
+- schedule/README.md
 - config-tabs-nuqs
 - Archive Report — frontend-foundation
 - Apply Progress — frontend-foundation
@@ -260,18 +260,18 @@
 - context-menu (Radix `ContextMenu` → Base UI `ContextMenu`)
 - shadcn/SKILL.md
 - Customization & Theming
-- __class-fixtures.test.ts
+- task/README.md
 - Phases
-- isGroupActive
-- client-router.ts
-- pin-input/OtpInput.vue
+- infrastructure/README.md
+- plugins/README.md
+- vendor/README.md
 - steps
 - CRM-HOME — PRD v4 (web-v3)
 - Explore — frontend-foundation
 - Proposal — frontend-foundation
 - Verify Report — stack-alignment
 - Proposal — theme-quieter-minimalist
-- App.vue
+- coming-soon.vue
 - quickstart.md
 - compilerOptions
 - tasks
@@ -282,11 +282,10 @@
 - Stock and Editorial Images
 - Component Composition
 - Styling & Customization
-- otp-machine.ts
-- get-client.ts
+- Design — stack-alignment
+- composition-root.ts
 - kysely/app-repository.ts
-- client-form.logic.ts
-- task-state-form.logic.ts
+- templates/README.md
 - ODD — web-v3 /schedules (el timer)
 - DESIGN.md — CRM-HOME
 - Requirement: Patrón bind-and-wrap seguro para consumir un binding diferido
@@ -303,17 +302,12 @@
 - apply-progress — theme-quieter-minimalist
 - Tools
 - 3. Decisiones
-- base-view.helpers.ts
-- expense-form.logic.ts
-- income-form.logic.ts
-- timer-bar.vue
 - Feature: Empty / loading state consistente en todas las secciones
 - BaseView: enable all 3 views
 - Upgrade de paquetes + fix de bugs residuales
 - Archive Report — monorepo-scaffold
 - 002_tasks.integration.test.ts
 - Requirement: Tooling de entorno (docker-compose, .env.example, .gitignore, Makefile)
-- web-v2/vite.config.ts
 - compilerOptions
 - contrast-mcp.py
 - Decorative Elements
@@ -326,10 +320,7 @@
 - ReUI
 - Client-Side and Browser Hunting
 - shadcn/ui
-- createLoginSubmitHandler
 - Group 1: Hard Gate (absolute, no exceptions)
-- Web fetch recipes
-- ref_pinia
 - Tasks flow UX polish (impeccable)
 - Aesthetic polish — tasks list
 - Apply Progress — stack-alignment
@@ -342,20 +333,16 @@
 - Visual & Color
 - Nitro
 - LayerFS en crm-home
-- Building Animations
 - 10. REFERENCE VOCABULARY (Pattern Names the Agent Should Know)
 - CORE DIRECTIVE: AWWWARDS-LEVEL DESIGN ENGINEERING
 - 22. STYLE VARIATION ENGINE
 - /layers-intro
-- kysely/client-repository.ts
-- toast
 - tooltip
 - dialog
 - Target wrapper shapes (golden-derived specifics)
 - Protocol: Premium Utilitarian Minimalism UI Architect
 - moli-websearch/SKILL.md
 - 视觉语言
-- oRPC (CRM-Home)
 - AI, LLM, and Agent Hunting
 - Cloud and Deployment Hunting
 - Data Isolation and Lifecycle Hunting
@@ -364,13 +351,8 @@
 - Protocols, RPC, and Messaging Hunting
 - Resource Exhaustion and Availability Hunting
 - HTTP-Protocol and Authentication Hunting
-- Result
-- task-detail-page.logic.ts
-- /clients CRUD completo
-- main.ts
 - 8. Módulos — especificación funcional + visual
 - Spike Verification — transactional-email
-- compilerOptions
 - Arquitectura del frontend web-v2 (Vue 3)
 - contract/tsconfig.json
 - compilerOptions
@@ -381,10 +363,9 @@
 - Ei
 - Vulnerability Hunting
 - Chat & Messaging
-- Zag.js (Vue 3) — CRM-Home
+- S
 - e2e
 - Delivery Gate (Mandatory)
-- scripts
 - Judgment Day — Ledger round 1
 - DataList abstraction + Optimistic UI
 - web-v2 — Tasks module implementation (T-11.4 + dependencies)
@@ -392,7 +373,6 @@
 - 6.1 `DESIGN.md` — 5 reescrituras a aplicar
 - 3. Diffs pinned (archivo por archivo)
 - Sync Report — theme-quieter-minimalist
-- Dispatch oRPC y mapeo de errores
 - accordion
 - Requirement: Verificación y pinning de @octanejs/dnd-kit y @octanejs/lexical (bloqueante para change tasks)
 - stack
@@ -411,15 +391,12 @@
 - Registry Authoring and Addresses
 - ci.yml
 - scripts
-- env
-- scroll-area
 - Aesthetic 2026-Q4 pages — STATUS
 - /expenses module (MVP completo)
 - Estado de web-v3 — handover
 - Explore — monorepo-scaffold
 - Requirement: Sidebar redimensionable con colapso y estado persistido
 - Sync Report — stack-alignment
-- schedules.ts
 - Tasks — theme-quieter-minimalist
 - Suites de pruebas y guardas de arquitectura
 - Part 1: AI Slop Patterns (Warning Signs)
@@ -439,19 +416,15 @@
 - Radix UI -> Base UI migration
 - General Web APIs
 - Trademarks and Designs
-- ODD — web-v3 dashboard MVP
+- use-auth.ts
 - 截图和录屏
 - 轻量 UX 走查派发（主 Agent 专用）
 - 任务工作区
 - scripts
-- finance-collapsed.ts
 - Capas del backend y puertos de dominio
-- scripts
-- types-routes.ts
-- compilerOptions
+- config-routes.ts
 - 12. Routing en archivo único (requirement v4)
 - TypeRepository
-- Requirements
 - Supply Chain and Release Hunting
 - Requirement: Redirect de la ruta raíz según sesión
 - Spike WU0 — npm verification gate
@@ -460,7 +433,6 @@
 - rules
 - testing
 - Composition root y superficie HTTP
-- use-octane-query.ts
 - web.json
 - agent-browser
 - The Animation Decision Framework
@@ -476,10 +448,7 @@
 - /layers-user-needs
 - Consumer-side prop changes (call sites, not wrappers)
 - interface
-- Vendor wrapper: `@octanejs/dnd-kit`
-- Vendor wrapper: `@octanejs/lexical`
 - DragList.vue
-- time-donut.vue
 - 11. Arquitectura y stack
 - .mcp.json
 - App shell redesign (topbar + sidebar + dashboard) — STATUS
@@ -489,7 +458,6 @@
 - True
 - toolbar
 - Pre-proposal state — theme-quieter-minimalist
-- KyselyScheduleRepository
 - config.yaml
 - server.json
 - AGENTS.md
@@ -504,17 +472,12 @@
 - interface
 - item
 - nn
-- vendor/hooks — wrapper de `@octanejs/usehooks-ts` (D-SA5)
-- components/vendor/toast/index.ts
 - 5. Alcance — MVP y fases
-- use-timer.test.ts
 - Pre-proposal state — transactional-email
-- ThemeStore
-- ref_vue
+- vitest
 - client
 - exceptions
 - tsconfig/package.json
-- types/tsconfig.json
 - 7. DIAL DEFINITIONS (Technical Reference)
 - 33. DEFAULT SECTION PACKS
 - 14. HERO MINIMALISM RULES
@@ -526,18 +489,14 @@
 - ODD — web-v3: gráfica del timer + dashboard con datos reales
 - Requirement: Regla de contraste AA documentada y aplicada
 - 游玩与强手感操控
-- vendor/toast — wrapper de `@octanejs/sonner` (D-SA5)
-- @crm/web-v3
 - 10. Componentes transversales
 - octane-email.d.ts
 - imagegen-frontend-web/SKILL.md
 - 布局与视口
 - 视觉与交互评审手册 (子 Agent 专用)
 - missing_python_notice
-- Auditoría web-v3 + API nueva — 2026-10-29
-- ODD — web-v3 config
+- ListClientDependencies
 - Fases
-- env.d.ts
 - 15. Coexistencia y cutover
 - 7. Navegación y rutas
 - 9. Laterales derechos (drawers de creación/edición)
@@ -545,172 +504,150 @@
 - recordTiming
 - free-dev-ports.sh
 - domain/README.md
-- shellRoute
+- Requirement: Guard de sesión en las rutas del shell
 - The Sonner Principles (Building Loved Components)
-- TDD Cycle Evidence
-- 9. Estructura tentativa (para proposal, no implementación)
+- Explore — tasks
 - helpers.ts
-- Work Unit 7 — Cliente RPC web multi-contract + rpc-verifier swap
-- ref_orpc_contract
-- tasks-form.test.ts
-- Versions
+- useConfig
 - Decisiones
 - Requirement: Ruta /tasks-config del shell sin item de nav (accedida por ruedita)
-- Componente `BaseView`
-- application/README.md
-- auth/README.md
-- client/README.md
-- config/README.md
-- finance/README.md
-- schedule/README.md
-- task/README.md
-- infrastructure/README.md
-- plugins/README.md
-- shared/vendor/README.md
-- templates/README.md
 - tsrx.d.ts
 - antislop
 - Critical Rules
 - with
-- Tasks — frontend-foundation
 - ODD — web-v3 /tasks (kanban + drawer)
-- expandTarget
 - Search the Web with Moli
-- Requirement: Wrapper vendor/otp-input con contrato estable
+- onComplete
 - The Craftsmanship Standard
 - Reverse image search
 - Keyword search
-- Part 3: Liveliness Toolkit
-- coming-soon.vue
 - 4. Design flags resueltos (resueltos en proposal, no se delegan a design)
-- 2. Decisiones de diseño
 - e2e
-- integration
 
 ## God Nodes (most connected - your core abstractions)
 1. `Transaction` - 163 edges
 2. `ShootBrowserTests` - 97 edges
 3. `createCompositionRoot()` - 97 edges
-4. `domainError` - 80 edges
-5. `createRpcHandler()` - 75 edges
-6. `readUserId()` - 71 edges
-7. `Database` - 68 edges
-8. `ExplorerBuildTests` - 62 edges
-9. `mapDomainErrorToStatus()` - 62 edges
+4. `createRpcHandler()` - 75 edges
+5. `readUserId()` - 71 edges
+6. `Database` - 68 edges
+7. `ExplorerBuildTests` - 62 edges
+8. `mapDomainErrorToStatus()` - 62 edges
+9. `vue` - 55 edges
 10. `ClientRow` - 53 edges
 
 ## Surprising Connections (you probably didn't know these)
+- `Tasks (un commit por task)` --references--> `get()`  [INFERRED]
+  odd/tasks/incomes-module.md → .agents/skills/oil-ui/assets/vendor/alpine.min.js
 - `Scenario: Cambio de cliente resetea categoría incompatible` --references--> `Y()`  [INFERRED]
   openspec/changes/tasks/specs/tasks/spec.md → .agents/skills/oil-ui/assets/vendor/alpine.min.js
 - `Semántica de publish (clave)` --references--> `x()`  [INFERRED]
   tools/layerfs/README.md → .agents/skills/oil-ui/assets/vendor/alpine.min.js
+- `8.2 Color tokens (`src/shared/ui/tokens.css`)` --references--> `cn()`  [INFERRED]
+  docs/PRD-v3.md → .agents/skills/oil-ui/assets/vendor/alpine.min.js
 - `Parsers (built-in)` --references--> `T()`  [INFERRED]
   .pi/skills/nuqs/SKILL.md → .agents/skills/oil-ui/assets/vendor/alpine.min.js
-- `D-SA7 — api: effect + xstate instalados, smoke tests, wiring real diferido` --references--> `effect()`  [INFERRED]
-  openspec/changes/archive/2026-09-08-stack-alignment/design.md → .agents/skills/oil-ui/assets/vendor/alpine.min.js
-- `Instalar AHORA (tienen consumidor en este change)` --references--> `effect()`  [INFERRED]
-  openspec/changes/archive/2026-09-08-stack-alignment/explore.md → .agents/skills/oil-ui/assets/vendor/alpine.min.js
 
 ## Import Cycles
 - None detected.
 
-## Communities (601 total, 65 thin omitted)
+## Communities (519 total, 40 thin omitted)
 
 ### Community 0 - "octane-email-template-renderer.ts"
-Cohesion: 0.20
-Nodes (7): RenderedEmail, OctaneEmailTemplateRenderer, OctaneEmailTemplateRendererDeps, getOtpEmailText(), OTP_EMAIL_SUBJECT, RenderedOtpEmail, renderOtp()
+Cohesion: 0.21
+Nodes (7): OctaneEmailTemplateRenderer, OctaneEmailTemplateRendererDeps, Decisiones y hechos de handoff (outrank stale snapshots), getOtpEmailText(), OTP_EMAIL_SUBJECT, RenderedOtpEmail, renderOtp()
 
-### Community 1 - "routeTree.gen.ts"
-Cohesion: 0.06
-Nodes (29): Route, Route, Route, Route, authedClientsIdRoute, authedClientsIndexRoute, authedConfigRoute, authedDashboardRoute (+21 more)
+### Community 1 - "orpc-finance.ts"
+Cohesion: 0.05
+Nodes (92): Account, accountColor(), averageAmount(), countOfMonth(), DATA_COLORS, distinctCategories(), Expense, formatAmount() (+84 more)
 
-### Community 2 - "web-v2/package.json"
-Cohesion: 0.04
-Nodes (78): dependencies, class-variance-authority@0.7.1, clsx@2.1.1, @crm/contract@workspace:*, effect@3.22.1, @fontsource/roboto@5.3.0, @orpc/client@1.15.4, @orpc/tanstack-query@1.15.4 (+70 more)
+### Community 2 - "use-dashboard.ts"
+Cohesion: 0.05
+Nodes (61): Reglas antislop (prioridad por tier), axisCeiling(), buildFinanceSeries(), ChartMovement, chartWindow(), FINANCE_CHART_MONTHS, FinanceMonth, FinanceSeries (+53 more)
 
 ### Community 3 - "curate-media.mjs"
-Cohesion: 0.08
-Nodes (68): apiUrl(), catalogue(), contactSheet(), deliver(), describePixels(), download(), emptyCache(), escapeHtml() (+60 more)
+Cohesion: 0.06
+Nodes (82): Contents, Dynamic Content and Frames, Failure Diagnosis, Multi-page Retrieval, Output selection, Page Evaluation, Readiness, Request State and Policy (+74 more)
 
 ### Community 4 - "ClientRow"
-Cohesion: 0.13
-Nodes (13): API, CreateClientDependencies, CreateClientInput, DeleteClient, DeleteClientDependencies, DeleteClientInput, ClientDomainError, ClientNotFound (+5 more)
+Cohesion: 0.07
+Nodes (23): API, CreateClient, CreateClientDependencies, CreateClientInput, InMemoryClientRepository, DeleteClient, DeleteClientDependencies, DeleteClientInput (+15 more)
 
 ### Community 5 - "ref_bun_test"
-Cohesion: 0.04
-Nodes (76): CreateTask, CreateTaskState, NOW, NOW, DeleteTask, DeleteTaskState, DeleteTaskStateInput, InvalidKanbanOrder (+68 more)
+Cohesion: 0.05
+Nodes (66): KANBAN_DEFAULT_STEP, KANBAN_GAP_REBALANCE_THRESHOLD, TASK_DESCRIPTION_MAX, TASK_TITLE_MAX, CreateTaskInput, NOW, NOW, DeleteTaskInput (+58 more)
 
 ### Community 6 - "ref_bun_test"
-Cohesion: 0.07
-Nodes (47): main(), databaseUrl, fixedOtpGenerator, databaseUrl, fixedOtpGenerator, OrpcEnvelope, databaseUrl, fixedOtpGenerator (+39 more)
+Cohesion: 0.10
+Nodes (30): databaseUrl, fixedOtpGenerator, databaseUrl, fixedOtpGenerator, OrpcEnvelope, databaseUrl, fixedOtpGenerator, OrpcEnvelope (+22 more)
 
 ### Community 7 - "Clock"
-Cohesion: 0.03
-Nodes (46): SESSION_RENEWAL_THRESHOLD_MS, SESSION_TTL_MS, RateLimitedError, GetSessionDependencies, GetSessionInput, GetSessionOutput, createUseCase(), FakeTokenHasher (+38 more)
+Cohesion: 0.07
+Nodes (50): OTP_TTL_MS, RATE_LIMIT_MAX_ATTEMPTS, RATE_LIMIT_WINDOW_MS, SESSION_RENEWAL_THRESHOLD_MS, SESSION_TTL_MS, RateLimitedError, GetSessionDependencies, GetSessionInput (+42 more)
 
 ### Community 8 - "_mappers.ts"
 Cohesion: 0.06
-Nodes (26): ListCategoriesByTypeDependencies, ListCategoriesByTypeInput, ListTypesForFormDependencies, ListTypesForFormInput, InMemoryCategoryLookupRepository, InMemoryTypeLookupRepository, AttachmentRepository, CategoryLookupRepository (+18 more)
+Nodes (38): ListClientsDependencies, ListClientsInput, ListCategoriesByTypeDependencies, ListCategoriesByTypeInput, ListClientsForSelectorDependencies, ListClientsForSelectorInput, ListTypesForFormDependencies, ListTypesForFormInput (+30 more)
 
-### Community 9 - "tasks.vue"
-Cohesion: 0.05
-Nodes (73): dataColorFgVar(), dayKey(), dueBucket, filterTasks(), isDueWithinDays(), moveNeighbors(), sortColumns(), Task (+65 more)
+### Community 9 - "expenses.vue"
+Cohesion: 0.03
+Nodes (52): dataColorVar(), ACCOUNT_COLORS, ACCOUNT_FALLBACK_COLOR, ACCOUNT_ICONS, AccountIcon, categoryColor(), box, glyph (+44 more)
 
-### Community 10 - "finance/entities.ts"
-Cohesion: 0.06
-Nodes (79): Account, accountColor(), averageAmount(), countOfMonth(), DATA_COLORS, distinctCategories(), Expense, formatAmount() (+71 more)
+### Community 10 - "TaskRepository"
+Cohesion: 0.08
+Nodes (17): ClientDependency, ListClientDependenciesDependencies, ListClientDependenciesInput, DeleteTaskDependencies, GetTaskDependencies, ListTasksDependencies, ListTasksInput, InMemoryTaskRepository (+9 more)
 
 ### Community 11 - "router.ts"
-Cohesion: 0.09
-Nodes (79): createAccountHandler(), createListAccountsHandler(), createRequestOtpHandler(), createCreateCategoryHandler(), createListCategoriesHandler(), createRemoveCategoryHandler(), createUpdateCategoryHandler(), mapCategoryRowToContract() (+71 more)
+Cohesion: 0.05
+Nodes (107): Veredictos de GGA por lote, RemoveCategory, RemoveIncome, UpdateSchedule, UpdateTransfer, AccountsRouteDependencies, createAccountHandler(), createListAccountsHandler() (+99 more)
 
 ### Community 12 - "api/package.json"
 Cohesion: 0.05
 Nodes (50): dependencies, @crm/contract@workspace:*, @crm/email@workspace:*, effect@3.22.1, h3@2.0.1-rc.31, kysely@0.29.5, nitro@3.0.0, nodemailer@6.10.1 (+42 more)
 
-### Community 13 - "@crm/web-v2"
-Cohesion: 0.29
-Nodes (6): Commands, @crm/web-v2, Development rules, Environment, Folder layout (PRD-v3 §5), Stack (locked, see `docs/PRD-v3.md` §3)
+### Community 13 - "tasks.vue"
+Cohesion: 0.05
+Nodes (34): activeView, emit, internalView, isControlled, persist(), props, searchModel, selectView() (+26 more)
 
 ### Community 14 - "validate-coverage-ledger.cjs"
 Cohesion: 0.06
 Nodes (65): ATTEMPT_FIELDS, ATTEMPT_STATUSES, canonicalCoverageId(), collectUnitErrors(), createErrorList(), encodeCanonicalRef(), escapeUnsafeDiagnosticCharacters(), fs (+57 more)
 
 ### Community 15 - "shoot.mjs"
-Cohesion: 0.05
-Nodes (44): ACTIONS, ALIASES, args, bases, booleanOptions, CELLS, closest(), compatibleSelector() (+36 more)
+Cohesion: 0.04
+Nodes (54): ACTIONS, ALIASES, args, bases, booleanOptions, CELLS, closest(), compatibleSelector() (+46 more)
 
-### Community 16 - "useConfig"
-Cohesion: 0.08
-Nodes (70): MEDIUM, AppModule, Category, categoryTypeName(), Currency, filterCategories(), filterCurrencies(), filterStates() (+62 more)
+### Community 16 - "CurrencyRepository"
+Cohesion: 0.09
+Nodes (23): CreateCurrencyDependencies, CreateCurrencyInput, ListCurrenciesDependencies, CreateExpense, CreateExpenseDependencies, CreateExpenseInput, UpdateExpenseDependencies, assertCurrencyExists() (+15 more)
 
-### Community 17 - "tasks.vue"
-Cohesion: 0.05
-Nodes (34): activeView, emit, internalView, isControlled, persist(), props, searchModel, selectView() (+26 more)
+### Community 17 - "CRM-HOME — PRD v5 (Tareas tipo Linear + Tiempo tipo Rize, web-v3 sobre PrimeVue 5)"
+Cohesion: 0.06
+Nodes (34): 0. Delta respecto de PRD-v4, 10.1 Stack (delta sobre PRD-v4 §11.1), 10.2 Capas y carpetas, 10.3 Integración de PrimeVue, 10.4 Spike previo (bloqueante), 10.5 Plan de migración, 10. Frontend (web-v3), 11.1 Capas (+26 more)
 
 ### Community 18 - "alpine.min.js"
 Cohesion: 0.04
-Nodes (34): bn(), bo(), br(), Bt(), Ce(), ci(), D(), Do() (+26 more)
+Nodes (41): ae(), bo(), Cr(), Dt(), entries(), Eo(), every(), filter() (+33 more)
 
-### Community 20 - "use-task-form-listers.ts"
-Cohesion: 0.14
-Nodes (16): makeListCategoriesByType(), makeListTypesForForm(), makeSearchClients(), TaskFormListersRepository, taskFormListersRepository, CategoriesByTypeParams, DomainErrorToError, refDebounced() (+8 more)
+### Community 20 - "CRM-HOME: dirección de diseño (v5)"
+Cohesion: 0.06
+Nodes (31): C(), 10. Estados, 11. Datos de ejemplo para los mockups, 12. Lo que no va, 13. Prompt sugerido para Claude Design, 1. Lectura de diseño, 3.1 Superficies (de atrás hacia adelante), 3.2 Verde (+23 more)
 
 ### Community 21 - "Requirements"
-Cohesion: 0.06
-Nodes (33): Api Auth Specification, Purpose, Requirement: Contratos RPC de auth en @crm/types, Requirement: Estrategia de tests unit-first con integración opt-in, Requirement: Logout con borrado lógico, Requirement: Migración inicial versionada con tooling explícito, Requirement: Puerto EmailSender con adapters consola/SMTP y task de drenaje, Requirement: Registro implícito con seed transaccional (+25 more)
+Cohesion: 0.09
+Nodes (22): Api Auth Specification, Purpose, Requirement: Estrategia de tests unit-first con integración opt-in, Requirement: Logout con borrado lógico, Requirement: Puerto EmailSender con adapters consola/SMTP y task de drenaje, Requirement: Sesiones persistentes con cookie httpOnly y renovación deslizante, Requirements, Scenario: bun test verde sin postgres ni OTLP (+14 more)
 
-### Community 22 - "composition-root.ts"
-Cohesion: 0.06
-Nodes (32): OTP_TTL_MS, RATE_LIMIT_MAX_ATTEMPTS, RATE_LIMIT_WINDOW_MS, RequestOtpDependencies, RequestOtpInput, RequestOtpOutput, createUseCase(), FakeIdGenerator (+24 more)
+### Community 22 - "KyselyEmailSendingRepository"
+Cohesion: 0.20
+Nodes (4): InMemoryEmailSendingRepository, EmailSending, EmailSendingStatus, KyselyEmailSendingRepository
 
-### Community 23 - "Dialog.vue"
-Cohesion: 0.06
-Nodes (32): @zag-js/dialog@1.44.0, @zag-js/popover@1.44.0, cn(), api, backdropClass, closeButtonClass, contentClass, DialogSide (+24 more)
+### Community 23 - "transfer-drawer.vue"
+Cohesion: 0.08
+Nodes (27): amount, amountNumber, amountValid, canSubmit, currencyName(), date, description, differentCurrency (+19 more)
 
 ### Community 24 - "web/package.json"
-Cohesion: 0.07
-Nodes (36): dependencies, effect@3.22.1, @fontsource/poppins@5.3.0, i18next@26.4.2, @octanejs/dnd-kit@0.1.50, @octanejs/lexical@0.1.56, @octanejs/phosphor-icons@0.0.35, @octanejs/resizable-panels@0.0.14 (+28 more)
+Cohesion: 0.05
+Nodes (54): dependencies, class-variance-authority@0.7.1, clsx@2.1.1, @crm/contract@workspace:*, @fontsource/roboto@5.3.0, nuxt@^4.0.0, @nuxtjs/i18n@^9.0.0, @orpc/client@1.15.4 (+46 more)
 
 ### Community 25 - "build_explorer.py"
 Cohesion: 0.05
@@ -718,199 +655,203 @@ Nodes (37): apply_edits(), AssetCheck, check_css(), check_resource(), css_unesca
 
 ### Community 26 - "clients.vue"
 Cohesion: 0.06
-Nodes (49): Item Definitions, Client, ClientDependencies, clientInitials(), filterClients(), ClientInput, createClient(), listClientDependencies() (+41 more)
+Nodes (48): Item Definitions, Client, ClientDependencies, clientInitials(), filterClients(), ClientInput, createClient(), listClientDependencies() (+40 more)
 
-### Community 27 - "web-v3/eslint.config.ts"
-Cohesion: 0.18
-Nodes (6): vendorOnlyPackages, eslint-plugin-import@2.32.0, frameworkPackages, thirdPartyUiGroups, thirdPartyUiPackages, eslint-plugin-import
+### Community 27 - "eslint.config.ts"
+Cohesion: 0.17
+Nodes (9): frameworkPackages, thirdPartyUiGroups, thirdPartyUiPackages, eslint-plugin-vue@10.11.1, @typescript-eslint/parser@8.71.0, vue-eslint-parser@10.4.1, eslint-plugin-vue, @typescript-eslint/parser (+1 more)
 
-### Community 28 - "src/shared/vendor/orpc/index.ts"
-Cohesion: 0.22
-Nodes (10): AppOrpcClient, baseURL, link, orpcClient, AnyProcedure, Procedure, useOrpcMutation(), useOrpcQuery() (+2 more)
+### Community 28 - "components.json"
+Cohesion: 0.07
+Nodes (26): aliases, components, composables, lib, ui, charts, color, fonts (+18 more)
 
 ### Community 29 - "incomes-routes.ts"
 Cohesion: 0.08
-Nodes (22): CreateIncome, IncomeDomainError, IncomeNotFound, InvalidIncomeInput, ListIncomes, ListIncomesDependencies, ListIncomesInput, InMemoryIncomeRepository (+14 more)
+Nodes (22): CreateIncome, CreateIncomeDependencies, CreateIncomeInput, ACCOUNT, CURRENCY, INPUT, IncomeDomainError, IncomeNotFound (+14 more)
 
-### Community 30 - "IconName"
-Cohesion: 0.07
-Nodes (29): ICON_COMPONENTS, IconName, EXPECTED_NAMES, Provenance, Set inicial (decisión de design D4), vendor/icons, NavGroupNode, NavLeaf (+21 more)
+### Community 30 - "Requirement: Verificación de bundle y SSR de bindings visuales"
+Cohesion: 0.33
+Nodes (5): ADDED Requirements, Delta for Design System, Requirement: Verificación de bundle y SSR de bindings visuales, Scenario: Bundle no inflado por el set completo, Scenario: Icon renderiza en SSR sin regresión
 
 ### Community 31 - "schedules-routes.ts"
-Cohesion: 0.10
-Nodes (18): CreateSchedule, CreateScheduleDependencies, CreateScheduleInput, InvalidScheduleInput, ScheduleDomainError, ScheduleNotFound, ListSchedules, ListSchedulesDependencies (+10 more)
+Cohesion: 0.09
+Nodes (19): CreateSchedule, CreateScheduleDependencies, CreateScheduleInput, InvalidScheduleInput, ScheduleDomainError, ScheduleNotFound, ListSchedules, ListSchedulesDependencies (+11 more)
 
-### Community 32 - "User"
+### Community 32 - "update-profile.test.ts"
 Cohesion: 0.07
-Nodes (12): InMemoryUserRepository, InvalidProfileError, createUseCase(), FakeTokenHasher, FixedClock, InMemoryUserRepository, NOW, seedActiveSession() (+4 more)
+Nodes (13): InMemorySessionRepository, InMemorySessionRepository, InvalidProfileError, createUseCase(), FakeTokenHasher, FixedClock, InMemorySessionRepository, NOW (+5 more)
 
-### Community 33 - "web-v3/package.json"
-Cohesion: 0.05
-Nodes (55): dependencies, class-variance-authority@0.7.1, clsx@2.1.1, @crm/contract@workspace:*, @fontsource/roboto@5.3.0, nuxt@^4.0.0, @nuxtjs/i18n@^9.0.0, @orpc/client@1.15.4 (+47 more)
+### Community 33 - "useTimer"
+Cohesion: 0.23
+Nodes (21): HIGH, getCurrentTimer(), heartbeatTimer(), listTimerRuns(), startTimer(), StartTimerInput, stopTimer(), TimerHistoryInput (+13 more)
 
-### Community 35 - "expenses.vue"
-Cohesion: 0.03
-Nodes (67): dataColorVar(), ACCOUNT_COLORS, ACCOUNT_FALLBACK_COLOR, ACCOUNT_ICONS, AccountIcon, categoryColor(), box, glyph (+59 more)
+### Community 35 - "test-db.ts"
+Cohesion: 0.15
+Nodes (17): main(), createDatabase(), migrate(), assertIsTestDatabaseUrl(), assertSchemaPresent(), ensureDatabaseExists(), ensureTestSchema(), FORBIDDEN_DATABASE_NAMES (+9 more)
 
 ### Community 36 - "OiloilImageTests"
 Cohesion: 0.08
 Nodes (6): 准备输入, 生成和打开, 记录选择, 风格对比页, OiloilImageTests, serve()
 
-### Community 37 - "octane.config.ts"
-Cohesion: 0.16
-Nodes (12): authRedirect, redirectIfAuthenticated, requireSession, createAuthRedirect(), createRedirectIfAuthenticated(), hasSessionCookie(), redirectResponse(), SessionQuery (+4 more)
+### Community 37 - "Login"
+Cohesion: 0.11
+Nodes (7): createUseCase(), FakeIdGenerator, FakeOtpGenerator, FixedClock, InMemoryLoginRepository, InMemoryLoginRepository, Login
 
 ### Community 38 - "test_build_explorer.py"
-Cohesion: 0.08
-Nodes (7): main(), marker(), utf8_output(), png(), find_browser(), write_solid_png(), WorkdirTests
+Cohesion: 0.09
+Nodes (5): Versions, png(), find_browser(), write_solid_png(), WorkdirTests
 
-### Community 39 - "ref_zod"
-Cohesion: 0.06
-Nodes (32): UpdateSchedule, RouterDependencies, frequencySchema, getScheduleInputSchema, listSchedulesInputSchema, SchedulesRouteDependencies, createScheduleInputSchema, listSchedulesInputSchema (+24 more)
+### Community 39 - "result/index.ts"
+Cohesion: 0.33
+Nodes (5): Tests relacionados, Frontends, err(), ok(), Result
 
 ### Community 40 - "config.vue"
-Cohesion: 0.03
-Nodes (41): currentSection, navGroups, navItems, route, { t }, theme, clientsSearchSchema, configSearchSchema (+33 more)
+Cohesion: 0.04
+Nodes (39): currentSection, navGroups, navItems, route, { t }, theme, clientsSearchSchema, configSearchSchema (+31 more)
+
+### Community 41 - "kysely"
+Cohesion: 0.06
+Nodes (3): TYPE_MODULES_CLOSED_SET, TypeDbRow, kysely
 
 ### Community 42 - "verify-otp.test.ts"
-Cohesion: 0.05
-Nodes (28): createUseCase(), FailingTransactionManager, FakeIdGenerator, FakeSecureComparator, FakeTokenHasher, FakeUserSeedService, FixedClock, NoopTransactionManager (+20 more)
+Cohesion: 0.06
+Nodes (18): InMemoryUserRepository, InMemoryUserRepository, createUseCase(), FakeIdGenerator, FakeSecureComparator, FakeTokenHasher, FakeUserSeedService, FixedClock (+10 more)
 
-### Community 43 - "app/shared/composables/use-auth.ts"
-Cohesion: 0.07
-Nodes (34): AuthCallError, AuthErrorCode, fetchSession(), logout(), ORPC_CODE_TO_AUTH_ERROR, requestOtp(), STATUS_TO_AUTH_ERROR, toAuthCallError() (+26 more)
+### Community 43 - "login-verification.vue"
+Cohesion: 0.11
+Nodes (16): canResend, canVerify, code, countdown, email, errorKey, internalTarget(), isCodeComplete (+8 more)
 
 ### Community 44 - "seed-qa-data.ts"
 Cohesion: 0.09
 Nodes (26): accounts, AccountWire, argv, ars, byStateName(), categories, CategoryWire, clients (+18 more)
 
-### Community 45 - "transfer-drawer.vue"
-Cohesion: 0.08
-Nodes (27): amount, amountNumber, amountValid, canSubmit, currencyName(), date, description, differentCurrency (+19 more)
+### Community 45 - "router/routes.ts"
+Cohesion: 0.12
+Nodes (12): NuxtRouterOptions, RouteMeta, routes, vue-router, { t }, { t }, { t }, { t } (+4 more)
 
-### Community 46 - "income-drawer.vue"
-Cohesion: 0.15
-Nodes (13): accountId, amount, amountValid, canSubmit, currencyCode, date, description, emit (+5 more)
+### Community 46 - "Autenticación OTP y ciclo de vida de la sesión"
+Cohesion: 0.11
+Nodes (12): InvalidThemeError, UpdateTheme, Autenticación OTP y ciclo de vida de la sesión, Cambio de tema, Constantes del dominio, El token de sesión, La cookie, Persistencia (+4 more)
 
 ### Community 47 - "ref_node_path"
-Cohesion: 0.06
-Nodes (20): COMPOSITION_ROOT, FORBIDDEN_IMPORTS, ImportViolation, PORTS_DIR, WRAPPER_PATH, WRAPPER_PATH, WRAPPER_PATH, HOOK_PATH (+12 more)
+Cohesion: 0.08
+Nodes (14): COMPOSITION_ROOT, FORBIDDEN_IMPORTS, ImportViolation, PORTS_DIR, APP_DIR, config, usedKeys, walk() (+6 more)
 
 ### Community 48 - "schedule/entities.ts"
 Cohesion: 0.14
-Nodes (15): dayKey(), elapsedSeconds(), filterRuns(), formatClock(), formatDay(), formatDuration(), formatTimeRange(), groupByDay() (+7 more)
+Nodes (17): dayKey(), elapsedSeconds(), filterRuns(), formatClock(), formatDay(), formatDuration(), formatTimeRange(), groupByDay() (+9 more)
 
 ### Community 49 - "Write Swift"
-Cohesion: 0.05
-Nodes (35): some(), 10. ARC and object lifetime, 11. Testing — Swift Testing by default, 12. Macros, 13. Logging and debugging, 14. Unsafe code and interop, 15. Modern syntax you should be using, 16. Migrating an existing codebase to Swift 6 (+27 more)
+Cohesion: 0.09
+Nodes (23): some(), 10. ARC and object lifetime, 11. Testing — Swift Testing by default, 12. Macros, 13. Logging and debugging, 14. Unsafe code and interop, 15. Modern syntax you should be using, 16. Migrating an existing codebase to Swift 6 (+15 more)
 
 ### Community 50 - "CategoryRepository"
-Cohesion: 0.09
-Nodes (19): CreateCategoryDependencies, CreateCategoryInput, CategoryNotFound, InvalidCategoryInput, ListCategories, ListCategoriesDependencies, ListCategoriesInput, RemoveCategoryDependencies (+11 more)
+Cohesion: 0.08
+Nodes (20): CreateCategory, CreateCategoryDependencies, CreateCategoryInput, CategoryNotFound, InvalidCategoryInput, ListCategoriesDependencies, ListCategoriesInput, RemoveCategoryDependencies (+12 more)
 
-### Community 51 - "CurrencyRepository"
-Cohesion: 0.05
-Nodes (43): CreateAccount, CreateAccountDependencies, CreateAccountInput, CURRENCY, AccountDomainError, AccountNotFound, InvalidAccountInput, ListAccounts (+35 more)
-
-### Community 52 - "move-task.ts"
-Cohesion: 0.18
-Nodes (19): KANBAN_DEFAULT_STEP, KANBAN_GAP_REBALANCE_THRESHOLD, TASK_DESCRIPTION_MAX, TASK_TITLE_MAX, CreateTaskInput, appendOrder(), computeInsertOrder(), prependOrder() (+11 more)
-
-### Community 53 - "theme/use-theme.ts"
+### Community 51 - "AccountRepository"
 Cohesion: 0.10
-Nodes (28): isPublicPath(), PUBLIC_PATHS, resolveTheme(), STORAGE_KEY, Theme, ThemeSetting, isThemeSetting(), LocalStorageThemeSource (+20 more)
+Nodes (13): CreateAccount, CreateAccountDependencies, CreateAccountInput, CURRENCY, AccountDomainError, AccountNotFound, InvalidAccountInput, ListAccounts (+5 more)
+
+### Community 52 - "Requirements"
+Cohesion: 0.11
+Nodes (17): Purpose, Requirement: Correcciones documentales del stack, Requirement: Criterios verificables globales del change, Requirement: Diferidos registrados con su change consumidor, Requirement: Instalación pineada de bindings con consumidor inmediato, Requirement: Stack base declarado instalado con limitaciones documentadas, Requirements, Scenario: Decisión de error-boundary registrada (+9 more)
+
+### Community 53 - "expense-drawer.vue"
+Cohesion: 0.13
+Nodes (15): accountId, amount, amountValid, canSubmit, category, currencySymbol, date, description (+7 more)
 
 ### Community 54 - "DatabaseSchema"
 Cohesion: 0.06
-Nodes (33): DatabaseSchema, Delta for Api, MODIFIED Requirements, Requirement: Kysely cableado con migraciones versionadas, Scenario: Adapter kysely presente y confinado, Scenario: Migraciones solo vía script explícito, 15. Cambios por archivo (resumen), 4.1 `DatabaseSchema` extensión (kysely) (+25 more)
+Nodes (32): DatabaseSchema, Requirement: Migración inicial versionada con tooling explícito, Scenario: db:migrate crea el schema del change, Scenario: down revierte el schema, Scenario: Sin migración automática al arrancar, Delta for Api, MODIFIED Requirements, Requirement: Kysely cableado con migraciones versionadas (+24 more)
 
 ### Community 55 - "Requirements"
 Cohesion: 0.04
-Nodes (47): Requirement: Atomic design respetado para el módulo tasks, Requirement: Catálogo i18n extendido con sección tasks.*, Requirement: Closed-list green enforcement para el módulo tasks, Requirement: Componente BaseView compartido (PRD §9), Requirement: Configuración de /tasks-config limitada a Estados (MVP), Requirement: Constantes y helpers puros del algoritmo kanban, Requirement: Estrategia de tests unit-first con integración opt-in, Requirement: Rutas /tasks, /tasks/:id y /tasks-config registradas (+39 more)
+Nodes (50): Requirement: Atomic design respetado para el módulo tasks, Requirement: Catálogo i18n extendido con sección tasks.*, Requirement: Cliente RPC web multi-contract, Requirement: Closed-list green enforcement para el módulo tasks, Requirement: Configuración de /tasks-config limitada a Estados (MVP), Requirement: Constantes y helpers puros del algoritmo kanban, Requirement: Estrategia de tests unit-first con integración opt-in, Requirement: Rutas /tasks, /tasks/:id y /tasks-config registradas (+42 more)
 
-### Community 56 - "useT"
-Cohesion: 0.07
-Nodes (40): createI18n(), getI18n(), subscribeLanguageChange(), t(), Addendum D-SA3 (stack-alignment): gate de `@octanejs/i18next` ejecutado — NO se adopta, vendor/i18n — wrapper propio sobre `i18next` (D6 → D-SA3, rama B), `vendor/` — frontera de librerías de UI (regla §9), i18n (+32 more)
+### Community 56 - "Tasks — stack-alignment"
+Cohesion: 0.17
+Nodes (11): Cierre del change (tras el commit 8), Commit 1 — `chore(deps): pin effect + xstate + @octanejs/xstate en api y web con smoke tests` (D-SA7), Commit 2 — `refactor(icons): swap vendor/icons a @octanejs/phosphor-icons` (D-SA8), Commit 4 — `refactor(otp): migrar FSM lib/otp a xstate preservando puerto OtpVerifier` (D-SA4), Commit 5 — `feat(shell): sidebar resizable con @octanejs/resizable-panels` (D-SA6), Commit 6 — `feat(vendor): wrappers toast (@octanejs/sonner) y hooks (@octanejs/usehooks-ts parcial)` (D-SA5), Commit 7 — `chore(i18n): evaluar @octanejs/i18next (gate D-SA3)` (D-SA3), Commit 8 — `docs: corregir PRD §9/§10 y config.yaml; addenda D1/D4/D8` (D-SA2, correcciones documentales) (+3 more)
 
 ### Community 57 - "devDependencies"
-Cohesion: 0.12
-Nodes (17): devDependencies, @crm/tsconfig@workspace:*, @orpc/contract@1.15.4, tailwindcss@4.3.3, @tailwindcss/vite@4.3.3, @tsrx/typescript-plugin@0.3.133, @types/lodash.debounce@^4.0.9, typescript@5.9.3 (+9 more)
+Cohesion: 0.08
+Nodes (23): devDependencies, eslint@9.20.0, happy-dom@20.14.5, pg@8.23.0, tailwindcss@4.3.3, @tailwindcss/vite@4.3.3, @testing-library/vue@8.1.0, @types/node@26.6.4 (+15 more)
 
-### Community 58 - "tasks.ts"
-Cohesion: 0.07
-Nodes (43): CategoryForForm, categoryForFormSchema, listCategoriesByTypeInputSchema, listCategoriesByTypeOutputSchema, listTypesForFormInputSchema, listTypesForFormOutputSchema, TypeForForm, typeForFormSchema (+35 more)
+### Community 58 - "li"
+Cohesion: 0.13
+Nodes (15): Ce(), fi(), Ht(), ji(), ki(), li(), ne(), Pi() (+7 more)
 
 ### Community 59 - "transfers-routes.ts"
 Cohesion: 0.11
-Nodes (18): normalizeAmount(), CreateTransfer, CreateTransferInput, InvalidTransferInput, TransferDomainError, TransferNotFound, ListTransfers, ListTransfersDependencies (+10 more)
+Nodes (17): normalizeAmount(), CreateTransfer, CreateTransferDependencies, CreateTransferInput, InvalidTransferInput, TransferDomainError, TransferNotFound, ListTransfers (+9 more)
 
-### Community 60 - "dashboard.vue"
-Cohesion: 0.05
-Nodes (53): axisCeiling(), buildFinanceSeries(), ChartMovement, chartWindow(), FINANCE_CHART_MONTHS, FinanceMonth, FinanceSeries, formatCompact() (+45 more)
+### Community 60 - "OtpInput.vue"
+Cohesion: 0.21
+Nodes (13): cellClasses, cells, emit, firstEmptyIndex(), focusIndex(), handleFocus(), handleInput(), handleKeydown() (+5 more)
 
 ### Community 61 - "identifiers/index.ts"
 Cohesion: 0.07
-Nodes (40): draggingId, dragOverColumnId, emit, KanbanMovePayload, onDrop(), props, VALID_TASK, VALID_TASK_INPUT (+32 more)
+Nodes (45): shared, Convenciones compartidas, OtpDigits, Session, UserProfile, UserTheme, Client, ClientInput (+37 more)
 
 ### Community 62 - "dropdown-menu (Radix `DropdownMenu` → Base UI `Menu`)"
-Cohesion: 0.07
-Nodes (30): Picking the right call, Arrow → Menu.Arrow, Base UI only props worth knowing (Menu), CheckboxItem → Menu.CheckboxItem, Content → Menu.Portal > Menu.Positioner > Menu.Popup, CSS variable mapping (per menu flavor: `dropdown-menu` / `context-menu` / `menubar`), Data-attribute mapping (dropdown/context/menubar menus), dropdown-menu (Radix `DropdownMenu` → Base UI `Menu`) (+22 more)
+Cohesion: 0.11
+Nodes (19): Arrow → Menu.Arrow, Base UI only props worth knowing (Menu), CheckboxItem → Menu.CheckboxItem, Content → Menu.Portal > Menu.Positioner > Menu.Popup, CSS variable mapping (per menu flavor: `dropdown-menu` / `context-menu` / `menubar`), Data-attribute mapping (dropdown/context/menubar menus), dropdown-menu (Radix `DropdownMenu` → Base UI `Menu`), Group → Menu.Group (+11 more)
 
 ### Community 63 - "brandkit/SKILL.md"
 Cohesion: 0.05
-Nodes (42): 1. Logo Cover, 2 × 3 REFERENCE-STYLE LAYOUT, 2. Logo Construction, 2. Product Action, 3. Digital Application, 3. Metaphor Fusion, 4. Brand Essence, 4. Negative Space (+34 more)
+Nodes (37): 1. Logo Cover, 2 × 3 REFERENCE-STYLE LAYOUT, 2. Logo Construction, 3. Digital Application, 4. Brand Essence, 5. Color System, 6. Typography, 7. Physical Application (+29 more)
 
 ### Community 64 - "validate-findings.cjs"
 Cohesion: 0.10
 Nodes (36): canonicalKey(), append(), encode(), codePointLength(), collect(), collectDataLimitErrors(), collectFindingSemanticErrors(), check() (+28 more)
 
-### Community 65 - "octane"
-Cohesion: 0.13
-Nodes (8): octane@0.5.0, @octanejs/nuqs@0.1.45, UseFetchResult, UsePersistedQueryStateOptions, SidebarCollapseContext, SidebarCollapseValue, octane, @octanejs/nuqs
+### Community 65 - "Work Unit 4 — Adapters de crypto, IDs y tiempo"
+Cohesion: 0.15
+Nodes (13): GREEN, GREEN, GREEN, RED, RED, RED, REFACTOR, REFACTOR (+5 more)
 
 ### Community 66 - "tasks-routes.ts"
 Cohesion: 0.06
-Nodes (43): asCategoryForForm(), asClientListItem(), asTypeForForm(), categoryForFormSchema, clientListItemSchema, createTaskInputSchema, createTaskOutputSchema, createTaskStateInputSchema (+35 more)
+Nodes (43): CategoryForForm, categoryForFormSchema, ClientListItem, clientListItemSchema, createTaskInputSchema, createTaskOutputSchema, createTaskStateInputSchema, createTaskStateOutputSchema (+35 more)
 
 ### Community 67 - "check_update.py"
 Cohesion: 0.11
 Nodes (26): main(), native_viewport(), utf8_output(), auto_update(), cli_error(), config_path(), english(), fetch() (+18 more)
 
-### Community 68 - "err"
-Cohesion: 0.09
-Nodes (29): makeGetSession(), makeRequestOtp(), makeSignOut(), makeVerifyOtp(), newOtpRequest(), OtpRequest, parseOtp(), AuthRepository (+21 more)
+### Community 68 - "createChrome"
+Cohesion: 0.24
+Nodes (10): createChrome(), closeBrowser(), killProfileProcesses(), launchChrome(), finish(), profileProcesses(), removeProfile(), stopChrome() (+2 more)
 
 ### Community 69 - "CRM-HOME — PRD v3 (web-v2)"
 Cohesion: 0.05
-Nodes (40): 0. Delta from PRD-v2 (summary), 10. Testing strategy, 11.1 During the build, 11.2 Cutover gate, 11.3 Rollback, 11. Coexistence with `apps/web` (cutover plan), 12. Roadmap (post-v1, non-binding), 13. Risks and decisions pending (+32 more)
+Nodes (38): 0. Delta from PRD-v2 (summary), 10. Testing strategy, 11.1 During the build, 11.2 Cutover gate, 11.3 Rollback, 11. Coexistence with `apps/web` (cutover plan), 12. Roadmap (post-v1, non-binding), 13. Risks and decisions pending (+30 more)
 
 ### Community 70 - "Transaction"
-Cohesion: 0.03
-Nodes (43): InMemoryLoginRepository, InMemoryLoginRepository, ClientDependency, ListClientDependencies, ListClientDependenciesDependencies, ListClientDependenciesInput, CreateTaskDependencies, DeleteTaskDependencies (+35 more)
+Cohesion: 0.05
+Nodes (17): CreateTaskDependencies, DeleteTaskStateDependencies, DeleteTaskStateInput, ListTaskStatesDependencies, ListTaskStatesInput, InMemoryTaskStateRepository, UpdateTaskStateDependencies, UpdateTaskStateInput (+9 more)
 
 ### Community 71 - "Tasks — tasks"
-Cohesion: 0.05
-Nodes (39): GREEN, GREEN, GREEN, GREEN, GREEN (adapters), GREEN (ejecutar la verificación), Notas de cierre, PR-A — Backend foundation (migration + domain ports + constants + errors) (+31 more)
+Cohesion: 0.04
+Nodes (45): GREEN, GREEN, GREEN, GREEN, GREEN (adapters), GREEN (molecules), GREEN (npm install post-WU0), GREEN (organisms) (+37 more)
 
 ### Community 73 - "Tone & Voice"
 Cohesion: 0.05
 Nodes (38): Actorless Passive, All-Caps Emphasis, antislop-copywriting, Aphorism Formulas, Boldface Overuse, Chatbot Closers, Copywriting Skill Checklist, Draft, audit, final (+30 more)
 
 ### Community 74 - "OtpVerifier"
-Cohesion: 0.05
-Nodes (42): plan(), OtpVerifier, Direction contract, Surface brief — auth (login + verificación OTP), Apply Progress — backend-auth, Lista de verificación, Notas, Resumen de ejecución de tests (+34 more)
+Cohesion: 0.06
+Nodes (30): 10. Seguridad, 13. Archivos a crear/modificar (resumen), 1. Resumen ejecutivo, 3.1 Capas (PRD §10 / spec api), 3.2 Flujo OTP, 3.3 Flujo sesión, 3. Arquitectura y data flow, 4. Contratos (`packages/types/src/contracts/auth.ts`) (+22 more)
 
 ### Community 75 - "Telemetry"
-Cohesion: 0.12
-Nodes (5): CapturedSpan, Attributes, SpanHandle, NoopSpanHandle, OtelSpanHandle
+Cohesion: 0.10
+Nodes (11): CapturedSpan, Attributes, SpanHandle, Telemetry, createTelemetry(), NoopSpanHandle, NoopTelemetry, OtelSpanHandle (+3 more)
 
-### Community 76 - "compilerOptions"
-Cohesion: 0.05
-Nodes (36): compilerOptions, allowSyntheticDefaultImports, baseUrl, esModuleInterop, exactOptionalPropertyTypes, isolatedModules, jsx, lib (+28 more)
+### Community 76 - "TransactionManager"
+Cohesion: 0.20
+Nodes (7): FailingTransactionManager, MoveTaskDependencies, ReorderTaskStatesDependencies, StartTimerDependencies, TransactionManager, KyselyTransactionManager, Puertos
 
-### Community 77 - "web-v2/package.json"
-Cohesion: 0.06
-Nodes (31): devDependencies, @crm/tsconfig@workspace:*, eslint@9.20.0, eslint-plugin-vue@10.11.1, happy-dom@20.14.5, tailwindcss@4.3.3, @tailwindcss/vite@4.3.3, @testing-library/vue@8.1.0 (+23 more)
+### Community 77 - "CategoryRow"
+Cohesion: 0.29
+Nodes (4): ListCategories, CategoryRow, KyselyCategoryRepository, mapCategoryRow()
 
 ### Community 78 - "Expo Animation Recipes"
 Cohesion: 0.06
@@ -925,12 +866,12 @@ Cohesion: 0.06
 Nodes (34): 10. DEVICE MOCKUP FRAME RULE, 11. ONBOARDING FLOW RULE, 12. FIRST SCREEN CLEANLINESS RULE, 13. SAFE AREA AND SYSTEM REGION RULE, 14. NAVIGATION RULE, 15. CLEAN LAYOUT RULE, 16. CREATIVE IMAGE DIRECTION RULE, 17. BACKGROUND TEXTURE AND SURFACE RULE (+26 more)
 
 ### Community 81 - "EmailSender"
-Cohesion: 0.03
-Nodes (103): RequestOtp, FakeEmailTemplateRenderer, EmailMessage, EmailSender, EmailTemplateRenderer, AppEnv, createConsoleEmailSender(), EmailSenderEnv (+95 more)
-
-### Community 82 - "edit-drawer.vue"
 Cohesion: 0.04
-Nodes (53): DATA_COLOR_TOKENS, DataColorToken, TYPE_MODULES, clear(), emit, isSelected(), props, select() (+45 more)
+Nodes (55): EmailSender, startEmailDrainLoop(), createEmailSender(), EmailSenderEnv, TaggedEmailSender, drainEmailSending(), DrainEmailSendingDeps, DrainResult (+47 more)
+
+### Community 82 - "vue"
+Cohesion: 0.03
+Nodes (65): layout, layouts, route, theme, DATA_COLOR_TOKENS, DataColorToken, TYPE_MODULES, highlights (+57 more)
 
 ### Community 83 - "steps"
 Cohesion: 0.06
@@ -938,55 +879,55 @@ Nodes (34): LANGCHAIN_PROJECT, LANGCHAIN_TRACING_V2, LANGSMITH_API_KEY, OPENAI_A
 
 ### Community 84 - "package.json"
 Cohesion: 0.07
-Nodes (34): devDependencies, @commitlint/cli@^20.5.3, @commitlint/config-conventional@^20.5.3, husky@^9.1.7, turbo@2.10.12, typescript@5.9.3, typescript, name (+26 more)
+Nodes (33): devDependencies, @commitlint/cli@^20.5.3, @commitlint/config-conventional@^20.5.3, husky@^9.1.7, turbo@2.10.12, typescript@5.9.3, typescript, name (+25 more)
 
-### Community 85 - "domainError"
-Cohesion: 0.07
-Nodes (48): listCategoriesByTypeInputSchema, listTasksQuerySchema, listTypesForFormInputSchema, makeCreateTask(), makeDeleteTask(), makeGetTask(), makeListTasks(), makeListTaskStates() (+40 more)
+### Community 85 - "KyselyUserRepository"
+Cohesion: 0.30
+Nodes (3): UserProfilePatch, KyselyUserRepository, PROFILE_COLUMNS
 
 ### Community 86 - "schedules.vue"
 Cohesion: 0.09
-Nodes (25): Toast.Root → Toast.Root, groupByType(), startOfDay(), startOfWeek(), busy, chartSlices, DATA_COLORS, detailCategoryId (+17 more)
+Nodes (23): Toast.Root → Toast.Root, startOfDay(), startOfWeek(), busy, DATA_COLORS, detailCategoryId, detailSearch, detailTaskId (+15 more)
 
-### Community 87 - "app/shared/vendor/orpc/client.ts"
-Cohesion: 0.09
-Nodes (37): Verificado correcto, AccountProcedure, AccountProcedureMap, AccountWire, AppWire, AuthProcedure, AuthProcedureMap, baseURL (+29 more)
+### Community 87 - "client.ts"
+Cohesion: 0.08
+Nodes (40): Auditoría web-v3 + API nueva — 2026-10-29, CRÍTICO, Verificado correcto, AccountProcedure, AccountProcedureMap, AccountWire, AppWire, AuthProcedure (+32 more)
 
 ### Community 88 - "effect"
-Cohesion: 0.05
-Nodes (48): effect(), ADDED Requirements, Delta for Api, Requirement: Base fundacional effect y xstate instalada y confinada, Scenario: Confinamiento verificable por grep, Scenario: Deps fundacionales pineadas, Scenario: Suite verde sin lógica nueva, Purpose (+40 more)
+Cohesion: 0.13
+Nodes (21): effect(), ADDED Requirements, Delta for Api, Requirement: Base fundacional effect y xstate instalada y confinada, Scenario: Confinamiento verificable por grep, Scenario: Deps fundacionales pineadas, Scenario: Suite verde sin lógica nueva, Requirement: Base fundacional de api cableada en un adapter inicial mínimo (+13 more)
 
-### Community 90 - "web/tsconfig.json"
-Cohesion: 0.18
-Nodes (10): compilerOptions, allowImportingTsExtensions, jsxImportSource, paths, plugins, extends, include, @octanejs/resizable-panels (+2 more)
+### Community 90 - "compilerOptions"
+Cohesion: 0.29
+Nodes (6): compilerOptions, exactOptionalPropertyTypes, noUncheckedIndexedAccess, strict, extends, ./.nuxt/tsconfig.json
 
 ### Community 91 - "validate-findings.test.cjs"
 Cohesion: 0.18
 Nodes (21): Structured hunter result, Cost budget, Coverage and prior runs, Full audit planning, Full audit workflow, Run profiles and scope, confirmed(), evidence() (+13 more)
 
-### Community 92 - "@tanstack/vue-router"
-Cohesion: 0.19
-Nodes (11): Route, Route, Route, Route, Route, searchSchema, Route, FileRoutesByPath (+3 more)
+### Community 92 - "timer-bar.vue"
+Cohesion: 0.18
+Nodes (8): clock, emit, isRunning, onStart(), props, { t }, taskListId, title
 
-### Community 93 - "contracts/types.ts"
-Cohesion: 0.07
-Nodes (28): firstTypeFormError(), isTypeFormReadyToSubmit(), TYPE_FORM_MODULES, TypeFormAction, TypeFormError, TypeFormPayload, TypeFormState, typeFormToApiPayload() (+20 more)
+### Community 93 - "Requirements"
+Cohesion: 0.17
+Nodes (11): Email Specification, Purpose, Requirement: Plantilla OTP con copy en español y fallback de texto plano, Requirement: Snapshot del render de la plantilla OTP, Requirement: Tooling de desarrollo y exportación con @octanejs/email-cli, Requirements, Scenario: Código destacado y copy completo en el HTML, Scenario: Exportación de la plantilla OTP en desarrollo (+3 more)
 
-### Community 94 - "router/routes.ts"
-Cohesion: 0.11
-Nodes (14): NuxtRouterOptions, RouteMeta, routes, vue-router, { t }, { t }, { t }, { t } (+6 more)
+### Community 94 - "Tanstack"
+Cohesion: 0.17
+Nodes (11): Activation Contract, Decision Gates, Execution Steps, Hard Rules, If evaluating TanStack Form, If evaluating `@tanstack/query-core` as a `useFetch` replacement, If evaluating `@tanstack/table` for a new grid, Output Contract (+3 more)
 
 ### Community 95 - "CRM-HOME — PRD v2"
-Cohesion: 0.06
-Nodes (31): 10. Arquitectura y stack, 11. Estructura de BD (schema corregido), 12. Seeds obligatorios, 13. Riesgos y decisiones pendientes, 1. Problema, 2. Usuario objetivo, 3. Propuesta de valor, 4. Métricas de éxito (+23 more)
+Cohesion: 0.09
+Nodes (22): 10. Arquitectura y stack, 11. Estructura de BD (schema corregido), 12. Seeds obligatorios, 13. Riesgos y decisiones pendientes, 1. Problema, 2. Usuario objetivo, 3. Propuesta de valor, 4. Métricas de éxito (+14 more)
 
 ### Community 96 - "Work Unit 4 — Adapters de crypto, IDs y tiempo"
-Cohesion: 0.06
-Nodes (31): Convenciones aplicables, GREEN, GREEN, GREEN, GREEN, GREEN, RED, RED (+23 more)
+Cohesion: 0.11
+Nodes (18): Convenciones aplicables, GREEN, GREEN, RED, RED, RED, REFACTOR, REFACTOR (+10 more)
 
 ### Community 97 - "Design — tasks"
 Cohesion: 0.05
-Nodes (36): 10.1 Keys a añadir en `apps/web/src/lib/i18n/locales/es.json`, 10.2 Extensión de `i18n.test.ts` (NO requiere cambios), 10.3 Smoke de auto-detección, 10. i18n catalog, 11.1 Atributos permitidos / prohibidos (D6 — recordatorio), 11.2 Comando de grep gate (aplica en apply), 11.3 Spans definidos, 11. PII telemetry gate (+28 more)
+Nodes (43): 10.1 Keys a añadir en `apps/web/src/lib/i18n/locales/es.json`, 10.2 Extensión de `i18n.test.ts` (NO requiere cambios), 10.3 Smoke de auto-detección, 10. i18n catalog, 11.1 Atributos permitidos / prohibidos (D6 — recordatorio), 11.2 Comando de grep gate (aplica en apply), 11.3 Spans definidos, 11. PII telemetry gate (+35 more)
 
 ### Community 98 - "Worst-Case Catalog"
 Cohesion: 0.06
@@ -997,60 +938,56 @@ Cohesion: 0.06
 Nodes (30): 10. FINAL PRE-FLIGHT CHECK, 1. ACTIVE BASELINE CONFIGURATION, 2. DEFAULT ARCHITECTURE & CONVENTIONS, 3. DESIGN ENGINEERING DIRECTIVES (Bias Correction), 4. CREATIVE PROACTIVITY (Anti-Slop Implementation), 5. PERFORMANCE GUARDRAILS, 6. TECHNICAL REFERENCE (Dial Definitions), 7. AI TELLS (Forbidden Patterns) (+22 more)
 
 ### Community 100 - "value"
-Cohesion: 0.08
-Nodes (27): Base UI only props worth knowing, Base UI only props worth knowing, CSS var mapping, CSS var mapping, Data-attribute mapping, Data-attribute mapping, tabs, Tabs.Content → Tabs.Panel (+19 more)
+Cohesion: 0.10
+Nodes (23): Base UI only props worth knowing, Base UI only props worth knowing, CSS var mapping, CSS var mapping, Data-attribute mapping, Data-attribute mapping, tabs, Tabs.Content → Tabs.Panel (+15 more)
 
 ### Community 101 - "select"
 Cohesion: 0.11
-Nodes (19): Base UI only props worth knowing (select), CSS variable mapping (select), Data-attribute mapping (select), select, Select.Arrow → Select.Arrow, Select.Content → Select.Portal > Select.Positioner > Select.Popup (moved/split), Select.Group → Select.Group, Select.Icon → Select.Icon (+11 more)
+Nodes (18): Base UI only props worth knowing (select), CSS variable mapping (select), Data-attribute mapping (select), select, Select.Arrow → Select.Arrow, Select.Content → Select.Portal > Select.Positioner > Select.Popup (moved/split), Select.Group → Select.Group, Select.Icon → Select.Icon (+10 more)
 
-### Community 102 - "OtpVerifier"
-Cohesion: 0.05
-Nodes (55): invalid(), FakeOtpVerifier, createRpcOtpVerifier(), Requirement: Máquina de estados OTP tras el puerto OtpVerifier, Scenario: Bloqueo al agotar intentos, Scenario: Código inválido consume un intento, Scenario: Swap del verifier sin tocar UI, Requirement: Máquina de estados OTP tras el puerto OtpVerifier (+47 more)
+### Community 102 - "Verdict"
+Cohesion: 0.06
+Nodes (41): VerifyOtpOutput, invalid(), Commit 2 — `feat(web): componentes base y wrappers vendor/icons y vendor/otp-input`, Commit 3 — `feat(web): app shell con sidebar, rutas placeholder y redirect de /`, Commit 4 — `feat(web): login y verificación OTP (UI)`, Review Workload Forecast, Tasks — frontend-foundation, Verificación final del change (post-commit 4, antes de archive) (+33 more)
 
-### Community 103 - "TypeRepository"
-Cohesion: 0.21
-Nodes (9): CreateTypeDependencies, ListTypesDependencies, ListTypesInput, UpdateTypeDependencies, UpdateTypeInput, TYPE_MODULE_NAMES, TypeModuleName, TypeModules (+1 more)
+### Community 103 - "Proposal — backend-auth"
+Cohesion: 0.18
+Nodes (10): 1. Intent, 2. Scope, 3. Affected areas, 4. Design flags heredados (resolver en sdd-design), 5. Risks, 6. Rollback, 7. Success criteria, 8. Proposal question round (+2 more)
 
 ### Community 104 - "TypeRow"
-Cohesion: 0.23
-Nodes (5): InMemoryTypeRepository, TypeRow, KyselyTypeRepository, litModules(), mapTypeRow()
+Cohesion: 0.13
+Nodes (11): CreateTypeInput, ListTypes, ListTypesDependencies, ListTypesInput, InMemoryTypeRepository, UpdateTypeInput, TypeModules, TypeRow (+3 more)
 
-### Community 105 - "disclosure-props.ts"
-Cohesion: 0.33
-Nodes (3): @zag-js/collapsible@1.42.0, toDisclosureProps(), @zag-js/collapsible
+### Community 105 - "SDD Tasks — transactional-email"
+Cohesion: 0.18
+Nodes (10): Review Workload Forecast, Rollback plan rápido, SDD Tasks — transactional-email, Tasks, Tasks, TDD cycle, TDD cycle, TDD Evidence Requirement (+2 more)
 
-### Community 106 - "Tasks — stack-alignment"
-Cohesion: 0.11
-Nodes (14): OTP_INPUT_DEFAULT_LENGTH, toPinInputProps(), Addendum — D-SA1 (supersede D1), Estructura, Provenance y decisión de base, vendor/otp-input, clampSidebarSize(), isCollapsedSize() (+6 more)
-
-### Community 107 - "devDependencies"
-Cohesion: 0.06
-Nodes (33): devDependencies, eslint@9.20.0, eslint-plugin-vue@10.11.1, happy-dom@20.14.5, pg@8.23.0, tailwindcss@4.3.3, @tailwindcss/vite@4.3.3, @testing-library/vue@8.1.0 (+25 more)
+### Community 106 - "slider"
+Cohesion: 0.22
+Nodes (9): Base UI only props worth knowing (slider), Data-attribute mapping (slider), (new part) Slider.Control, slider, Slider.Range → Slider.Indicator (renamed), Slider.Root → Slider.Root, Slider.Thumb → Slider.Thumb, Slider.Track → Slider.Track (moved inside Control) (+1 more)
 
 ### Community 108 - "Requirements"
 Cohesion: 0.06
-Nodes (30): Purpose, Requirement: Catálogo i18n extendido con escaneo por glob, Requirement: Dependencias de bindings pineadas en apps/web, Requirement: Estructura atomic design con vendor/ como único punto de import de libs de UI, Requirement: Redirect de la ruta raíz según sesión, Requirement: Ruta inicial mínima y base de router, Requirement: Script anti-FOUC en index.html, Requirement: Smoke test de arranque (+22 more)
+Nodes (34): Purpose, Requirement: Catálogo i18n extendido con escaneo por glob, Requirement: Dependencias de bindings pineadas en apps/web, Requirement: Estructura atomic design con vendor/ como único punto de import de libs de UI, Requirement: i18next con español por defecto, Requirement: Redirect de la ruta raíz según sesión, Requirement: Ruta inicial mínima y base de router, Requirement: Script anti-FOUC en index.html (+26 more)
 
 ### Community 109 - "antislop-layoutmobile"
 Cohesion: 0.06
 Nodes (30): 100vh Sections, antislop-layoutmobile, Bottom Nav That Eats Content, Breakpoint Driven by Device List, Breakpoints, Columns That Don't Collapse, Desktop-Only Layout, Desktop-Sized Everything (+22 more)
 
 ### Community 110 - "TasksContract"
-Cohesion: 0.06
-Nodes (33): 6.1 Contratos (`packages/types/src/contracts/tasks.ts`), 6.2 `lookups.ts` (no usado como namespace separado; clientes vive bajo `tasks.clients`), 6.3 Cliente web multi-contract (`apps/web/src/lib/api/rpc.ts` diff), 6.4 Handlers HTTP (`apps/api/src/http/tasks/tasks-routes.ts`), 6.5 `router.ts` diff (extract), 6. RPC multi-contract shape (D1 — detallado), 3. Estado actual del frontend (`apps/web`), 7. Success criteria (+25 more)
+Cohesion: 0.07
+Nodes (35): get(), 3. Estado actual del frontend (`apps/web`), 6. Rollback, 7. Success criteria, Requirement: Contratos RPC del módulo tasks en @crm/types, Requirement: Form de tareas con adjuntos deshabilitados (Fase 2 honesto), Scenario: Cambio de cliente resetea categoría incompatible, Scenario: Campo Adjuntos deshabilitado con tooltip honesto (+27 more)
 
 ### Community 111 - "Archive Report — theme-quieter-minimalist"
-Cohesion: 0.08
-Nodes (26): AspectRatio (radix `AspectRatio.Root`: `asChild`, `ratio` default `1`), contrastRatio(), DARK, HERE, ratio(), relativeLuminance(), ROOT, TOKENS (+18 more)
+Cohesion: 0.11
+Nodes (17): ADDED (en canónica), Advertencias de active same-domain change, Archive Report — theme-quieter-minimalist, Archive status, Artifacts read, Decisiones y hechos de handoff (outrank stale snapshots), Destructive merge guard, Dominios sincronizados a specs canónicas (+9 more)
 
 ### Community 112 - "database.ts"
-Cohesion: 0.09
-Nodes (24): AccountsTable, AppsTable, AttachmentTable, CategoriesTable, ClientTable, createDatabase(), CurrencyTable, EmailSendingTable (+16 more)
+Cohesion: 0.08
+Nodes (23): AccountsTable, AppsTable, AttachmentTable, CategoriesTable, ClientTable, CurrencyTable, Database, EmailSendingTable (+15 more)
 
 ### Community 113 - "orpc-bridge.ts"
-Cohesion: 0.11
-Nodes (22): BridgeHttpError, bridgeHttpErrorFromResponse(), buildH3Event(), buildH3EventFromBase(), BuildH3EventOptions, extractCookiesFromH3Event(), extractHeadersFromH3Event(), invokeH3HandlerAndParse() (+14 more)
+Cohesion: 0.08
+Nodes (31): BridgeHttpError, bridgeHttpErrorFromResponse(), buildH3Event(), buildH3EventFromBase(), BuildH3EventOptions, extractCookiesFromH3Event(), extractHeadersFromH3Event(), invokeH3HandlerAndParse() (+23 more)
 
 ### Community 114 - "contract/package.json"
 Cohesion: 0.07
@@ -1061,12 +998,12 @@ Cohesion: 0.20
 Nodes (10): Group 3: Quality Locks (consistency), R-05 — Layout & Page Structure, R-11 — Border Radius, R-15 — CTA (Call to Action), R-16 — Copywriting & Buzzwords, R-20 — Visual Identity, R-21 — Dark Mode, R-29 — Color Palette (+2 more)
 
 ### Community 116 - "fn"
-Cohesion: 0.10
-Nodes (28): 1. Monogram + Meaning, A(), ai(), an(), b(), Be(), cn(), dn() (+20 more)
+Cohesion: 0.09
+Nodes (25): b(), Be(), dn(), fn(), L(), Ni(), Nr(), on() (+17 more)
 
 ### Community 117 - "Explore — theme-quieter-minimalist"
-Cohesion: 0.08
-Nodes (23): 10. Resumen ejecutivo, 1.1 Lo que la auditoría encuentra hoy, 1.2 Inventario de archivos tocados (verificado en disco), 1. Estado actual del sistema visual, 2. Auditoría del verde en `apps/web/src/` (per-file counts), 3. Sobre-uso identificado (violaciones de la lista cerrada), 4.1 Bloque `:root` (claro) — revisar, 4.2 Bloque `.dark` (oscuro) — REESCRIBIR casi entero (+15 more)
+Cohesion: 0.07
+Nodes (26): plan(), 11. Riesgos y mitigaciones, 10. Resumen ejecutivo, 1.1 Lo que la auditoría encuentra hoy, 1.2 Inventario de archivos tocados (verificado en disco), 1. Estado actual del sistema visual, 2. Auditoría del verde en `apps/web/src/` (per-file counts), 3. Sobre-uso identificado (violaciones de la lista cerrada) (+18 more)
 
 ### Community 118 - "validate-findings.test.cjs"
 Cohesion: 0.13
@@ -1076,45 +1013,45 @@ Nodes (12): collectSchemaErrors(), assert, errorsFor(), fs, os, path, rejectMuta
 Cohesion: 0.40
 Nodes (4): extends, include, $schema, @crm/tsconfig/server.json
 
-### Community 120 - "RichTextEditor"
-Cohesion: 0.07
-Nodes (33): RichTextEditor(), RichTextEditorProps, 13. Resoluciones D1–D10 (resumen ejecutivo), 1. Decisiones D1–D10, D10 — `client` lookup endpoint shape, D1 — RPC multi-contract shape, D2 — BaseView contract, D3 — half-step kanban + rebalanceo (+25 more)
+### Community 120 - "1. Decisiones D1–D10"
+Cohesion: 0.20
+Nodes (10): 1. Decisiones D1–D10, D10 — `client` lookup endpoint shape, D1 — RPC multi-contract shape, D2 — BaseView contract, D3 — half-step kanban + rebalanceo, D4 — migración idempotente, D5 — lexical serialization JSON, D6 — PII telemetry gate (+2 more)
 
-### Community 121 - "EditTaskDrawer.vue"
-Cohesion: 0.05
-Nodes (27): categoriesParams, categoriesQuery, [categoryId, categoryIdAttrs], [clientId, clientIdAttrs], clientLimit, clientQuery, clientsQuery, createTask (+19 more)
+### Community 121 - "8. Módulos"
+Cohesion: 0.22
+Nodes (9): 8.1 Login (`/login` + `/login-verification`), 8.2 Dashboard (`/dashboard`), 8.3 Tareas (`/tasks`), 8.4 Schedule (`/schedules`), 8.5 Clients (`/clients`), 8.6 Finance — Income, Expenses, Transfers (Fase 2), 8.7 Config (`/config`), 8.8 Páginas legales (`/terms`, `/privacy`, `/cookies`) (+1 more)
 
 ### Community 122 - "auth-routes.ts"
 Cohesion: 0.07
-Nodes (35): createLogoutHandler(), createSessionHandler(), createUpdateProfileHandler(), createUpdateThemeHandler(), createVerifyOtpHandler(), deleteSessionCookie(), getSessionToken(), SESSION_COOKIE_MAX_AGE_SECONDS (+27 more)
+Nodes (35): createLogoutHandler(), createRequestOtpHandler(), createSessionHandler(), createUpdateProfileHandler(), createVerifyOtpHandler(), deleteSessionCookie(), getSessionToken(), SESSION_COOKIE_MAX_AGE_SECONDS (+27 more)
 
-### Community 123 - "ref_orpc_contract"
-Cohesion: 0.09
-Nodes (20): App, appSchema, configContract, Currency, currencySchema, listAppsOutputSchema, listCurrenciesOutputSchema, uuidSchema (+12 more)
+### Community 123 - "br"
+Cohesion: 0.25
+Nodes (8): br(), Bt(), ci(), gn(), Sr(), te(), xr(), yr()
 
 ### Community 124 - "Requirement: Tabla de rutas del módulo tasks con BaseView y detalle"
 Cohesion: 0.22
 Nodes (8): ADDED Requirements, Requirement: Tabla de rutas del módulo tasks con BaseView y detalle, Scenario: BaseView es compartido (no fork por módulo), Scenario: Persistencia de filtros en localStorage namespaced, Scenario: /tasks/:id registrada con TaskDetailPage, Scenario: /tasks registrada con shellRoute y BaseView id=tasks-list, Scenario: TasksPage consume rpc.tasks.list vía cliente multi-contract, Web Specification (delta — change `tasks`)
 
-### Community 125 - "web-v2/components.json"
-Cohesion: 0.07
-Nodes (26): aliases, components, composables, lib, ui, charts, color, fonts (+18 more)
+### Community 125 - "Forms & Inputs"
+Cohesion: 0.25
+Nodes (8): Buttons inside inputs use InputGroup + InputGroupAddon, Contents, Field validation and disabled states, FieldSet + FieldLegend for grouping related fields, Forms & Inputs, Forms use FieldGroup + Field, InputGroup requires InputGroupInput/InputGroupTextarea, Option sets (2–7 choices) use ToggleGroup
 
-### Community 126 - "app-shell.vue"
-Cohesion: 0.13
-Nodes (10): Route, useUiStore, { profile }, t, navItems, { profile, signOut: doSignOut }, { resolved: themeResolved, setPreference: setThemePreference }, router (+2 more)
+### Community 126 - "Requirement: Máquina de estados OTP tras el puerto OtpVerifier"
+Cohesion: 0.25
+Nodes (7): Delta for Web Auth UI, MODIFIED Requirements, Requirement: Máquina de estados OTP tras el puerto OtpVerifier, Scenario: Bloqueo al agotar intentos, Scenario: Código inválido consume un intento, Scenario: Mismos casos de test verdes tras la migración, Scenario: Swap del verifier sin tocar UI
 
-### Community 127 - "web-v3/components.json"
-Cohesion: 0.07
-Nodes (26): aliases, components, composables, lib, ui, charts, color, fonts (+18 more)
+### Community 127 - "recommend_once.py"
+Cohesion: 0.38
+Nodes (3): main(), marker(), utf8_output()
 
 ### Community 128 - "CRM-HOME — PRD-DESIGN (web-v2)"
 Cohesion: 0.07
 Nodes (26): 10. Qué NO hacer (bans), 11. Referencias, 1.1 Inspiración ClickUp — estructural, no visual, 1. Dirección visual, 2.1 Árbol de navegación (sidebar), 2.2 Tabla de rutas, 2. Secciones de la aplicación (rutas), 3.1 Mapeo de íconos por elemento (+18 more)
 
-### Community 129 - "ClientLookupRepository"
-Cohesion: 0.23
-Nodes (6): ListClientsDependencies, ListClientsInput, ListClientsForSelectorDependencies, ListClientsForSelectorInput, ClientLookupRepository, KyselyClientLookupRepository
+### Community 129 - "use-timer.test.ts"
+Cohesion: 0.29
+Nodes (5): getCurrentTimer, heartbeatTimer, listTimerRuns, startTimer, stopTimer
 
 ### Community 130 - "Requirements"
 Cohesion: 0.07
@@ -1136,52 +1073,52 @@ Nodes (17): Purpose, Requirement: Correcciones documentales del stack, Requireme
 Cohesion: 0.13
 Nodes (7): Attack Classes, Attack classes — choose and split based on Phase 1, Architecture summary and companion selection, Deterministic coverage ledger, Phase 1: Map the source and plan coverage, Prior-run input, Reconnaissance
 
-### Community 135 - "VerifyOtp"
-Cohesion: 0.05
-Nodes (43): GetSession, Logout, InvalidThemeError, UpdateTheme, VerifyOtp, AuthRouteDependencies, Architectural decisions, Auth flow audit + improvements (+35 more)
+### Community 135 - "GetSession"
+Cohesion: 0.06
+Nodes (29): GetSession, createUseCase(), FakeTokenHasher, FixedClock, Logout, Auth flow audit + improvements, Gaps identificados, Tasks (un commit por task) (+21 more)
 
-### Community 136 - "useFetch"
-Cohesion: 0.11
-Nodes (23): useFetch(), Architectural decisions, Migration contract, Out of scope, Phase 1 — Infrastructure (1 commit), Phase 2 — Per-page migration (9 commits), Phase 3 — Deferred (NOT in this change), Phases (+15 more)
+### Community 136 - "TanStack Query migration"
+Cohesion: 0.17
+Nodes (11): Architectural decisions, Migration contract, Out of scope, Phase 1 — Infrastructure (1 commit), Phase 2 — Per-page migration (9 commits), Phase 3 — Deferred (NOT in this change), Phases, Subsystems (+3 more)
 
 ### Community 137 - "2. Decisiones"
-Cohesion: 0.14
-Nodes (13): 1. Resumen ejecutivo, 2. Decisiones, 4. Contratos, 6. Rollout y tamaño, 8. Criterios de aceptación (mapeados), D10 — Catálogo i18n y extensión del test de escaneo, D1 — Wrapper `vendor/otp-input/`: zagjs `pin-input` con adapter vanilla, D2 — Destino de `/`: redirect 302 a `/login` (+5 more)
+Cohesion: 0.11
+Nodes (17): 1. Resumen ejecutivo, 2. Decisiones, 3. Estructura de archivos (cambios), 4. Contratos, 6. Rollout y tamaño, 7. Riesgos, 8. Criterios de aceptación (mapeados), D10 — Catálogo i18n y extensión del test de escaneo (+9 more)
 
 ### Community 138 - "RECEIPT — change `tasks`"
 Cohesion: 0.08
 Nodes (24): 10. Sign-off, 1. Executive summary, 2. Lineage (commit map), 3. TDD Cycle Evidence, 4. Spec → Implementation map (proposal §7), 5.1 Test gates, 5.2 Grep gates, 5.3 Typecheck (+16 more)
 
 ### Community 139 - "Requirements"
-Cohesion: 0.08
-Nodes (24): Purpose, Requirement: Accesibilidad del nav (WCAG 2.2 AA), Requirement: Guard de sesión en las rutas del shell, Requirement: Layout app shell con sidebar y área de contenido, Requirement: Rutas destino del shell como placeholders protegidos, Requirement: Sidebar redimensionable con colapso y estado persistido, Requirement: Árbol de navegación canónico del PRD §7, Requirements (+16 more)
+Cohesion: 0.06
+Nodes (30): Purpose, Requirement: Accesibilidad del nav (WCAG 2.2 AA), Requirement: Estado activo derivado de la URL, Requirement: Guard de sesión en las rutas del shell, Requirement: Layout app shell con sidebar y área de contenido, Requirement: Rutas destino del shell como placeholders protegidos, Requirement: Sidebar redimensionable con colapso y estado persistido, Requirement: Árbol de navegación canónico del PRD §7 (+22 more)
 
 ### Community 140 - "finance/contracts.ts"
-Cohesion: 0.08
-Nodes (23): Lo que hay hoy, accountSchema, AccountsContract, amountSchema, categorySchema, createAccountInputSchema, createExpenseInputSchema, createIncomeInputSchema (+15 more)
+Cohesion: 0.05
+Nodes (45): Lo que hay hoy, accountSchema, AccountsContract, amountSchema, categorySchema, createAccountInputSchema, createExpenseInputSchema, createIncomeInputSchema (+37 more)
 
 ### Community 141 - "client/contracts.ts"
-Cohesion: 0.10
-Nodes (22): createClientInputSchema, getClientInputSchema, listClientsInputSchema, removeClientInputSchema, updateClientInputSchema, Client, clientDependenciesOutputSchema, clientDependencySchema (+14 more)
+Cohesion: 0.08
+Nodes (30): createClientHandler(), createClientInputSchema, createGetClientHandler(), createListClientsHandler(), deleteClientHandler(), getClientInputSchema, listClientDependenciesHandler(), listClientsInputSchema (+22 more)
 
-### Community 142 - "login-verification.vue"
-Cohesion: 0.07
-Nodes (30): cellClasses, cells, emit, firstEmptyIndex(), focusIndex(), handleFocus(), handleInput(), handleKeydown() (+22 more)
+### Community 142 - "tsconfig.tests.json"
+Cohesion: 0.29
+Nodes (6): compilerOptions, noEmit, types, extends, include, ./.nuxt/tsconfig.json
 
 ### Community 143 - "prep-image.mjs"
-Cohesion: 0.16
-Nodes (18): createChrome(), closeBrowser(), killProfileProcesses(), profileProcesses(), removeProfile(), stopChrome(), findChrome(), canvasBrowser() (+10 more)
+Cohesion: 0.18
+Nodes (13): canvasBrowser(), commandArg(), deliver(), fileUrl(), htmlEscape(), imageType(), main(), outputUrl() (+5 more)
 
 ### Community 144 - "captureBatch"
-Cohesion: 0.17
-Nodes (28): captureBatch(), cdp(), check(), compare(), composeImages(), during(), evaluate(), frameDifference() (+20 more)
+Cohesion: 0.24
+Nodes (23): captureBatch(), cdp(), check(), compare(), composeImages(), during(), evaluate(), frameDifference() (+15 more)
 
 ### Community 145 - "3. Decisiones"
-Cohesion: 0.17
-Nodes (11): 1. Resumen ejecutivo, 2. Árbol completo del monorepo, 4.1 Puertos del dominio (`apps/api/src/domain/ports/`), 4.2 Contrato orpc compartido (`@crm/types`), 4.3 Variables de entorno, 4. Contratos, 5. Flujo de datos (health), 6. Cambios de archivos (+3 more)
+Cohesion: 0.15
+Nodes (12): 1. Resumen ejecutivo, 2. Árbol completo del monorepo, 4.1 Puertos del dominio (`apps/api/src/domain/ports/`), 4.2 Contrato orpc compartido (`@crm/types`), 4.3 Variables de entorno, 4. Contratos, 5. Flujo de datos (health), 6. Cambios de archivos (+4 more)
 
 ### Community 146 - "email/package.json"
-Cohesion: 0.10
+Cohesion: 0.09
 Nodes (22): dependencies, @octanejs/email@0.0.3, devDependencies, @crm/tsconfig@workspace:*, @octanejs/email-cli@0.0.3, vite@8.2.2, exports, @crm/tsconfig (+14 more)
 
 ### Community 147 - "Apple Design"
@@ -1189,36 +1126,32 @@ Cohesion: 0.09
 Nodes (21): 10. Gesture design details (the "feel" checklist), 11. Frame-level smoothness, 12. Materials & depth — translucency conveys hierarchy, 13. Multimodal feedback — motion + sound + haptics, 14. Reduced motion & accessibility, 15. Typography — optical sizing, tracking, leading, 16. Design foundations — the eight principles, 17. Process (+13 more)
 
 ### Community 148 - "Design Engineering"
-Cohesion: 0.09
-Nodes (21): Accessibility, Beauty is leverage, Core Philosophy, Damping at boundaries, Debugging Animations, Design Engineering, Frame-by-frame inspection, Friction instead of hard stops (+13 more)
+Cohesion: 0.10
+Nodes (20): 3D transforms for depth, Accessibility, Beauty is leverage, Core Philosophy, CSS Transform Mastery, Debugging Animations, Design Engineering, Frame-by-frame inspection (+12 more)
 
 ### Community 149 - "The Fixes"
 Cohesion: 0.09
 Nodes (21): 10. Status bar color doesn't match, 11. Right in Chrome, wrong on phone, 1. Hover state stuck after tap, 2. Gray/blue flash on tap, 3. Layout has the wrong height, 4. Page zooms into the input, 5. Tap feels laggy, 6. Pull-to-refresh hijacks scroll (+13 more)
 
-### Community 150 - "useTimer"
-Cohesion: 0.23
-Nodes (21): totalSeconds(), getCurrentTimer(), heartbeatTimer(), listTimerRuns(), startTimer(), StartTimerInput, stopTimer(), TimerHistoryInput (+13 more)
+### Community 150 - "Gesture and Drag Interactions"
+Cohesion: 0.33
+Nodes (6): Damping at boundaries, Friction instead of hard stops, Gesture and Drag Interactions, Momentum-based dismissal, Multi-touch protection, Pointer capture for drag
 
-### Community 151 - "ClientRow"
-Cohesion: 0.22
-Nodes (4): InMemoryClientRepository, InMemoryClientRepository, InMemoryClientRepository, ClientRow
+### Community 151 - "time-donut.vue"
+Cohesion: 0.33
+Nodes (4): arcs, props, { t }, total
 
-### Community 152 - "login-verification.page.vue"
-Cohesion: 0.11
-Nodes (18): auth, canResend, code, email, errorKeyByCode, errorMessage, isResending, isSubmitting (+10 more)
-
-### Community 153 - "Requirements"
-Cohesion: 0.07
-Nodes (26): Api Auth Specification, Purpose, Requirement: Contratos RPC de auth en @crm/types, Requirement: Estrategia de tests unit-first con integración opt-in, Requirement: Logout con borrado lógico, Requirement: Migración inicial versionada con tooling explícito, Requirement: Registro implícito con seed transaccional, Requirement: Sesiones persistentes con cookie httpOnly y renovación deslizante (+18 more)
+### Community 153 - "VerifyOtp"
+Cohesion: 0.05
+Nodes (47): VerifyOtp, 12. Success criteria mapping, Api Auth Specification, Purpose, Requirement: Estrategia de tests unit-first con integración opt-in, Requirement: Logout con borrado lógico, Requirement: Registro implícito con seed transaccional, Requirement: Sesiones persistentes con cookie httpOnly y renovación deslizante (+39 more)
 
 ### Community 154 - "Diseño — theme-quieter-minimalist"
-Cohesion: 0.09
-Nodes (21): 10. Riesgos y mitigaciones, 11. Criterios de éxito (mapeo a las SC del proposal), 12. Skill resolution, 13.1 Siguiente fase recomendada, 13.2 Lo que la fase siguiente debe confirmar, 13.3 Decisiones pendientes que el orchestrator debe tomar, 13. Handoff a la fase siguiente, 1. Resumen ejecutivo (+13 more)
+Cohesion: 0.08
+Nodes (23): 10. Riesgos y mitigaciones, 11. Criterios de éxito (mapeo a las SC del proposal), 12. Skill resolution, 13.1 Siguiente fase recomendada, 13.2 Lo que la fase siguiente debe confirmar, 13.3 Decisiones pendientes que el orchestrator debe tomar, 13. Handoff a la fase siguiente, 1. Resumen ejecutivo (+15 more)
 
 ### Community 155 - "lr"
 Cohesion: 0.10
-Nodes (20): ar(), In(), io(), lr(), me(), N(), notify(), oo() (+12 more)
+Nodes (21): 1. Monogram + Meaning, 2. Product Action, 3. Metaphor Fusion, 4. Negative Space, 5. Construction Geometry, LOGO CONCEPT METHODS, ar(), In() (+13 more)
 
 ### Community 156 - "oiloil-image.mjs"
 Cohesion: 0.23
@@ -1233,32 +1166,32 @@ Cohesion: 0.10
 Nodes (19): Behavior contract, Markup, Reference wiring, Rules, Styles, The Picker, Hard Rules, Initial Response (+11 more)
 
 ### Community 159 - "expenses-routes.ts"
-Cohesion: 0.10
-Nodes (19): CreateExpense, ExpenseDomainError, ExpenseNotFound, InvalidExpenseInput, ListExpenses, ListExpensesDependencies, ListExpensesInput, RemoveExpense (+11 more)
+Cohesion: 0.11
+Nodes (14): ExpenseDomainError, ExpenseNotFound, InvalidExpenseInput, ListExpenses, ListExpensesDependencies, ListExpensesInput, RemoveExpense, RemoveExpenseDependencies (+6 more)
 
 ### Community 160 - "Requirements"
-Cohesion: 0.10
-Nodes (20): Purpose, Requirement: Layout público con footer legal, Requirement: Pantalla /login con validación client-side, Requirement: Pantalla /login-verification con contexto del email, Requirement: Preservación de ceros a la izquierda y teclado numérico, Requirement: Wrapper vendor/otp-input con contrato estable, Requirements, Scenario: Con email en el query (+12 more)
+Cohesion: 0.12
+Nodes (16): Purpose, Requirement: Layout público con footer legal, Requirement: Pantalla /login con validación client-side, Requirement: Pantalla /login-verification con contexto del email, Requirement: Preservación de ceros a la izquierda y teclado numérico, Requirements, Scenario: Con email en el query, Scenario: Email inválido muestra error accesible (+8 more)
 
-### Community 161 - "types/package.json"
-Cohesion: 0.11
-Nodes (20): dependencies, @orpc/contract@1.15.0, zod@4.5.4, devDependencies, @crm/tsconfig@workspace:*, typescript@5.9.3, exports, @crm/tsconfig (+12 more)
+### Community 161 - "frontend-consolidation"
+Cohesion: 0.40
+Nodes (4): frontend-consolidation, Log, Specs, Tasks
 
 ### Community 162 - "antislop-human"
 Cohesion: 0.10
 Nodes (20): antislop-human, Broken Tab Order, Color & Contrast, Color-Only Feedback, Focus & States, How to use this skill, Human Skill Checklist, Keyboard (+12 more)
 
 ### Community 163 - "x"
-Cohesion: 0.11
-Nodes (19): Animation Performance, Hard Rules, Initial Response, Operating Posture, Phase 1: Find what animates, Phase 2: Diagnose, Phase 3: Report, React: Don't Animate Through State (+11 more)
+Cohesion: 0.10
+Nodes (20): Animation Performance, Hard Rules, Initial Response, Operating Posture, Phase 1: Find what animates, Phase 2: Diagnose, Phase 3: Report, React: Don't Animate Through State (+12 more)
 
 ### Community 164 - "disclosure.md"
 Cohesion: 0.14
 Nodes (13): Base UI only props worth knowing, Base UI only props worth knowing, collapsible, Collapsible.Content → Collapsible.Panel, Collapsible.Root → Collapsible.Root, Collapsible.Trigger → Collapsible.Trigger, CSS var mapping, CSS var mapping (+5 more)
 
 ### Community 165 - "jo"
-Cohesion: 0.11
-Nodes (20): C(), Cr(), Ct(), di(), h(), Ii(), jo(), Lo() (+12 more)
+Cohesion: 0.14
+Nodes (14): Ct(), di(), Do(), gt(), h(), Ii(), Mr(), nt() (+6 more)
 
 ### Community 166 - "Design Audit"
 Cohesion: 0.10
@@ -1276,57 +1209,57 @@ Nodes (16): Built-in style comparison page, How it designs, Installation, Licens
 Cohesion: 0.11
 Nodes (18): 1. Define the Atmosphere, 2. Map the Color Palette, 3. Establish Typography Rules, 4. Define the Hero Section, 5. Describe Component Stylings, 6. Define Layout Principles, 7. Define Responsive Rules, 8. Encode Motion Philosophy (+10 more)
 
-### Community 171 - "login.page.vue"
-Cohesion: 0.17
-Nodes (9): Route, auth, email, errorKeyByCode, errorMessage, isSubmitting, onSubmit(), router (+1 more)
+### Community 171 - "Requirement: Componente BaseView compartido (PRD §9)"
+Cohesion: 0.40
+Nodes (5): Requirement: Componente BaseView compartido (PRD §9), Scenario: Filtros persisten en localStorage namespaced, Scenario: Firma común sin overrides por módulo, Scenario: Switch interno de vista persiste elección, Scenario: views filtra qué vistas se muestran
 
 ### Community 172 - "Detalles de las funcionalidades"
 Cohesion: 0.11
 Nodes (18): Arquitectura, Backend, Client, Config, Cosas a tener en caunta, si se crea una tabla de BD, CRM-HOME, Datos a tener en cuenta, Detalles de las funcionalidades (+10 more)
 
 ### Community 173 - "Config tabs CRUD — apps + monedas (Phase 1)"
-Cohesion: 0.12
-Nodes (15): 1. Backend (`apps/api/`), 4. Frontend UI (`apps/web/src/components/`), 5. i18n keys (`apps/web/src/lib/i18n/locales/es.json`), Config tabs CRUD — apps + monedas (Phase 1), Migration contract, Out of scope, Phase 1a — Backend domain + repos ✅, Phase 1b — Backend use cases + handlers + router + composition ✅ (+7 more)
+Cohesion: 0.18
+Nodes (10): Config tabs CRUD — apps + monedas (Phase 1), Migration contract, Out of scope, Phase 1a — Backend domain + repos ✅, Phase 1b — Backend use cases + handlers + router + composition ✅, Phase 1c — Types contract ✅, Phase 1d — Frontend RPC + tabs UI + config page rewrite ✅, Phases (+2 more)
 
 ### Community 174 - "Requirements"
-Cohesion: 0.11
-Nodes (18): Design System Specification, Purpose, Requirement: Archivo único de tokens con estructura de tres capas, Requirement: Componentes base como atoms/molecules consumiendo solo tokens, Requirement: Regla de contraste AA documentada y aplicada, Requirement: Sin flash de tema al cargar (anti-FOUC), Requirement: Tokens de estado y foco con contraste AA, Requirement: Variante dark por clase (+10 more)
+Cohesion: 0.09
+Nodes (22): Design System Specification, Purpose, Requirement: Archivo único de tokens con estructura de tres capas, Requirement: Componentes base como atoms/molecules consumiendo solo tokens, Requirement: Regla de contraste AA documentada y aplicada, Requirement: Resolución de tema sin backend con frontera estable, Requirement: Sin flash de tema al cargar (anti-FOUC), Requirement: Tokens de estado y foco con contraste AA (+14 more)
 
 ### Community 175 - "Requirements"
-Cohesion: 0.11
-Nodes (18): Purpose, Requirement: Layout público con footer legal, Requirement: Pantalla /login con validación client-side, Requirement: Pantalla /login-verification con contexto del email, Requirement: Preservación de ceros a la izquierda y teclado numérico, Requirement: Wrapper vendor/otp-input con contrato estable, Requirements, Scenario: Con email en el query (+10 more)
+Cohesion: 0.10
+Nodes (19): Purpose, Requirement: Layout público con footer legal, Requirement: Máquina de estados OTP tras el puerto OtpVerifier, Requirement: Pantalla /login con validación client-side, Requirement: Pantalla /login-verification con contexto del email, Requirement: Preservación de ceros a la izquierda y teclado numérico, Requirements, Scenario: Bloqueo al agotar intentos (+11 more)
 
 ### Community 176 - "Requirements"
-Cohesion: 0.11
-Nodes (18): Purpose, Requirement: Accesibilidad del nav (WCAG 2.2 AA), Requirement: Layout app shell con sidebar y área de contenido, Requirement: Rutas destino del shell como placeholders, Requirement: Sidebar colapsable con estado persistido, Requirement: Árbol de navegación canónico del PRD §7, Requirements, Scenario: Colapso persistido entre páginas (+10 more)
+Cohesion: 0.08
+Nodes (23): Purpose, Requirement: Accesibilidad del nav (WCAG 2.2 AA), Requirement: Estado activo derivado de la URL, Requirement: Layout app shell con sidebar y área de contenido, Requirement: Rutas destino del shell como placeholders, Requirement: Sidebar colapsable con estado persistido, Requirement: Árbol de navegación canónico del PRD §7, Requirement: Íconos vía wrapper vendor/icons con set cerrado (+15 more)
 
 ### Community 177 - "Verify Report — `theme-quieter-minimalist`"
 Cohesion: 0.11
 Nodes (18): 1. `bun test` (full workspace suite, runner: `bun test` per `openspec/config.yaml`), 2. `bunx turbo typecheck` (5 packages: api, email, types, web, tsconfig), 3. Control greps (design §2 D5 / proposal §7 SC #4–5), Exact blockers, Executive summary, Follow-up notes (non-blockers), Key Learnings, Requirement-level verdicts (+10 more)
 
 ### Community 178 - "Requirements"
-Cohesion: 0.12
-Nodes (15): Api Specification, Purpose, Requirement: Endpoint GET /health operativo, Requirement: Estructura clean architecture auditable por path, Requirement: OpenTelemetry con degradación a no-op, Requirement: Smoke test de arranque, Requirements, Scenario: Arranque sin endpoint OTLP (+7 more)
+Cohesion: 0.11
+Nodes (18): Api Specification, Purpose, Requirement: Endpoint GET /health operativo, Requirement: Estructura clean architecture auditable por path, Requirement: Kysely cableado con migraciones versionadas, Requirement: OpenTelemetry con degradación a no-op, Requirement: Smoke test de arranque, Requirements (+10 more)
 
 ### Community 179 - "Agent Skill: Principal UI/UX Architect & Motion Choreographer (Awwwards-Tier)"
 Cohesion: 0.11
 Nodes (17): 1. Meta Information & Core Directive, 2. THE "ABSOLUTE ZERO" DIRECTIVE (STRICT ANTI-PATTERNS), 3. THE CREATIVE VARIANCE ENGINE, 4. HAPTIC MICRO-AESTHETICS (COMPONENT MASTERY), 5. MOTION CHOREOGRAPHY (FLUID DYNAMICS), 6. PERFORMANCE GUARDRAILS, 7. EXECUTION PROTOCOL, 8. PRE-OUTPUT CHECKLIST (+9 more)
 
 ### Community 180 - "display-misc.md"
-Cohesion: 0.11
-Nodes (17): AccessibleIcon (radix `AccessibleIcon.Root`: `label` required), avatar, Avatar.Fallback → Avatar.Fallback, Avatar.Image → Avatar.Image, Avatar.Root → Avatar.Root, Base UI only props worth knowing, Base UI only props worth knowing, CSS variables (+9 more)
+Cohesion: 0.05
+Nodes (37): AccessibleIcon (radix `AccessibleIcon.Root`: `label` required), AspectRatio (radix `AspectRatio.Root`: `asChild`, `ratio` default `1`), avatar, Avatar.Fallback → Avatar.Fallback, Avatar.Image → Avatar.Image, Avatar.Root → Avatar.Root, Base UI only props worth knowing, Base UI only props worth knowing (+29 more)
 
-### Community 181 - "K"
-Cohesion: 0.15
-Nodes (18): ae(), entries(), every(), filter(), find(), findIndex(), findLast(), findLastIndex() (+10 more)
+### Community 181 - "Work Unit 14 — Página de configuración `/tasks-config` + tab Estados + form `task-state-form`"
+Cohesion: 0.40
+Nodes (5): GREEN, RED, REFACTOR, TRIANGULATE, Work Unit 14 — Página de configuración `/tasks-config` + tab Estados + form `task-state-form`
 
 ### Community 183 - "HealthRepository"
-Cohesion: 0.17
-Nodes (11): GetHealth, HealthPayload, HealthRepository, HealthStatus, CompositionRoot, StaticHealthRepository, 8. Riesgos, D4 — Estructura de `apps/api` y composition root (+3 more)
+Cohesion: 0.19
+Nodes (10): GetHealth, HealthPayload, HealthRepository, HealthStatus, CompositionRoot, StaticHealthRepository, Commit 2 — `feat(api): scaffold de @crm/api con clean architecture, health y OTel no-op`, Spec: api (5/5 requisitos, 9/9 escenarios) (+2 more)
 
-### Community 184 - "task-form.logic.ts"
-Cohesion: 0.22
-Nodes (13): applyTaskFormAction(), ATTACHMENTS_DISABLED, AvailableCategoriesLookup, firstValidationError(), initialTaskFormState(), isCategoryDisabled(), TaskFormAction, TaskFormState (+5 more)
+### Community 184 - "Work Unit 0 — Spike de verificación npm (BLOQUEANTE)"
+Cohesion: 0.40
+Nodes (5): GREEN (ejecutar la verificación), RED (definición de criterios de aceptación), REFACTOR, TRIANGULATE (lockfile + frozen install), Work Unit 0 — Spike de verificación npm (BLOQUEANTE)
 
 ### Community 185 - "NavItem"
 Cohesion: 0.16
@@ -1337,8 +1270,8 @@ Cohesion: 0.09
 Nodes (21): Assertion Quality, Baseline Preservation (web-auth-ui), Blockers, Changed File Coverage (without DB — integration tests skipped per design), Design Coherence, Executive Summary, Integration run (postgres + migrated schema), Key Learnings (+13 more)
 
 ### Community 187 - "web-v2 — task list (PRD-v3 implementation)"
-Cohesion: 0.11
-Nodes (17): Cross-track rules (always), Dependency graph (rough), Status legend, Track 0 — Repo wiring (foundation), Track 10 — Templates (page layouts), Track 11 — Pages (one per route), Track 12 — Router (TanStack Router), Track 13 — Tests (+9 more)
+Cohesion: 0.06
+Nodes (33): Auth middleware (PRD-v2 §6.1, §8.1), Catalog reference, Common mistakes to avoid, Error mapping, How to add a new procedure (5 steps), oRPC (CRM-Home), TanStack Query wiring (web-v2), The single source of truth: `@crm/contract` (+25 more)
 
 ### Community 188 - "ADDED Requirements"
 Cohesion: 0.11
@@ -1348,21 +1281,17 @@ Nodes (17): ADDED Requirements, Delta for Web, MODIFIED Requirements, Requiremen
 Cohesion: 0.11
 Nodes (17): Api Specification, Purpose, Requirement: Endpoint GET /health operativo, Requirement: Estructura clean architecture auditable por path, Requirement: Kysely cableado sin migraciones, Requirement: OpenTelemetry con degradación a no-op, Requirement: Smoke test de arranque, Requirements (+9 more)
 
-### Community 190 - "rpc.ts"
-Cohesion: 0.11
-Nodes (20): AuthRpcClient, ClientsRpcClient, ConfigRpcClient, createRpcClient(), ExpenseRpcClient, IncomeRpcClient, RpcClient, ScheduleRpcClient (+12 more)
+### Community 190 - "@crm/web"
+Cohesion: 0.50
+Nodes (3): Commands, Conventions, @crm/web
 
-### Community 191 - "Database"
-Cohesion: 0.08
-Nodes (17): IncomeRow, Database, KyselyExpenseRepository, AttachmentDbRow, ExpenseDbRow, mapExpenseRow(), mapTransferRow(), ScheduleDbRow (+9 more)
-
-### Community 192 - "expenses.ts"
+### Community 191 - "kysely/transfer-repository.ts"
 Cohesion: 0.11
-Nodes (17): CreateExpenseInput, createExpenseInputSchema, Expense, expenseAmountSchema, expenseCategorySchema, expenseDateSchema, expenseDescriptionSchema, expenseLimitSchema (+9 more)
+Nodes (15): mapTransferRow(), toDateString(), TransferDbRow, KyselyTransferRepository, 2. La moneda se deriva de la cuenta, 3. La categoría no se muestra en ingresos, 4. Un solo campo de texto (Concepto), 5. Las cuentas: módulo mínimo nuevo (+7 more)
 
-### Community 193 - "incomes.ts"
-Cohesion: 0.11
-Nodes (17): CreateIncomeInput, createIncomeInputSchema, Income, incomeAmountSchema, incomeCategorySchema, incomeDateSchema, incomeDescriptionSchema, incomeLimitSchema (+9 more)
+### Community 192 - "Requirement: Pantalla /login con validación client-side"
+Cohesion: 0.50
+Nodes (4): Requirement: Pantalla /login con validación client-side, Scenario: Email inválido muestra error accesible, Scenario: Email válido navega a verificación tras requestOtp exitoso, Scenario: Rate-limit de requestOtp muestra error inline sin navegar
 
 ### Community 194 - "Comments That Add Nothing"
 Cohesion: 0.11
@@ -1389,16 +1318,12 @@ Cohesion: 0.12
 Nodes (17): 先删减，锁定主角与主动作, 先定调性，再求差异, 北极星与呼应, 参考怎样转为设计决定, 定色彩, 定首屏与工作区骨架, 小样、选择与品味, 差异检验 (+9 more)
 
 ### Community 200 - "Base vs Radix"
-Cohesion: 0.11
-Nodes (17): Accordion, Base vs Radix, Button / trigger as non-button element (base only), Composition: asChild (radix) vs render (base), Contents, Select, Select — multiple selection and object values (base only), Slider (+9 more)
-
-### Community 201 - "tasks.page.vue"
-Cohesion: 0.09
-Nodes (15): toast, emit, setMode(), ViewMode, emit, columns, drawerOpen, drawerTask (+7 more)
+Cohesion: 0.22
+Nodes (9): Accordion, Base vs Radix, Button / trigger as non-button element (base only), Composition: asChild (radix) vs render (base), Contents, Select, Select — multiple selection and object values (base only), Slider (+1 more)
 
 ### Community 202 - "setup"
 Cohesion: 0.11
-Nodes (19): API, Falsos positivos de la tercera ronda (descartados con evidencia), Lo que quedó abierto y se cerró después, Reglas antislop (prioridad por tier), Tercera ronda (GGA sobre lo corregido en la segunda), Web, formatRelativeTime(), setup() (+11 more)
+Nodes (18): API, Falsos positivos de la tercera ronda (descartados con evidencia), Lo que quedó abierto y se cerró después, Tercera ronda (GGA sobre lo corregido en la segunda), Web, setup(), Track 4 — Vendor wrappers (one folder per tool), Activation Contract (+10 more)
 
 ### Community 203 - "Requirements"
 Cohesion: 0.12
@@ -1409,32 +1334,28 @@ Cohesion: 0.12
 Nodes (15): ADDED requirements, Archive Report — stack-alignment, Archive status, Archived path, Artifacts read, Destructive merge guard, Memory observation IDs, MODIFIED requirements (+7 more)
 
 ### Community 205 - "Explore — stack-alignment"
-Cohesion: 0.17
-Nodes (11): 1. Brecha real de deps vs PRD §10, 3. Bindings-status.md — estado de la consulta, 4. Instalar ahora vs diferir (criterio: uso inmediato o fundacional), 5. Riesgos, 6. Preguntas abiertas para specify/plan, apps/api (hoy: nitro, h3, orpc, kysely, pg, OTel completo), apps/web (hoy: 4 deps + 6 devDeps), Correcciones de docs detectadas (parte del objetivo del change) (+3 more)
+Cohesion: 0.11
+Nodes (17): 1. Brecha real de deps vs PRD §10, 2.1 `vendor/i18n` → `@octanejs/i18next`, 2.2 `vendor/icons` → `@octanejs/phosphor-icons`, 2.3 `vendor/otp-input` → `@octanejs/zag` (preferido) o `@octanejs/input-otp`, 2.4 Sidebar colapsable → `@octanejs/resizable-panels`, 2.5 Hallazgo extra: segunda máquina hand-rolled candidata a xstate, 2. Wrappers hand-rolled actuales y su swap a bindings, 3. Bindings-status.md — estado de la consulta (+9 more)
 
-### Community 206 - "Diseño — transactional-email"
-Cohesion: 0.12
-Nodes (16): 10. Skill resolution, 3. Layout de archivos, 4. Contratos y flujo de datos, 5. Delta sobre specs, 6. Docker-compose y Makefile, 7. Estrategia de tests (strict TDD), 9. Riesgos y mitigaciones, Diseño — transactional-email (+8 more)
+### Community 206 - "RequestOtp"
+Cohesion: 0.04
+Nodes (66): RequestOtp, FakeEmailTemplateRenderer, EmailMessage, EmailTemplateRenderer, RenderedEmail, AppEnv, createConsoleEmailSender(), TelemetryEnv (+58 more)
 
 ### Community 207 - "types-contracts.ts"
-Cohesion: 0.06
-Nodes (31): CategoriesContract, CategoryDataColor, categoryDataColorSchema, categoryLimitSchema, categoryNameSchema, categorySchema, categorySearchSchema, CategoryWire (+23 more)
+Cohesion: 0.04
+Nodes (47): CategoriesContract, CategoryDataColor, categoryDataColorSchema, categoryLimitSchema, categoryNameSchema, categorySchema, categorySearchSchema, CategoryWire (+39 more)
 
 ### Community 208 - "Requirements"
 Cohesion: 0.17
 Nodes (11): Email Specification, Purpose, Requirement: Plantilla OTP con copy en español y fallback de texto plano, Requirement: Snapshot del render de la plantilla OTP, Requirement: Tooling de desarrollo y exportación con @octanejs/email-cli, Requirements, Scenario: Código destacado y copy completo en el HTML, Scenario: Exportación de la plantilla OTP en desarrollo (+3 more)
-
-### Community 209 - "O"
-Cohesion: 0.12
-Nodes (16): Eo(), fo(), get(), has(), ho(), Ie(), includes(), indexOf() (+8 more)
 
 ### Community 210 - "素材"
 Cohesion: 0.12
 Nodes (16): 先定图承担什么, 写提示词, 复用、生成，还是交给代码, 实时 3D, 异质素材的单色化统一, 成套素材：角色、道具与图集, 抽象技术的主视觉推导, 文件与说明 (+8 more)
 
 ### Community 211 - "restartBrowser"
-Cohesion: 0.20
-Nodes (14): launchChrome(), finish(), abortTransport(), cleanup(), connectTransport(), launchChrome(), removeFrames(), restartBrowser() (+6 more)
+Cohesion: 0.24
+Nodes (13): abortTransport(), cleanup(), connectTransport(), launchChrome(), removeFrames(), restartBrowser(), saveFatalReport(), send() (+5 more)
 
 ### Community 212 - "Security Audit"
 Cohesion: 0.15
@@ -1442,15 +1363,11 @@ Nodes (13): Anti-patterns, Core principles, Full audit setup, Operating modes, P
 
 ### Community 213 - "Commands"
 Cohesion: 0.12
-Nodes (16): `add` — Add components, `apply` — Apply a preset to an existing project, `build` — Build a custom registry, Commands, Contents, `diff` — Check for updates, `docs` — Get component documentation URLs, Dry-Run Mode (+8 more)
+Nodes (17): `add` — Add components, `apply` — Apply a preset to an existing project, `build` — Build a custom registry, Commands, Contents, `diff` — Check for updates, `docs` — Get component documentation URLs, Dry-Run Mode (+9 more)
 
 ### Community 214 - "TimerRunRepository"
-Cohesion: 0.06
-Nodes (32): InvalidTimerInput, TimerNotFound, GetCurrentTimerDependencies, GetCurrentTimerInput, repo(), run(), HeartbeatTimer, HeartbeatTimerDependencies (+24 more)
-
-### Community 215 - "main.ts"
-Cohesion: 0.11
-Nodes (9): Route, Route, Route, Route, i18n, t, t, t (+1 more)
+Cohesion: 0.05
+Nodes (36): API, Correcciones aplicadas (mismo día, después de la auditoría), Extras que salieron al corregir, InvalidTimerInput, TimerNotFound, GetCurrentTimer, GetCurrentTimerDependencies, GetCurrentTimerInput (+28 more)
 
 ### Community 216 - "RichTextEditor.vue"
 Cohesion: 0.13
@@ -1465,24 +1382,16 @@ Cohesion: 0.12
 Nodes (15): ADDED, Archive Report — backend-auth, Archive status, Archived path, Artifacts read, Delivery / follow-up facts recorded, Destructive merge guard, Domains synced into canonical specs (+7 more)
 
 ### Community 219 - "Requirements"
-Cohesion: 0.12
-Nodes (15): Design System Specification, Purpose, Requirement: Archivo único de tokens con estructura de tres capas, Requirement: Componentes base como atoms/molecules consumiendo solo tokens, Requirement: Sin flash de tema al cargar (anti-FOUC), Requirement: Tokens de estado y foco con contraste AA, Requirement: Variante dark por clase, Requirements (+7 more)
-
-### Community 220 - "contracts/auth.ts"
-Cohesion: 0.20
-Nodes (14): authContract, emailSchema, logoutOutputSchema, otpCodeSchema, requestOtpInputSchema, requestOtpOutputSchema, sessionOutputSchema, ThemeSetting (+6 more)
-
-### Community 221 - "clients.ts"
-Cohesion: 0.12
-Nodes (15): Client, clientEmailSchema, clientLimitSchema, clientNameSchema, clientPhoneSchema, clientSchema, clientsContract, clientSearchSchema (+7 more)
+Cohesion: 0.09
+Nodes (22): Design System Specification, Purpose, Requirement: Archivo único de tokens con estructura de tres capas, Requirement: Componentes base como atoms/molecules consumiendo solo tokens, Requirement: Resolución de tema sin backend con frontera estable, Requirement: Sin flash de tema al cargar (anti-FOUC), Requirement: Tokens de estado y foco con contraste AA, Requirement: Variante dark por clase (+14 more)
 
 ### Community 222 - "Animation Recipes"
-Cohesion: 0.13
+Cohesion: 0.12
 Nodes (15): Accordion / collapse, Animation Recipes, Button press, Drag to dismiss, Drawer / sheet, Dropdown, popover, menu, select, Hold to confirm, Masking a crossfade that won't settle (+7 more)
 
-### Community 223 - "The Build Sequence"
-Cohesion: 0.13
-Nodes (14): 1. Should this animate at all?, 2. What is the purpose?, 3. Pick the tool — cheapest that works, 4. Pick the properties, 5. Easing and duration — or a spring, 6. Interruption and exit, 7. Reduced motion and pointer gating, The Build Sequence (+6 more)
+### Community 223 - "Building Animations"
+Cohesion: 0.12
+Nodes (16): 1. Should this animate at all?, 2. What is the purpose?, 3. Pick the tool — cheapest that works, 4. Pick the properties, 5. Easing and duration — or a spring, 6. Interruption and exit, 7. Reduced motion and pointer gating, Building Animations (+8 more)
 
 ### Community 224 - "tasteskill: Anti-Slop Frontend Skill"
 Cohesion: 0.13
@@ -1493,8 +1402,8 @@ Cohesion: 0.13
 Nodes (15): Appendix B - Canonical Sources (read these before reinventing), Apple Liquid Glass (Apple platforms only), Atlassian, Bootstrap, Carbon, Fluent UI, GOV.UK, Material Web (+7 more)
 
 ### Community 226 - "I"
-Cohesion: 0.20
-Nodes (15): bi(), de(), G(), Hr(), I(), Ir(), Ke(), qr() (+7 more)
+Cohesion: 0.16
+Nodes (19): bi(), de(), G(), Hr(), I(), Ir(), jo(), Ke() (+11 more)
 
 ### Community 227 - "Animation Standards Reference"
 Cohesion: 0.13
@@ -1504,13 +1413,9 @@ Nodes (15): Accessibility, Animation Standards Reference, Asymmetric timing, Coh
 Cohesion: 0.13
 Nodes (14): 1. Visual Theme & Atmosphere, 2. Color Palette & Roles, 3. Typography Rules, 4. Component Stylings, 5. Hero Section, 6. Layout Principles, 7. Responsive Rules, 8. Motion & Interaction (Code-Phase Intent) (+6 more)
 
-### Community 229 - "Telemetry"
-Cohesion: 0.28
-Nodes (7): Telemetry, createTelemetry(), NoopTelemetry, OtelTelemetry, D10 — Smoke tests (qué testea cada app), Commit 2 — `feat(api): scaffold de @crm/api con clean architecture, health y OTel no-op`, Telemetría: no-op por diseño
-
 ### Community 230 - "config-tabs-nuqs"
-Cohesion: 0.10
-Nodes (17): ListTypes, Acceptance, Compatibility note, config-tabs-nuqs, Goal, Open question (a resolver antes de Phase 7), Phase 1 — Skill, Phase 2 — Docs de stack (+9 more)
+Cohesion: 0.13
+Nodes (14): Acceptance, Compatibility note, config-tabs-nuqs, Goal, Open question (a resolver antes de Phase 7), Phase 1 — Skill, Phase 2 — Docs de stack, Phase 3 — Install (+6 more)
 
 ### Community 231 - "Archive Report — frontend-foundation"
 Cohesion: 0.13
@@ -1521,16 +1426,16 @@ Cohesion: 0.33
 Nodes (5): Apply Progress — frontend-foundation, Commits (develop), Estado final de tests, Notas de proceso, TDD Cycle Evidence
 
 ### Community 233 - "Verify Report — frontend-foundation"
-Cohesion: 0.13
-Nodes (14): Auditoría por path (regla §9 de wrappers), Blockers, Comandos de verificación ejecutados, Commits Conventional Commits — PASS (4/4), Detector impeccable, Findings menores (no bloqueantes), Re-verify remediación CRITICAL-1 (acotado, posterior al verify inicial), Recomendación (+6 more)
+Cohesion: 0.10
+Nodes (19): Auditoría por path (regla §9 de wrappers), Blockers, Cobertura por spec (con evidencia), Comandos de verificación ejecutados, Commits Conventional Commits — PASS (4/4), design-system (7/7 requisitos, 12/12 escenarios) — PASS, Detector impeccable, Findings menores (no bloqueantes) (+11 more)
 
 ### Community 234 - "Proposal — monorepo-scaffold"
 Cohesion: 0.13
 Nodes (14): 1. Intent (intención), 2.1 Workspace raíz, 2.2 `apps/api` — `@crm/api` (nitro + h3 + orpc + kysely), 2.3 `apps/web` — `@crm/web` (octanejs/tsrx + vite), 2.4 `packages/`, 2.5 Verificación de versiones (actividad explícita), 2.6 Cierre, 2. Alcance (+6 more)
 
 ### Community 235 - "Archive Report — transactional-email"
-Cohesion: 0.09
-Nodes (21): API, Correcciones aplicadas (mismo día, después de la auditoría), Extras que salieron al corregir, Web, sync(), Structured status and actionContext, ADDED (en canónica), Advertencias de active same-domain change (+13 more)
+Cohesion: 0.11
+Nodes (17): sync(), Structured status and actionContext, ADDED (en canónica), Advertencias de active same-domain change, Archive Report — transactional-email, Archive status, Artifacts read, Destructive merge guard (+9 more)
 
 ### Community 236 - "Find Skills"
 Cohesion: 0.14
@@ -1564,28 +1469,12 @@ Nodes (4): Icons, Icons in Button use data-icon attribute, No sizing classes on 
 Cohesion: 0.14
 Nodes (14): 1. Built-in variants, 2. Tailwind classes via `className`, 3. Add a new variant, 4. Wrapper components, Adding Custom Colors, Border Radius, Changing the Theme, Checking for Updates (+6 more)
 
-### Community 245 - "__class-fixtures.test.ts"
-Cohesion: 0.15
-Nodes (11): BUTTON, classAfter(), classFrom(), HERE, LOGIN_VERIFICATION, NAV_GROUP, NAV_ITEM, OTP_INPUT (+3 more)
-
 ### Community 246 - "Phases"
-Cohesion: 0.19
-Nodes (12): usePersistedQueryState(), Acceptance, Compatibility / breaking changes, Open question (a resolver antes de Phase 3), Phase 1 — Hook `usePersistedQueryState`, Phase 2 — Migration 007: multi-module, Phase 4 — Contract + RPC, Phase 5 — Frontend types-tab (+4 more)
-
-### Community 247 - "isGroupActive"
-Cohesion: 0.33
-Nodes (12): isGroupActive(), isItemActive(), pathnameOf(), 5. Tests (strict_tdd, patrón D10 — puros, sin DOM), Requirement: Estado activo derivado de la URL, Scenario: Item activo en SSR e hidratación, Commit 3 — `feat(web): app shell con sidebar, rutas placeholder y redirect de /`, web-shell (7/7 requisitos, 13/13 escenarios) — PASS (+4 more)
-
-### Community 248 - "client-router.ts"
-Cohesion: 0.26
-Nodes (12): currentPath, getCurrentPath(), handleDocumentClick(), handlePopState(), installClientRouter(), listeners, navigate(), notify() (+4 more)
-
-### Community 249 - "pin-input/OtpInput.vue"
-Cohesion: 0.23
-Nodes (12): cells, emit, firstEmptyIndex(), focusIndex(), handleFocus(), handleInput(), handleKeydown(), handlePaste() (+4 more)
+Cohesion: 0.15
+Nodes (12): Acceptance, Compatibility / breaking changes, Open question (a resolver antes de Phase 3), Phase 1 — Hook `usePersistedQueryState`, Phase 2 — Migration 007: multi-module, Phase 4 — Contract + RPC, Phase 5 — Frontend types-tab, Phase 6 — Frontend type-form (+4 more)
 
 ### Community 250 - "steps"
-Cohesion: 0.46
+Cohesion: 0.50
 Nodes (8): steps, steps, if, name, run, uses, working-directory, steps
 
 ### Community 251 - "CRM-HOME — PRD v4 (web-v3)"
@@ -1601,16 +1490,16 @@ Cohesion: 0.14
 Nodes (13): 1. Intent (intención), 2.1 Design system (tokens + tema), 2.2 App shell (layout + sidebar + rutas placeholder), 2.3 Login + OTP (UI sola), 2.4 Tests (strict_tdd, sin excepción nueva), 2. Alcance, 3. Capabilities, 4. Riesgos y mitigaciones (+5 more)
 
 ### Community 254 - "Verify Report — stack-alignment"
-Cohesion: 0.22
-Nodes (8): Blockers, Evidencia dev/SSR (no re-ejecutada en esta fase), Findings, Review workload / PR boundary, Strict TDD compliance (ACTIVO — testing.strict_tdd: true), Task completion, Veredicto global: PASS CON WARNINGS (0 blockers, 0 critical), Verify Report — stack-alignment
+Cohesion: 0.12
+Nodes (15): 1. vendor-bindings (7 requisitos, 12 escenarios), 2. api (1 requisito, 3 escenarios), 3. web-auth-ui (2 requisitos, 7 escenarios), 4. web-shell (2 requisitos, 7 escenarios), 5. web (3 requisitos, 6 escenarios), 6. design-system (1 requisito, 2 escenarios), Blockers, Evidencia dev/SSR (no re-ejecutada en esta fase) (+7 more)
 
 ### Community 255 - "Proposal — theme-quieter-minimalist"
 Cohesion: 0.14
 Nodes (13): 1. Intent, 2.1 In scope — implementación (PR principal), 2.2 Out of scope (no se toca), 2.3 Estimación de líneas (implementación), 2.4 In scope — governance follow-up (PR secundario, gateado), 2. Scope, 3. Affected areas, 5. Risks (+5 more)
 
 ### Community 257 - "quickstart.md"
-Cohesion: 0.19
-Nodes (4): Archivos, Archivos, Directorios, Archivos
+Cohesion: 0.15
+Nodes (5): Archivos, Archivos, Archivos, Directorios, Archivos
 
 ### Community 258 - "compilerOptions"
 Cohesion: 0.14
@@ -1621,16 +1510,16 @@ Cohesion: 0.14
 Nodes (13): dependsOn, outputs, cache, persistent, $schema, tasks, build, dev (+5 more)
 
 ### Community 260 - "toast"
-Cohesion: 0.24
-Nodes (11): Functions, Sonner API Reference, `toast()` options, `<Toaster />`, Initial Response, Recipes, Setup, Styling — the escalation ladder (+3 more)
+Cohesion: 0.15
+Nodes (11): Functions, Sonner API Reference, `toast()` options, `<Toaster />`, Initial Response, Picking the right call, Recipes, Setup (+3 more)
 
 ### Community 261 - "form"
 Cohesion: 0.15
 Nodes (13): Base UI only props worth knowing (form-wide), CSS variables, Data attributes, form, Form.Control → Field.Control, Form.Field → Field.Root, Form.Label → Field.Label, Form.Message → Field.Error (+5 more)
 
 ### Community 262 - "navigation-menu (Radix `NavigationMenu` → Base UI `NavigationMenu`)"
-Cohesion: 0.15
-Nodes (13): Base UI only props worth knowing (NavigationMenu), Content → NavigationMenu.Content, CSS variable mapping (navigation-menu), Data-attribute mapping (navigation-menu), Gaps / caveats, Indicator → NavigationMenu.Icon (per wrapper ground truth), Item → NavigationMenu.Item, List → NavigationMenu.List (+5 more)
+Cohesion: 0.14
+Nodes (14): Base UI only props worth knowing (NavigationMenu), Content → NavigationMenu.Content, CSS variable mapping (navigation-menu), Data-attribute mapping (navigation-menu), Gaps / caveats, Indicator → NavigationMenu.Icon (per wrapper ground truth), Item → NavigationMenu.Item, Link → NavigationMenu.Link (+6 more)
 
 ### Community 263 - "CDP server guide"
 Cohesion: 0.15
@@ -1645,36 +1534,28 @@ Cohesion: 0.15
 Nodes (13): Avatar always needs AvatarFallback, Button has no isPending or isLoading prop, Callouts use Alert, Card structure, Choosing between overlay components, Component Composition, Contents, Dialog, Sheet, and Drawer always need a Title (+5 more)
 
 ### Community 266 - "Styling & Customization"
-Cohesion: 0.15
-Nodes (13): Built-in variants first, className for layout only, Contents, No manual dark: color overrides, No manual z-index on overlay components, No raw color values for status/state indicators, No space-x-* / space-y-*, Prefer size-* over w-* h-* when equal (+5 more)
+Cohesion: 0.17
+Nodes (12): Built-in variants first, className for layout only, Contents, No manual dark: color overrides, No manual z-index on overlay components, No raw color values for status/state indicators, No space-x-* / space-y-*, Prefer size-* over w-* h-* when equal (+4 more)
 
-### Community 267 - "otp-machine.ts"
-Cohesion: 0.10
-Nodes (22): createOtpMachine(), createOtpMachineDef(), OTP_CODE_LENGTH, OTP_EXPIRES_MINUTES, OTP_MAX_ATTEMPTS, OtpContext, OtpEvent, OtpMachine (+14 more)
+### Community 267 - "Design — stack-alignment"
+Cohesion: 0.11
+Nodes (17): 1. Resumen ejecutivo, 2. Decisiones, 3. Flujo de datos, 4. Archivos tocados, 5. Contratos (estables salvo nota), 6. Orden de commits atómicos (Conventional Commits, husky activo), 7. Plan de tests (STRICT TDD — sin excepción en este change), 8. Rollback y rollout (+9 more)
 
-### Community 268 - "get-client.ts"
-Cohesion: 0.15
-Nodes (6): CreateClient, GetClient, GetClientDependencies, GetClientInput, ListClients, ClientsRouteDependencies
+### Community 268 - "composition-root.ts"
+Cohesion: 0.05
+Nodes (51): ListClients, CreateTask, CreateTaskState, DeleteTask, DeleteTaskState, InvalidStateTransition, GetTask, ListCategoriesByType (+43 more)
 
 ### Community 269 - "kysely/app-repository.ts"
 Cohesion: 0.29
 Nodes (4): ListAppsDependencies, App, AppRepository, KyselyAppRepository
 
-### Community 270 - "client-form.logic.ts"
-Cohesion: 0.26
-Nodes (11): applyClientFormAction(), ClientFormAction, ClientFormMode, ClientFormState, clientFormToApiPayload(), ClientValidationCode, ClientValidationError, firstClientFormError() (+3 more)
-
-### Community 271 - "task-state-form.logic.ts"
-Cohesion: 0.28
-Nodes (11): buildStateSubmitParams(), initialTaskStateFormState(), TASK_STATE_NAME_MAX, TASK_STATE_NAME_MIN, TASK_STATE_ORDER_MIN, TaskStateFormInput, TaskStateFormMode, TaskStateFormState (+3 more)
-
 ### Community 272 - "ODD — web-v3 /schedules (el timer)"
 Cohesion: 0.29
-Nodes (6): Alcance, Backend (agregado), El hallazgo que cambió el alcance, No-goals, ODD — web-v3 /schedules (el timer), SchedulesContract
+Nodes (6): totalSeconds(), Alcance, Backend (agregado), Estado (cerrado 2026-10-28), No-goals, ODD — web-v3 /schedules (el timer)
 
 ### Community 273 - "DESIGN.md — CRM-HOME"
-Cohesion: 0.15
-Nodes (12): 1. Mundo visual, 2.1 Escala primaria (estática, no cambia por tema), 2.2 Tokens semánticos por tema, 2.3 Regla de contraste WCAG 2.2 AA (vinculante), 2. Tokens (fuente única: `apps/web/src/styles/tokens.css`), 3. Tipografía, 4. Espaciado, forma y elevación, 5. Temas (claro/oscuro) (+4 more)
+Cohesion: 0.14
+Nodes (13): 1. Mundo visual, 2.1 Tokens semánticos: paleta Neutro (por defecto), 2.2 Elevación, 2.3 Paletas elegibles, 2.4 Regla de contraste WCAG 2.2 AA (vinculante), 2. Tokens (fuente única: `apps/web-v3/app/assets/css/tokens.css`), 3. Tipografía, 4. Espaciado, forma y elevación (+5 more)
 
 ### Community 274 - "Requirement: Patrón bind-and-wrap seguro para consumir un binding diferido"
 Cohesion: 0.15
@@ -1682,7 +1563,7 @@ Nodes (12): ADDED Requirements, MODIFIED Requirements, Requirement: Diferidos re
 
 ### Community 275 - "build"
 Cohesion: 0.04
-Nodes (61): 1. 什么时候该派发？触发什么模式？, 2. 派发前，主 Agent 要准备的“交接清单”, 3. 主 Agent 如何处理子 Agent 的反馈, 视觉评审派发协议 (主 Agent 专用), build(), lint(), Cierre del change (verificación integral, criterios de éxito §6 de la proposal), Commit 1 — `chore: configura workspace del monorepo (bun workspaces, turbo, compose, env)` (+53 more)
+Nodes (63): 1. 什么时候该派发？触发什么模式？, 2. 派发前，主 Agent 要准备的“交接清单”, 3. 主 Agent 如何处理子 Agent 的反馈, 视觉评审派发协议 (主 Agent 专用), build(), lint(), Purpose, Requirement: Commits Conventional Commits en develop (+55 more)
 
 ### Community 276 - "contrast-check.py"
 Cohesion: 0.28
@@ -1721,8 +1602,8 @@ Cohesion: 0.17
 Nodes (10): Aggressive Escalation Triggers, Guidelines, Initial Response, Operating Posture, Part 1 — Findings table (REQUIRED), Part 2 — Verdict (REQUIRED), Remedial Preference Hierarchy, Required Output Format (+2 more)
 
 ### Community 286 - "apply-progress — theme-quieter-minimalist"
-Cohesion: 0.17
-Nodes (11): `search` — Search registries, block(), apply-progress — theme-quieter-minimalist, Commits landed (develop branch), Desviaciones del design, Files changed, Greps de control (design §2 D5 / proposal §7 SC #4–5), Next recommended phase (+3 more)
+Cohesion: 0.20
+Nodes (9): apply-progress — theme-quieter-minimalist, Commits landed (develop branch), Desviaciones del design, Files changed, Greps de control (design §2 D5 / proposal §7 SC #4–5), Next recommended phase, skill_resolution, Smoke test matrix (design §8.2) — referencia para verificación visual (+1 more)
 
 ### Community 287 - "Tools"
 Cohesion: 0.17
@@ -1730,23 +1611,7 @@ Nodes (11): Configuring Registries, Setup, `shadcn:get_add_command_for_items`, `
 
 ### Community 288 - "3. Decisiones"
 Cohesion: 0.18
-Nodes (11): 3. Decisiones, D11 — Orden de commits atómicos (Conventional Commits, en `develop`), D1 — Workspace raíz y pipeline turbo, D2 — Pinning de versiones (política), D3 — nitro v3 vs v2 con bun (spike acotado), D5 — Health: doble superficie (h3 + orpc) sobre un único caso de uso, D6 — octanejs/tsrx: verificación, pin y escalación (🔴 bloqueante), D7 — Estructura de `apps/web` y frontera de wrappers (+3 more)
-
-### Community 289 - "base-view.helpers.ts"
-Cohesion: 0.36
-Nodes (9): buildBaseViewStorageKey(), buildViewStorageKey(), isValidViewKind(), parsePersistedFilters(), parsePersistedView(), serializeFilters(), VALID_VIEW_KINDS, ViewKind (+1 more)
-
-### Community 290 - "expense-form.logic.ts"
-Cohesion: 0.29
-Nodes (10): applyExpenseFormAction(), ExpenseFormAction, ExpenseFormState, expenseFormToApiPayload(), ExpenseValidationCode, ExpenseValidationError, firstExpenseFormError(), initialExpenseFormState() (+2 more)
-
-### Community 291 - "income-form.logic.ts"
-Cohesion: 0.29
-Nodes (10): applyIncomeFormAction(), firstIncomeFormError(), IncomeFormAction, IncomeFormState, incomeFormToApiPayload(), IncomeValidationCode, IncomeValidationError, initialIncomeFormState() (+2 more)
-
-### Community 292 - "timer-bar.vue"
-Cohesion: 0.18
-Nodes (8): clock, emit, isRunning, onStart(), props, { t }, taskListId, title
+Nodes (11): 3. Decisiones, D11 — Orden de commits atómicos (Conventional Commits, en `develop`), D1 — Workspace raíz y pipeline turbo, D2 — Pinning de versiones (política), D3 — nitro v3 vs v2 con bun (spike acotado), D4 — Estructura de `apps/api` y composition root, D5 — Health: doble superficie (h3 + orpc) sobre un único caso de uso, D6 — octanejs/tsrx: verificación, pin y escalación (🔴 bloqueante) (+3 more)
 
 ### Community 293 - "Feature: Empty / loading state consistente en todas las secciones"
 Cohesion: 0.17
@@ -1824,14 +1689,6 @@ Nodes (11): Component Docs, Examples, and Usage, Component Selection, Current Pr
 Cohesion: 0.12
 Nodes (17): Group 1: Hard Gate (absolute, no exceptions), R-02 — Copywriting, R-03 — Mobile Responsiveness, R-17 — Data & Numbers, R-18 — Testimonials, R-23 — Clarification & Visual Assets, R-24 — Navigation, R-25 — Color Contrast (+9 more)
 
-### Community 315 - "Web fetch recipes"
-Cohesion: 0.12
-Nodes (14): Contents, Dynamic Content and Frames, Failure Diagnosis, Multi-page Retrieval, Output selection, Page Evaluation, Readiness, Request State and Policy (+6 more)
-
-### Community 316 - "ref_pinia"
-Cohesion: 0.33
-Nodes (6): useTheme(), setPreference(), readStoredPreference(), readSystemPrefersDark(), useThemeStore, UserTheme
-
 ### Community 317 - "Tasks flow UX polish (impeccable)"
 Cohesion: 0.18
 Nodes (10): Cierre, Decisiones de scope, Fase 1 — Empty state con CTA, Fase 2 — Right-side drawer real, Fase 3 — Compatibilidad con form existente, Fase 4 — Verificar dark mode + responsive, Fases, Memoria (+2 more)
@@ -1841,12 +1698,12 @@ Cohesion: 0.18
 Nodes (10): 1. Tasks list item — molecule, 2. Empty state — list level, 3. Header — tasks page, 4. Search input, Aesthetic polish — tasks list, Constraints, Diagnosis (from `/tmp/survey-tasks.png`), Plan (+2 more)
 
 ### Community 319 - "Apply Progress — stack-alignment"
-Cohesion: 0.17
-Nodes (11): Apply Progress — stack-alignment, Commit 8 — docs (D-SA2 + correcciones), Desviaciones del design, Esta sesión (continuación final — commits 7 y 8), Estado global, Próximo paso, Tareas restantes, TDD Cycle Evidence (commits 7-8 de esta sesión) (+3 more)
+Cohesion: 0.15
+Nodes (12): Apply Progress — stack-alignment, Commit 7 — gate i18n (rama B: NO se adopta), Commit 8 — docs (D-SA2 + correcciones), Desviaciones del design, Esta sesión (continuación final — commits 7 y 8), Estado global, Próximo paso, Tareas restantes (+4 more)
 
 ### Community 320 - "Work Unit 7 — Cliente RPC web, swap del verifier, login-form y guards del shell"
-Cohesion: 0.13
-Nodes (15): GREEN, GREEN, GREEN, RED, RED, RED, RED, REFACTOR (+7 more)
+Cohesion: 0.12
+Nodes (16): GREEN, GREEN, GREEN, GREEN, RED, RED, RED, REFACTOR (+8 more)
 
 ### Community 321 - "Sync Report — backend-auth"
 Cohesion: 0.18
@@ -1873,16 +1730,12 @@ Cohesion: 0.18
 Nodes (11): Background Grid, Dark Mode Default for No Reason, Excessive Accent Color, Excessive Border Radius, Excessive Glassmorphism, Generic Blue-Purple Gradient, Glow Everywhere, Overly Soft Shadows (+3 more)
 
 ### Community 327 - "Nitro"
-Cohesion: 0.17
-Nodes (11): Activation Contract, Composition root, Decision Gates, Execution Steps, Handler shape, Hard Rules, Local dev loop, Nitro (+3 more)
+Cohesion: 0.18
+Nodes (10): Activation Contract, Composition root, Execution Steps, Handler shape, Hard Rules, Local dev loop, Nitro, Output Contract (+2 more)
 
 ### Community 328 - "LayerFS en crm-home"
 Cohesion: 0.18
 Nodes (10): Archivos, Gotchas del SDK (aprendidos en el smoke test), LayerFS en crm-home, Modelo de permisos (importante), Qué resuelve, Reglas de trabajo con esto, Requisitos, Semántica de publish (clave) (+2 more)
-
-### Community 329 - "Building Animations"
-Cohesion: 0.20
-Nodes (8): Building Animations, Hard Rules, Initial Response, Never Ship, Operating Posture, Output, Recipes, Tone
 
 ### Community 330 - "10. REFERENCE VOCABULARY (Pattern Names the Agent Should Know)"
 Cohesion: 0.20
@@ -1899,14 +1752,6 @@ Nodes (10): 22. STYLE VARIATION ENGINE, Decorative Asset Set, Image Art Directio
 ### Community 333 - "/layers-intro"
 Cohesion: 0.20
 Nodes (9): Capturing work, Design is decision-making, Failure mode signals, How to use these skills, /layers-intro, Principles — apply across all sessions, The framework, The time dimension — probe proactively (+1 more)
-
-### Community 334 - "kysely/client-repository.ts"
-Cohesion: 0.31
-Nodes (3): KyselyClientRepository, ClientDbRow, mapClientRow()
-
-### Community 335 - "toast"
-Cohesion: 0.20
-Nodes (10): Base UI only props worth knowing, CSS variables, Data attributes, toast, Toast.Action → Toast.Action, Toast.Close → Toast.Close, Toast.Description → Toast.Description, Toast.Provider → Toast.Provider (+2 more)
 
 ### Community 336 - "tooltip"
 Cohesion: 0.20
@@ -1931,10 +1776,6 @@ Nodes (4): Reverse image search engines, Web search engines, no(), zt()
 ### Community 341 - "视觉语言"
 Cohesion: 0.20
 Nodes (10): 从整体到局部, 可读性是交付门槛, 图标库也会趋同, 字体与内容, 控件与图标, 焦点与空间, 目录导航, 示例数据要像真的 (+2 more)
-
-### Community 342 - "oRPC (CRM-Home)"
-Cohesion: 0.20
-Nodes (9): Auth middleware (PRD-v2 §6.1, §8.1), Catalog reference, Common mistakes to avoid, Error mapping, How to add a new procedure (5 steps), oRPC (CRM-Home), TanStack Query wiring (web-v2), The single source of truth: `@crm/contract` (+1 more)
 
 ### Community 343 - "AI, LLM, and Agent Hunting"
 Cohesion: 0.20
@@ -1968,22 +1809,6 @@ Nodes (9): Computational amplification attack classes (subagent_type: `general`)
 Cohesion: 0.20
 Nodes (10): API-key and mTLS attack classes (subagent_type: `general`), Browser-session attack classes (subagent_type: `general`), Core discipline (include in every agent prompt for this domain), Federated-identity attack classes (subagent_type: `general`), HTTP framing and cache attack classes (subagent_type: `general`), HTTP-Protocol and Authentication Hunting, MFA, passkey, and account-transition attack classes (subagent_type: `general`), Universal moves (apply across the above) (+2 more)
 
-### Community 351 - "Result"
-Cohesion: 0.10
-Nodes (18): ClientRepository, ConfigRepository, ScheduleRepository, Result, 6.1 `@crm/contract` (new shared package), Client, ClientInput, ClientPatch (+10 more)
-
-### Community 352 - "task-detail-page.logic.ts"
-Cohesion: 0.33
-Nodes (8): buildRemoveParams(), closeDeleteConfirmation(), DeleteConfirmationState, DeleteTaskParams, editUrl(), initialDeleteConfirmationState(), openDeleteConfirmation(), TASKS_LIST_PATH
-
-### Community 353 - "/clients CRUD completo"
-Cohesion: 0.40
-Nodes (4): /clients CRUD completo, Contexto, Tests, Verificación
-
-### Community 354 - "main.ts"
-Cohesion: 0.27
-Nodes (5): bootAuth(), getSession, bootstrap(), queryClient, authRepository
-
 ### Community 355 - "8. Módulos — especificación funcional + visual"
 Cohesion: 0.20
 Nodes (10): 8.1 AppShell (layout de toda la app autenticada), 8.2 Login (`/login`) y OTP (`/login-verification`), 8.3 Dashboard (`/dashboard`), 8.4 Tareas (`/tasks`), 8.5 Schedule (`/schedules`), 8.6 Clients (`/clients`), 8.7 Finance — Income / Expenses / Transfers (Fase 2), 8.8 Config (`/config`) (+2 more)
@@ -1992,13 +1817,9 @@ Nodes (10): 8.1 AppShell (layout de toda la app autenticada), 8.2 Login (`/login
 Cohesion: 0.20
 Nodes (9): Build result, Build strategy for `packages/email`, Conclusion, Environment, Nitro task bundle check, nodemailer × Bun × Mailpit smoke test, npm verification, Pinned versions to use in production `package.json` files (+1 more)
 
-### Community 357 - "compilerOptions"
-Cohesion: 0.29
-Nodes (6): compilerOptions, noEmit, types, extends, include, ./.nuxt/tsconfig.json
-
 ### Community 358 - "Arquitectura del frontend web-v2 (Vue 3)"
-Cohesion: 0.20
-Nodes (8): Archivos, Arquitectura del frontend web-v2 (Vue 3), Bootstrap, Capas y purity, Estado, Formularios y componentes, Qué falta, Router
+Cohesion: 0.18
+Nodes (9): Archivos, Arquitectura del frontend web-v2 (Vue 3), Bootstrap, Capas y purity, Datos, Estado, Formularios y componentes, Qué falta (+1 more)
 
 ### Community 359 - "contract/tsconfig.json"
 Cohesion: 0.20
@@ -2025,8 +1846,8 @@ Cohesion: 0.22
 Nodes (9): Arrow → Arrow, Base UI only props worth knowing (preview-card), Content → Positioner + Popup, CSS variables (preview-card), Data attributes (preview-card), hover-card → preview-card, Portal → Portal, Root → Root (+1 more)
 
 ### Community 365 - "Ei"
-Cohesion: 0.22
-Nodes (9): Ao(), Ei(), He(), it(), Mt(), pr(), To(), w() (+1 more)
+Cohesion: 0.13
+Nodes (15): Ao(), bn(), D(), Ei(), En(), He(), it(), Mt() (+7 more)
 
 ### Community 366 - "Vulnerability Hunting"
 Cohesion: 0.22
@@ -2036,21 +1857,17 @@ Nodes (9): Core hunting method — include in every hunter prompt, Core validati
 Cohesion: 0.22
 Nodes (9): Attachments use Attachment, Chat & Messaging, Contents, Escape hatch: the scroller hooks, Message rows use Message, Message surfaces use Bubble, Scrollable threads use MessageScroller, Streaming, anchoring, and jump-to-latest are built in (+1 more)
 
-### Community 368 - "Zag.js (Vue 3) — CRM-Home"
-Cohesion: 0.22
-Nodes (8): Reference, Styling — keep the tokens rule, The installed components (PRD-v3 §3.1), The OtpInput reference implementation, The three layers, The Vue 3 use pattern (every component looks like this), The wrong / right way, Zag.js (Vue 3) — CRM-Home
+### Community 368 - "S"
+Cohesion: 0.10
+Nodes (24): A(), ai(), an(), cn(), ee(), gr(), jt(), qt() (+16 more)
 
 ### Community 369 - "e2e"
-Cohesion: 0.22
-Nodes (10): services, services, image, options, ports, image, options, ports (+2 more)
+Cohesion: 0.15
+Nodes (14): services, POSTGRES_DB, POSTGRES_PASSWORD, POSTGRES_USER, services, image, options, ports (+6 more)
 
 ### Community 370 - "Delivery Gate (Mandatory)"
 Cohesion: 0.40
 Nodes (5): Block 1: Hard Gate (absolute), Block 2: Purpose-Gate (technique allowed, reason required), Block 3: Liveliness (required to be alive, not just clean), Block 4: Craftsmanship & Quality Locks, Delivery Gate (Mandatory)
-
-### Community 371 - "scripts"
-Cohesion: 0.22
-Nodes (9): scripts, build, dev, lint, prebuild, preview, test, test:watch (+1 more)
 
 ### Community 372 - "Judgment Day — Ledger round 1"
 Cohesion: 0.22
@@ -2061,12 +1878,12 @@ Cohesion: 0.22
 Nodes (8): DataList abstraction + Optimistic UI, Out of scope (deferred), Plan, Scope, Verification, Wave A: DataList molecule, Wave B: Optimistic create (tasks-page), Why
 
 ### Community 374 - "web-v2 — Tasks module implementation (T-11.4 + dependencies)"
-Cohesion: 0.22
-Nodes (8): Acceptance (this feature done when), Commit plan (work-unit), Cross-track rules (apply), Dependency graph (this feature), Out of scope (deferred), Source, Status legend, web-v2 — Tasks module implementation (T-11.4 + dependencies)
+Cohesion: 0.15
+Nodes (12): Acceptance (this feature done when), Commit plan (work-unit), Cross-track rules (apply), Dependency graph (this feature), Out of scope (deferred), Source, Status legend, Tasks (this feature) (+4 more)
 
 ### Community 375 - "ADDED Requirements"
-Cohesion: 0.22
-Nodes (8): ADDED Requirements, Delta for Web, MODIFIED Requirements, Requirement: Dependencias de bindings pineadas en apps/web, Requirement: Wrappers mínimos de toast y error-boundary bajo vendor/, Scenario: Deps presentes y pineadas, Scenario: Error-boundary resuelto según verificación, Scenario: Toast confinado al wrapper
+Cohesion: 0.15
+Nodes (12): ADDED Requirements, Delta for Web, MODIFIED Requirements, Requirement: Dependencias de bindings pineadas en apps/web, Requirement: i18next con español por defecto, Requirement: Wrappers mínimos de toast y error-boundary bajo vendor/, Scenario: Contrato i18n intacto, Scenario: Decisión del swap documentada (+4 more)
 
 ### Community 376 - "6.1 `DESIGN.md` — 5 reescrituras a aplicar"
 Cohesion: 0.22
@@ -2079,10 +1896,6 @@ Nodes (9): 3.1 `apps/web/src/styles/tokens.css`, 3.2 `apps/web/src/components/at
 ### Community 378 - "Sync Report — theme-quieter-minimalist"
 Cohesion: 0.22
 Nodes (8): Active same-domain change warnings, Annotation stripping audit, Key Learnings, Operations applied, skill_resolution, Status: PASS, Sync Report — theme-quieter-minimalist, Verificación cruzada
-
-### Community 379 - "Dispatch oRPC y mapeo de errores"
-Cohesion: 0.20
-Nodes (7): Archivos, Cobertura del contrato, Dispatch oRPC y mapeo de errores, Envelope de transporte, Por qué un dispatcher manual, Rutas fuera del contrato, Tests relacionados
 
 ### Community 380 - "accordion"
 Cohesion: 0.22
@@ -2101,16 +1914,16 @@ Cohesion: 0.22
 Nodes (9): prd, product, project, description, docs, language_ui, name, platform (+1 more)
 
 ### Community 384 - "Contrato compartido y esquemas zod"
-Cohesion: 0.22
-Nodes (7): Archivos, Consumo, Contrato compartido y esquemas zod, Contrato nuevo y paquete legacy conviven, Detalle a corregir, Dos formas por dominio, Routers oRPC
+Cohesion: 0.25
+Nodes (6): Archivos, Consumo, Contrato compartido y esquemas zod, Contrato nuevo y paquete legacy conviven, Detalle a corregir, Dos formas por dominio
 
 ### Community 385 - "Desarrollo local y observabilidad"
 Cohesion: 0.22
 Nodes (7): Archivos, Checklist de arranque local, Commits, Desarrollo local y observabilidad, Migraciones, Servicios locales, Variables de entorno
 
 ### Community 386 - "env"
-Cohesion: 0.25
-Nodes (9): env, DATABASE_URL, EMAIL_DRAIN_INTERVAL_MS, MAILPIT_URL, SESSION_COOKIE_SECURE, SMTP_URL, TEST_DATABASE_URL, WEB_ORIGINS (+1 more)
+Cohesion: 0.17
+Nodes (13): env, DATABASE_URL, EMAIL_DRAIN_INTERVAL_MS, MAILPIT_URL, SESSION_COOKIE_SECURE, SMTP_URL, TEST_DATABASE_URL, WEB_ORIGINS (+5 more)
 
 ### Community 387 - "Feature: La 404 se ve con la sesión abierta"
 Cohesion: 0.20
@@ -2137,36 +1950,28 @@ Cohesion: 0.25
 Nodes (7): Disciplines — what keeps observation honest, /layers-observed-behaviour, Techniques, The decisions this layer makes, To plan a study, To synthesise material, Working with the designer
 
 ### Community 393 - "slider"
-Cohesion: 0.10
-Nodes (19): Base UI only props worth knowing (checkbox), Base UI only props worth knowing (slider), Base UI only props worth knowing (switch), checkbox, Checkbox.Indicator → Checkbox.Indicator, Checkbox.Root → Checkbox.Root, Data-attribute mapping (checkbox), Data-attribute mapping (slider) (+11 more)
+Cohesion: 0.11
+Nodes (17): Base UI only props worth knowing (checkbox), Base UI only props worth knowing (radio-group), Base UI only props worth knowing (switch), checkbox, Checkbox.Indicator → Checkbox.Indicator, Checkbox.Root → Checkbox.Root, Data-attribute mapping (checkbox), Data-attribute mapping (radio-group) (+9 more)
 
 ### Community 395 - "Registry Authoring and Addresses"
 Cohesion: 0.25
 Nodes (8): Address Schemes, Build and Verify, GitHub Registries, Include, Mental Model, Registry Authoring and Addresses, Registry Dependencies, Root `registry.json`
 
 ### Community 396 - "ci.yml"
-Cohesion: 0.17
-Nodes (11): concurrency, cancel-in-progress, group, env, BUN_VERSION, jobs, verify, name (+3 more)
+Cohesion: 0.13
+Nodes (14): concurrency, cancel-in-progress, group, env, BUN_VERSION, NODE_VERSION, jobs, verify (+6 more)
 
 ### Community 397 - "scripts"
 Cohesion: 0.22
 Nodes (9): scripts, build, db:migrate, dev, lint, test, test:db, test:db:setup (+1 more)
-
-### Community 398 - "env"
-Cohesion: 0.50
-Nodes (4): POSTGRES_DB, POSTGRES_PASSWORD, POSTGRES_USER, env
-
-### Community 399 - "scroll-area"
-Cohesion: 0.22
-Nodes (9): Base UI only props worth knowing, CSS variables, Data attributes, scroll-area, ScrollArea.Corner → ScrollArea.Corner, ScrollArea.Root → ScrollArea.Root, ScrollArea.Viewport → ScrollArea.Viewport, ScrollAreaScrollbar → ScrollArea.Scrollbar (+1 more)
 
 ### Community 400 - "Aesthetic 2026-Q4 pages — STATUS"
 Cohesion: 0.25
 Nodes (7): Aesthetic 2026-Q4 pages — STATUS, Commits entregados, Decisiones de implementación, Deuda pendiente (no bloquea), Estado por task, Referencias, Tesis de diseño
 
 ### Community 401 - "/expenses module (MVP completo)"
-Cohesion: 0.07
-Nodes (27): income(), Contexto, /expenses module (MVP completo), Reuso desde /incomes, Schema (tabla `expense`), Tasks (un commit por task), Tests, Verificación (+19 more)
+Cohesion: 0.08
+Nodes (24): income(), Contexto, /expenses module (MVP completo), Reuso desde /incomes, Schema (tabla `expense`), Tasks (un commit por task), Tests, Verificación (+16 more)
 
 ### Community 402 - "Estado de web-v3 — handover"
 Cohesion: 0.25
@@ -2177,24 +1982,20 @@ Cohesion: 0.25
 Nodes (7): 1. Estado real del repo, 2. Restricciones del entorno, 3. Riesgos del scaffold, 4. Hipótesis de estructura de monorepo, 5. Preguntas abiertas para specify/plan, 6. Recomendación de siguiente fase, Explore — monorepo-scaffold
 
 ### Community 404 - "Requirement: Sidebar redimensionable con colapso y estado persistido"
-Cohesion: 0.25
-Nodes (7): Delta for Web Shell, MODIFIED Requirements, Requirement: Sidebar redimensionable con colapso y estado persistido, Scenario: Colapso persistido entre páginas, Scenario: Resize por arrastre dentro de límites, Scenario: Snapshot SSR estable, Scenario: Toggle y drag-handle operables por teclado
+Cohesion: 0.17
+Nodes (11): Delta for Web Shell, MODIFIED Requirements, Requirement: Sidebar redimensionable con colapso y estado persistido, Requirement: Íconos vía wrapper vendor/icons con set cerrado, Scenario: Colapso persistido entre páginas, Scenario: Contrato de Icon intacto, Scenario: Imports de íconos auditables, Scenario: Resize por arrastre dentro de límites (+3 more)
 
 ### Community 405 - "Sync Report — stack-alignment"
 Cohesion: 0.25
 Nodes (7): ADDED Requirements, Domains synced, MODIFIED Requirements, Notes, REMOVED Requirements, Same-domain active change warnings, Sync Report — stack-alignment
-
-### Community 406 - "schedules.ts"
-Cohesion: 0.12
-Nodes (14): healthContract, healthOutputSchema, createScheduleInputSchema, listSchedulesInputSchema, removeScheduleInputSchema, Schedule, scheduleAmountSchema, scheduleDateSchema (+6 more)
 
 ### Community 407 - "Tasks — theme-quieter-minimalist"
 Cohesion: 0.25
 Nodes (7): Residual governance follow-up (NOT apply tasks — out of scope this phase), Review Workload Forecast, Slice A — tokens.css palette rewrite (light + dark), Slice B — component class fixes (4 components), Tasks, Tasks — theme-quieter-minimalist, Work unit grouping
 
 ### Community 408 - "Suites de pruebas y guardas de arquitectura"
-Cohesion: 0.25
-Nodes (6): Archivos, Frontends, Guardas de arquitectura, Qué no está cubierto, Runners, Suites de pruebas y guardas de arquitectura
+Cohesion: 0.29
+Nodes (5): Archivos, Guardas de arquitectura, Qué no está cubierto, Runners, Suites de pruebas y guardas de arquitectura
 
 ### Community 409 - "Part 1: AI Slop Patterns (Warning Signs)"
 Cohesion: 0.25
@@ -2264,9 +2065,9 @@ Nodes (7): CopyChecker, CopySeeker, Decopy.ai, General Web APIs, Pic Detective, 
 Cohesion: 0.29
 Nodes (7): EUIPO eSearch, IMPI MARCia, INPIT GrIP, IP Australia, IPONZ, TMDN DesignView and TMview, Trademarks and Designs
 
-### Community 426 - "ODD — web-v3 dashboard MVP"
-Cohesion: 0.29
-Nodes (6): reduce(), Alcance, Contrato (fuentes normativas), Estado (cerrado 2026-10-28), No-goals, ODD — web-v3 dashboard MVP
+### Community 426 - "use-auth.ts"
+Cohesion: 0.05
+Nodes (46): Web, AuthCallError, AuthErrorCode, fetchSession(), logout(), ORPC_CODE_TO_AUTH_ERROR, requestOtp(), STATUS_TO_AUTH_ERROR (+38 more)
 
 ### Community 427 - "截图和录屏"
 Cohesion: 0.29
@@ -2281,40 +2082,24 @@ Cohesion: 0.29
 Nodes (7): 交付检查与停止, 任务工作区, 优先级与边界, 存量项目续作, 工具的命令目录与输出, 开始任务, 过程文件放哪
 
 ### Community 430 - "scripts"
-Cohesion: 0.29
-Nodes (7): scripts, build, dev, lint, preview, test, typecheck
-
-### Community 431 - "finance-collapsed.ts"
-Cohesion: 0.48
-Nodes (5): loadFinanceCollapsed(), parseFinanceCollapsed(), readStorage(), saveFinanceCollapsed(), writeStorage()
-
-### Community 432 - "Capas del backend y puertos de dominio"
-Cohesion: 0.29
-Nodes (7): Aislamiento multi-usuario, Capas del backend y puertos de dominio, Casos de uso, Criterios de prueba, Extensión, Guardas de arquitectura, Puertos
-
-### Community 433 - "scripts"
 Cohesion: 0.25
 Nodes (8): scripts, build, dev, lint, postinstall, test, typecheck, typecheck:e2e
 
-### Community 434 - "types-routes.ts"
-Cohesion: 0.06
-Nodes (27): CreateCategory, RemoveCategory, CreateCurrency, CreateCurrencyDependencies, CreateCurrencyInput, InvalidCurrencyInput, ListApps, ListCurrencies (+19 more)
+### Community 432 - "Capas del backend y puertos de dominio"
+Cohesion: 0.33
+Nodes (6): Aislamiento multi-usuario, Capas del backend y puertos de dominio, Casos de uso, Criterios de prueba, Extensión, Guardas de arquitectura
 
-### Community 435 - "compilerOptions"
-Cohesion: 0.29
-Nodes (6): compilerOptions, exactOptionalPropertyTypes, noUncheckedIndexedAccess, strict, extends, ./.nuxt/tsconfig.json
+### Community 434 - "config-routes.ts"
+Cohesion: 0.13
+Nodes (8): CreateCurrency, InvalidCurrencyInput, ListApps, ListCurrencies, createCreateCurrencyHandler(), createCurrencyInputSchema, createListAppsHandler(), createListCurrenciesHandler()
 
 ### Community 436 - "12. Routing en archivo único (requirement v4)"
 Cohesion: 0.29
 Nodes (7): 12.1 Configuración, 12.2 Tabla de rutas (`app/router/routes.ts`), 12.3 Layouts por meta, 12.4 Guards como middleware de ruta, 12.5 Search params tipados (sucesor de nuqs), 12.6 Anti-regresión, 12. Routing en archivo único (requirement v4)
 
 ### Community 437 - "TypeRepository"
-Cohesion: 0.13
-Nodes (7): CreateType, InvalidTypeInput, TypeNotFound, RemoveType, RemoveTypeDependencies, RemoveTypeInput, Phase 3 — Backend domain + use cases
-
-### Community 438 - "Requirements"
-Cohesion: 0.09
-Nodes (22): Purpose, Requirement: Commits Conventional Commits en develop, Requirement: Paquetes compartidos @crm/tsconfig y @crm/types, Requirement: Pipeline turborepo con fallback bun --filter, Requirement: Smoke tests verdes en workspace raíz, Requirement: Tooling de entorno (docker-compose, .env.example, .gitignore, Makefile), Requirement: Verificación y pinning de versiones (bloqueante), Requirement: Workspace bun con workspaces `apps/*` y `packages/*` (+14 more)
+Cohesion: 0.11
+Nodes (16): CreateType, CreateTypeDependencies, InvalidTypeInput, TypeNotFound, RemoveType, RemoveTypeDependencies, RemoveTypeInput, UpdateType (+8 more)
 
 ### Community 439 - "Supply Chain and Release Hunting"
 Cohesion: 0.22
@@ -2325,8 +2110,8 @@ Cohesion: 0.29
 Nodes (6): Delta for Web, MODIFIED Requirements, Requirement: Redirect de la ruta raíz según sesión, Scenario: Middleware testeable sin DOM, Scenario: Redirect 302 a /dashboard con sesión activa, Scenario: Redirect 302 a /login sin sesión
 
 ### Community 441 - "Spike WU0 — npm verification gate"
-Cohesion: 0.15
-Nodes (12): Análisis de compatibilidad, Apply Progress — change `tasks`, Checklist de verificación (RED), Estado de las WUs restantes, GREEN — evidencia de registry, Próximo attempt — recomendación, REFACTOR — cierre de WU0, Smoke — superficie pública observada (+4 more)
+Cohesion: 0.11
+Nodes (15): databaseUrl, cleanupTasksTables(), Análisis de compatibilidad, Apply Progress — change `tasks`, Checklist de verificación (RED), Estado de las WUs restantes, GREEN — evidencia de registry, Próximo attempt — recomendación (+7 more)
 
 ### Community 442 - "git"
 Cohesion: 0.29
@@ -2345,12 +2130,8 @@ Cohesion: 0.29
 Nodes (7): change, reason, testing, runner, scope, strict_tdd, tdd_exceptions
 
 ### Community 446 - "Composition root y superficie HTTP"
-Cohesion: 0.29
-Nodes (7): Arranque, Composition root y superficie HTTP, CORS de desarrollo, Drenaje de emails en proceso, Modo degradado sin base de datos, Tareas programadas de nitro, Tests relacionados
-
-### Community 447 - "use-octane-query.ts"
 Cohesion: 0.33
-Nodes (7): errorMessage(), Fetcher, getQueryClient(), OctaneQueryResult, shallowChanged(), toContract(), useOctaneQuery()
+Nodes (6): Arranque, Composition root y superficie HTTP, CORS de desarrollo, Drenaje de emails en proceso, Modo degradado sin base de datos, Tareas programadas de nitro
 
 ### Community 448 - "web.json"
 Cohesion: 0.29
@@ -2412,21 +2193,9 @@ Nodes (5): Callback signature rule, Consumer-side prop changes (call sites, not 
 Cohesion: 0.33
 Nodes (5): interface, display_name, icon_large, icon_small, short_description
 
-### Community 463 - "Vendor wrapper: `@octanejs/dnd-kit`"
-Cohesion: 0.33
-Nodes (5): 1. Encapsula, 2. API pública, 3. Regla §9 (gate), 4. Patrón SSR (§D8), Vendor wrapper: `@octanejs/dnd-kit`
-
-### Community 464 - "Vendor wrapper: `@octanejs/lexical`"
-Cohesion: 0.33
-Nodes (5): 1. Encapsula, 2. API pública, 3. Regla §9 (gate), 4. Patrón SSR (§D8), Vendor wrapper: `@octanejs/lexical`
-
 ### Community 465 - "DragList.vue"
 Cohesion: 0.40
 Nodes (5): emit, onEnd(), props, vue-draggable-plus@^0.6.0, vue-draggable-plus
-
-### Community 466 - "time-donut.vue"
-Cohesion: 0.33
-Nodes (4): arcs, props, { t }, total
 
 ### Community 467 - "11. Arquitectura y stack"
 Cohesion: 0.33
@@ -2474,7 +2243,7 @@ Nodes (5): compilerOptions, types, extends, ./base.json, $schema
 
 ### Community 479 - "AGENTS.md"
 Cohesion: 0.40
-Nodes (4): antislop, Design & agent skills (web-v3), graphify, OpenWiki
+Nodes (4): antislop, Design & agent skills (web), graphify, OpenWiki
 
 ### Community 480 - "12. THE BLOCK LIBRARY (Contract - Implementations Land Here Iteratively)"
 Cohesion: 0.40
@@ -2489,8 +2258,8 @@ Cohesion: 0.40
 Nodes (5): 8.A Token Strategy (pick one, stick to it), 8.B Do Not Prescribe Specific Colors Here, 8.C Default Mode, 8.D Test in Both Modes Before Finishing, 8. DARK MODE PROTOCOL
 
 ### Community 483 - "Config flow — full implementation"
-Cohesion: 0.13
-Nodes (14): Architectural decisions, Config flow — full implementation, Implementation notes vs. the original plan, Migration contract, Out of scope, Phase 0 — Feature doc + planning (this file) ✅, Phase 1 — Backend: extend session, add updateTheme ✅, Phase 2 — Frontend: ThemeSelect molecule ✅ (+6 more)
+Cohesion: 0.14
+Nodes (14): createUpdateThemeHandler(), Config flow — full implementation, Implementation notes vs. the original plan, Migration contract, Out of scope, Phase 0 — Feature doc + planning (this file) ✅, Phase 1 — Backend: extend session, add updateTheme ✅, Phase 2 — Frontend: ThemeSelect molecule ✅ (+6 more)
 
 ### Community 484 - "Spring Animations"
 Cohesion: 0.40
@@ -2520,29 +2289,21 @@ Nodes (11): candidatePrefix(), item(), motionBatch(), progress(), quoteArg(), re
 Cohesion: 0.40
 Nodes (5): nn(), pe(), rn(), tn(), Tt()
 
-### Community 491 - "vendor/hooks — wrapper de `@octanejs/usehooks-ts` (D-SA5)"
-Cohesion: 0.40
-Nodes (4): Cohorte host-safe re-exportada, Hooks AUSENTES (decisión explícita, no descuido), Reglas, vendor/hooks — wrapper de `@octanejs/usehooks-ts` (D-SA5)
-
 ### Community 493 - "5. Alcance — MVP y fases"
 Cohesion: 0.40
 Nodes (5): 5. Alcance — MVP y fases, Fase 1 (MVP), Fase 2, Fase 3 (futuro, fuera de compromiso), No-goals (explícitos)
-
-### Community 494 - "use-timer.test.ts"
-Cohesion: 0.29
-Nodes (5): getCurrentTimer, heartbeatTimer, listTimerRuns, startTimer, stopTimer
 
 ### Community 495 - "Pre-proposal state — transactional-email"
 Cohesion: 0.40
 Nodes (4): Design flags for sdd-design (from explore, not blocking proposal), Pre-proposal state — transactional-email, Product decisions — CONFIRMED by product owner (2026-09-09), Risks carried
 
-### Community 497 - "ref_vue"
-Cohesion: 0.05
-Nodes (30): icon, props, sizeValue, getIcon(), ICON_NAMES, iconMap, PhosphorName, PhosphorWeight (+22 more)
+### Community 497 - "vitest"
+Cohesion: 0.04
+Nodes (79): dataColorFgVar(), dayKey(), dueBucket, filterTasks(), isDueWithinDays(), moveNeighbors(), sortColumns(), Task (+71 more)
 
 ### Community 498 - "client"
-Cohesion: 0.06
-Nodes (38): client(), Alcance, Backend (agregado), Contrato (fuentes normativas), Estado (cerrado 2026-10-28), No-goals (y por qué), ODD — web-v3 /clients, Pendiente (+30 more)
+Cohesion: 0.05
+Nodes (40): client(), /clients CRUD completo, Contexto, Tests, Verificación, Alcance, Backend (agregado), Contrato (fuentes normativas) (+32 more)
 
 ### Community 499 - "exceptions"
 Cohesion: 0.40
@@ -2551,10 +2312,6 @@ Nodes (5): default, exceptions, change, strategy, delivery_strategy
 ### Community 500 - "tsconfig/package.json"
 Cohesion: 0.40
 Nodes (4): name, private, type, version
-
-### Community 501 - "types/tsconfig.json"
-Cohesion: 0.40
-Nodes (4): extends, include, @crm/tsconfig/base.json, $schema
 
 ### Community 503 - "7. DIAL DEFINITIONS (Technical Reference)"
 Cohesion: 0.50
@@ -2600,14 +2357,6 @@ Nodes (13): Delta para design-system, MODIFIED Requirements, Requirement: Regla 
 Cohesion: 0.50
 Nodes (4): 先盘点特有对象与状态, 游玩与强手感操控, 素材与渲染, 过程即玩法
 
-### Community 514 - "vendor/toast — wrapper de `@octanejs/sonner` (D-SA5)"
-Cohesion: 0.50
-Nodes (3): Reglas, Superficie, vendor/toast — wrapper de `@octanejs/sonner` (D-SA5)
-
-### Community 515 - "@crm/web-v3"
-Cohesion: 0.50
-Nodes (3): Commands, Conventions, @crm/web-v3
-
 ### Community 516 - "10. Componentes transversales"
 Cohesion: 0.50
 Nodes (4): 10.1 BaseView, 10.2 EditDrawer, 10.3 Regla de wrappers (aislamiento de librerías, machine-enforced), 10. Componentes transversales
@@ -2624,17 +2373,13 @@ Nodes (3): 响应式与验证重点, 布局与视口, 精准还原
 Cohesion: 0.67
 Nodes (3): 1. 全新界面与改版评审（打分制）, 2. 存量已有界面润色评审（只对齐规范，不打分）, 视觉与交互评审手册 (子 Agent 专用)
 
-### Community 522 - "Auditoría web-v3 + API nueva — 2026-10-29"
-Cohesion: 0.14
-Nodes (12): Auditoría web-v3 + API nueva — 2026-10-29, CRÍTICO, Falsos positivos de la segunda ronda (descartados con evidencia), HIGH, Segunda ronda (GGA sobre el alcance ya corregido), Veredictos de GGA por lote, Web, GetCurrentTimer (+4 more)
-
-### Community 524 - "ODD — web-v3 config"
+### Community 522 - "ListClientDependencies"
 Cohesion: 0.33
-Nodes (5): Alcance (decisión de producto 2026-10-28), Contrato (fuentes normativas), Estado (BaseView + drawer, cerrado 2026-10-28, 2ª entrega), No-goals, ODD — web-v3 config
+Nodes (4): Falsos positivos de la segunda ronda (descartados con evidencia), Segunda ronda (GGA sobre el alcance ya corregido), Web, ListClientDependencies
 
 ### Community 525 - "Fases"
-Cohesion: 0.18
-Nodes (10): Cierre, Decisiones de scope, Fase A — Detail page real (load + display + delete + edit toggle), Fase C — Tasks-config: states CRUD + reorder, Fase D — TaskCard real en list view + click to detail, Fase E — Move task (control simple), Fases, Memoria (+2 more)
+Cohesion: 0.17
+Nodes (11): Cierre, Decisiones de scope, Fase A — Detail page real (load + display + delete + edit toggle), Fase B — TaskForm real (create + edit), Fase C — Tasks-config: states CRUD + reorder, Fase D — TaskCard real en list view + click to detail, Fase E — Move task (control simple), Fases (+3 more)
 
 ### Community 527 - "15. Coexistencia y cutover"
 Cohesion: 0.67
@@ -2652,37 +2397,25 @@ Nodes (3): 9.1 Anatomía del drawer (patrón transversal), 9.2 Especificación p
 Cohesion: 1.00
 Nodes (3): recordTiming(), sample(), tick()
 
-### Community 536 - "shellRoute"
-Cohesion: 0.07
-Nodes (29): authRoute(), shellRoute(), 3. Estructura de archivos (cambios), D5 — Helper `shellRoute` / `authRoute` y tabla generada desde lista canónica, web delta (6/6 requisitos, 8/8 escenarios) — PASS, 8.1 Cliente RPC (`apps/web/src/lib/api/rpc.ts`), 8.2 OtpVerifier real (`apps/web/src/lib/otp/rpc-verifier.ts`), 8.3 Swap en `otp-form.tsrx` (+21 more)
+### Community 536 - "Requirement: Guard de sesión en las rutas del shell"
+Cohesion: 0.18
+Nodes (10): ADDED Requirements, Delta for Web Shell, MODIFIED Requirements, Requirement: Guard de sesión en las rutas del shell, Requirement: Rutas destino del shell como placeholders protegidos, Scenario: Con sesión continúa al shell, Scenario: Guard testeable sin DOM, Scenario: Placeholder renderiza dentro del shell con sesión (+2 more)
 
 ### Community 537 - "The Sonner Principles (Building Loved Components)"
 Cohesion: 0.40
 Nodes (5): Asymmetric enter/exit timing, Cohesion matters, Review your work the next day, The opacity + height combination, The Sonner Principles (Building Loved Components)
 
-### Community 538 - "TDD Cycle Evidence"
-Cohesion: 0.27
-Nodes (8): KanbanRow, moveItem(), sortByOrder(), TDD Cycle Evidence, RED (i18n auto-detection debe fallar primero), REFACTOR, TRIANGULATE, Work Unit 10 — Catálogo i18n (43 claves `tasks.*`) + validación cliente + helpers kanban
-
-### Community 539 - "9. Estructura tentativa (para proposal, no implementación)"
-Cohesion: 0.40
-Nodes (5): 9. Estructura tentativa (para proposal, no implementación), Backend — `apps/api/src/`, Backend — `packages/types/src/contracts/`, Frontend — `apps/web/src/`, Frontend — i18n
+### Community 539 - "Explore — tasks"
+Cohesion: 0.14
+Nodes (13): 10. Skill resolution, 11. Lo que la fase siguiente (proposal) debe llevar al product owner, 12. Resumen ejecutivo, 1. Resumen ejecutivo, 4. Requisitos PRD §8.3 + §11 + §MVP Fase 1 (fuente de verdad), 7. Restricciones vinculantes (no negociables), 8. Riesgos y mitigaciones, 9. Estructura tentativa (para proposal, no implementación) (+5 more)
 
 ### Community 540 - "helpers.ts"
 Cohesion: 0.20
-Nodes (10): @playwright/test@^1.50.0, cleanupE2eData(), DELETES, E2E_EMAIL_PREFIX, login(), MailpitMessage, mailpitMessages(), uniqueEmail() (+2 more)
+Nodes (11): @playwright/test@^1.50.0, cleanupE2eData(), DELETES, E2E_EMAIL_PREFIX, login(), MailpitMessage, mailpitMessages(), uniqueEmail() (+3 more)
 
-### Community 541 - "Work Unit 7 — Cliente RPC web multi-contract + rpc-verifier swap"
-Cohesion: 0.40
-Nodes (5): GREEN, RED, REFACTOR, TRIANGULATE, Work Unit 7 — Cliente RPC web multi-contract + rpc-verifier swap
-
-### Community 542 - "ref_orpc_contract"
-Cohesion: 0.17
-Nodes (10): 2. Types contract (`packages/types/`), ConfigContract, CreateCurrencyInput, createCurrencyInputSchema, CurrencyWire, currencyWireSchema, ListAppsOutput, listAppsOutputSchema (+2 more)
-
-### Community 543 - "tasks-form.test.ts"
-Cohesion: 0.42
-Nodes (7): mapFormInputToTaskEntity(), mapTaskEntityToFormInput(), resetCategoryIfIncompatible(), TaskEntity, TaskFormInput, baseEntity, GREEN
+### Community 542 - "useConfig"
+Cohesion: 0.07
+Nodes (80): MEDIUM, AppModule, Category, categoryTypeName(), Currency, filterCategories(), filterCurrencies(), filterStates() (+72 more)
 
 ### Community 545 - "Decisiones"
 Cohesion: 0.22
@@ -2692,41 +2425,29 @@ Nodes (8): 1. Las pantallas muestran lo que la API tiene, 2. La categoría es te
 Cohesion: 0.22
 Nodes (8): ADDED Requirements, Requirement: Ruta /tasks-config del shell sin item de nav (accedida por ruedita), Scenario: Acceso por ruedita con tooltip, Scenario: Guard de sesión heredado del helper, Scenario: SHELL_ROUTES permanece intacto tras el change, Scenario: /tasks-config registrada con shellRoute pero sin item de nav, Scenario: tree.test.ts sigue verde, Web Shell Specification (delta — change `tasks`)
 
-### Community 548 - "Componente `BaseView`"
-Cohesion: 0.25
-Nodes (7): F(), Componente `BaseView`, Contrato, Ejemplo de uso, Firma, Persistencia localStorage, Regla §D2: NO fork por módulo
-
 ### Community 567 - "antislop"
-Cohesion: 0.22
-Nodes (8): Already installed, and the user asks how to update, antislop, Core Principle, First-Run Install Wizard, Functional Patterns, Part 2: Mandatory Rules (R-01 to R-38, grouped), Two Usage Modes, What This Is (and What It Isn't)
+Cohesion: 0.15
+Nodes (12): Already installed, and the user asks how to update, antislop, Core Principle, Design Read (how the dials are set), First-Run Install Wizard, Functional Patterns, Levers (how the dials become visual decisions), Part 2: Mandatory Rules (R-01 to R-38, grouped) (+4 more)
 
 ### Community 568 - "Critical Rules"
 Cohesion: 0.25
 Nodes (8): Chat & Messaging → [chat.md](./rules/chat.md), CLI, Component Structure → [composition.md](./rules/composition.md), Critical Rules, Forms & Inputs → [forms.md](./rules/forms.md), Icons → [icons.md](./rules/icons.md), Styling & Tailwind → [styling.md](./rules/styling.md), Use Components, Not Custom Markup → [composition.md](./rules/composition.md)
 
 ### Community 569 - "with"
-Cohesion: 0.25
-Nodes (8): with, bun-version, if-no-files-found, key, name, path, restore-keys, retention-days
-
-### Community 571 - "Tasks — frontend-foundation"
-Cohesion: 0.29
-Nodes (6): OtpState, Commit 2 — `feat(web): componentes base y wrappers vendor/icons y vendor/otp-input`, Commit 4 — `feat(web): login y verificación OTP (UI)`, Review Workload Forecast, Tasks — frontend-foundation, Verificación final del change (post-commit 4, antes de archive)
+Cohesion: 0.22
+Nodes (9): with, bun-version, if-no-files-found, key, name, node-version, path, restore-keys (+1 more)
 
 ### Community 572 - "ODD — web-v3 /tasks (kanban + drawer)"
-Cohesion: 0.29
-Nodes (6): Alcance, Contrato (fuentes normativas), Estado (cerrado 2026-10-28), No-goals, ODD — web-v3 /tasks (kanban + drawer), Pendiente
-
-### Community 573 - "expandTarget"
-Cohesion: 0.33
-Nodes (7): expandTarget(), fail(), localFiles, localPath(), localSourceHints(), privatePath(), resolveTarget()
+Cohesion: 0.25
+Nodes (7): asTypeForForm(), Alcance, Contrato (fuentes normativas), Estado (cerrado 2026-10-28), No-goals, ODD — web-v3 /tasks (kanban + drawer), Pendiente
 
 ### Community 574 - "Search the Web with Moli"
 Cohesion: 0.40
 Nodes (5): Fast Path, Operating Rules, Parallel Execution, Search the Web with Moli, Workflow
 
-### Community 575 - "Requirement: Wrapper vendor/otp-input con contrato estable"
-Cohesion: 0.29
-Nodes (6): Delta for Web Auth UI, MODIFIED Requirements, Requirement: Wrapper vendor/otp-input con contrato estable, Scenario: Contrato público intacto tras el swap, Scenario: Máquina testeable sin DOM, Scenario: Regla de wrapper auditable
+### Community 575 - "onComplete"
+Cohesion: 0.12
+Nodes (19): onComplete(), 5. Tests (strict_tdd, patrón D10 — puros, sin DOM), Requirement: Wrapper vendor/otp-input con contrato estable, Scenario: Máquina testeable sin DOM, Scenario: Regla de wrapper auditable, Requirement: Wrapper vendor/otp-input con contrato estable, Scenario: Contrato público intacto tras el swap, Scenario: Máquina testeable sin DOM (+11 more)
 
 ### Community 577 - "The Craftsmanship Standard"
 Cohesion: 0.33
@@ -2740,45 +2461,33 @@ Nodes (4): Prepare the Image, Public URL, Reverse image search, Upload and API
 Cohesion: 0.50
 Nodes (4): Bing Extraction, Capture, Fetch and Readiness, Keyword search
 
-### Community 586 - "Part 3: Liveliness Toolkit"
-Cohesion: 0.50
-Nodes (4): Design Read (how the dials are set), Levers (how the dials become visual decisions), Part 3: Liveliness Toolkit, Three Dials (required)
-
 ### Community 598 - "4. Design flags resueltos (resueltos en proposal, no se delegan a design)"
 Cohesion: 0.33
 Nodes (6): 4. Design flags resueltos (resueltos en proposal, no se delegan a design), D1 — Hex exactos del light theme (pure-neutral), D2 — Skip-link fill on focus sin verde, D3 — Cabecera de grupo de nav "Finance" cuando un hijo está activo, D4 — Soporte de `caret-color` en navegadores, D5 — Tests que asuman valores hex de tokens
-
-### Community 611 - "2. Decisiones de diseño"
-Cohesion: 0.40
-Nodes (5): 2. Decisiones de diseño, D1 — Hex exactos del light theme (pure-neutral), D2 — Skip-link discoverability sin quemar el acento en fill, D3 — Cabecera de grupo de nav "Finance" cuando un hijo está activo, D4 — Soporte de `caret-color` en navegadores
 
 ### Community 614 - "e2e"
 Cohesion: 0.50
 Nodes (4): name, runs-on, timeout-minutes, e2e
 
-### Community 615 - "integration"
-Cohesion: 0.50
-Nodes (4): name, runs-on, timeout-minutes, integration
-
 ## Knowledge Gaps
-- **13 isolated node(s):** `@statelyai/mcp`, `RFC-4122`, `@crm/tsconfig/server.json`, `@crm/tsconfig/base.json`, `./.nuxt/tsconfig.json` (+8 more)
-  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 5452 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
-- **65 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
+- **10 isolated node(s):** `@statelyai/mcp`, `RFC-4122`, `@crm/tsconfig/server.json`, `./.nuxt/tsconfig.json`, `./.nuxt/tsconfig.json` (+5 more)
+  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 5018 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
+- **40 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `effect()` connect `effect` to `Requirements`, `Arquitectura del frontend web-v2 (Vue 3)`, `Tasks — stack-alignment`, `otp-machine.ts`, `2. Alcance`, `Explore — stack-alignment`, `TasksContract`, `RECEIPT — change `tasks``, `Requirements`, `Capas del backend y puertos de dominio`, `alpine.min.js`, `ADDED Requirements`, `useT`, `HealthRepository`, `Apply Progress — stack-alignment`?**
-  _High betweenness centrality (0.069) - this node is a cross-community bridge._
+- **Why does `In scope` connect `composition-root.ts` to `ref_bun_test`, `Transaction`, `Clock`, `_mappers.ts`, `ref_bun_test`, `TaskRepository`, `TasksContract`, `vitest`, `client`, `DatabaseSchema`, `useConfig`?**
+  _High betweenness centrality (0.067) - this node is a cross-community bridge._
+- **Are the 3 inferred relationships involving `createRpcHandler()` (e.g. with `6.1 Contratos (`packages/types/src/contracts/tasks.ts`)` and `2. Estado actual del backend (`apps/api`)`) actually correct?**
+  _`createRpcHandler()` has 3 INFERRED edges - model-reasoned connections that need verification._
 - **What connects `@statelyai/mcp`, `RFC-4122`, `@crm/tsconfig/server.json` to the rest of the system?**
-  _13 weakly-connected nodes found - possible documentation gaps or missing edges._
-- **Should `routeTree.gen.ts` be split into smaller, more focused modules?**
-  _Cohesion score 0.06156156156156156 - nodes in this community are weakly interconnected._
-- **Why does `build()` connect `build` to `3. Decisiones`, `Requirements`, `check_update.py`, `Verify Report — transactional-email`, `test_build_explorer.py`, `Proposal — monorepo-scaffold`, `Requirement: Tooling de entorno (docker-compose, .env.example, .gitignore, Makefile)`, `EmailSender`, `Commands`, `Requirements`, `build_explorer.py`?**
-  _High betweenness centrality (0.060) - this node is a cross-community bridge._
-- **Should `web-v2/package.json` be split into smaller, more focused modules?**
-  _Cohesion score 0.03700097370983447 - nodes in this community are weakly interconnected._
-- **Why does `useT()` connect `useT` to `Requirements`, `effect`, `tasks.page.vue`, `2. Decisiones`, `login.page.vue`, `otp-machine.ts`, `2. Alcance`, `Requirements`, `ADDED Requirements`, `Explore — frontend-foundation`, `main.ts`, `login-verification.page.vue`, `Tasks — frontend-foundation`, `src/shared/vendor/orpc/index.ts`, `Proposal — frontend-foundation`, `app-shell.vue`, `Apply Progress — stack-alignment`?**
-  _High betweenness centrality (0.048) - this node is a cross-community bridge._
-- **Should `curate-media.mjs` be split into smaller, more focused modules?**
-  _Cohesion score 0.08157349896480331 - nodes in this community are weakly interconnected._
+  _10 weakly-connected nodes found - possible documentation gaps or missing edges._
+- **Should `orpc-finance.ts` be split into smaller, more focused modules?**
+  _Cohesion score 0.04523809523809524 - nodes in this community are weakly interconnected._
+- **Why does `get()` connect `TasksContract` to `composition-root.ts`, `Expo Animation Recipes`, `Write Swift`, `alpine.min.js`, `/expenses module (MVP completo)`, `TimerRunRepository`?**
+  _High betweenness centrality (0.064) - this node is a cross-community bridge._
+- **Should `use-dashboard.ts` be split into smaller, more focused modules?**
+  _Cohesion score 0.05092276144907724 - nodes in this community are weakly interconnected._
+- **Why does `vue` connect `vue` to `orpc-finance.ts`, `use-dashboard.ts`, `expenses.vue`, `tasks.vue`, `transfer-drawer.vue`, `web/package.json`, `time-donut.vue`, `clients.vue`, `useConfig`, `useTimer`, `config.vue`, `use-auth.ts`, `login-verification.vue`, `expense-drawer.vue`, `OtpInput.vue`, `schedules.vue`, `RichTextEditor.vue`, `timer-bar.vue`, `vitest`?**
+  _High betweenness centrality (0.058) - this node is a cross-community bridge._
