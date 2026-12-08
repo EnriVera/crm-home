@@ -2,7 +2,7 @@ name: CI
 
 # PRD-v4 §18: el repo no tenía CI. Este workflow corre la línea de base del
 # proyecto: typecheck + lint + tests de los paquetes vivos, la suite de
-# integración de la API contra Postgres, y un smoke e2e de web-v3.
+# integración de la API contra Postgres, y un smoke e2e de la web.
 on:
   push:
     branches: [main, develop]
@@ -27,12 +27,10 @@ env:
   NODE_VERSION: "22"
 
 jobs:
-  # `apps/web` (@crm/web) queda EXCLUIDO a propósito: es la app legacy
-  # congelada (la vigente es `apps/web-v3`) y su typecheck ya no pasa
-  # (123 errores TS). Incluirla haría que TODO el CI esté rojo por código que
-  # nadie va a tocar.
   # El filtro de turbo es explícito por paquete para que quede claro qué
-  # se verifica.
+  # se verifica. Desde la consolidación de frontends los paquetes vivos son
+  # @crm/api, @crm/web, @crm/contract y @crm/email: las apps legacy
+  # (octane y el SPA Vue) ya no están en el repo.
   verify:
     name: verify (typecheck + lint + test)
     runs-on: ubuntu-latest
@@ -61,12 +59,12 @@ jobs:
       - name: Install dependencias
         run: bun install --frozen-lockfile
 
-      # `apps/web-v3` typechequea contra `.nuxt/tsconfig.json`, que genera
+      # `apps/web` typechequea contra `.nuxt/tsconfig.json`, que genera
       # `nuxt prepare`. El `postinstall` del workspace lo corre `bun install`
       # sólo cuando los paquetes cambian; el paso explícito deja el typecheck
       # igual de reproducible en un runner con el caché de bun ya tibio.
       - name: Preparar los tipos de Nuxt
-        working-directory: apps/web-v3
+        working-directory: apps/web
         run: bun run postinstall
 
       # El typecheck + lint + test de `@crm/email` dependen de su `dist/`:
@@ -78,22 +76,22 @@ jobs:
       # Además este paso es la puerta de compilación del CI: una app que
       # typecheckea pero no BUILDA (nitro/nuxt) es un pipeline verde que no
       # prueba nada. Verificado en local: `@crm/api` (nitro build) y
-      # `@crm/web-v3` (nuxt build) compilan en ~8 s y ~6 s.
+      # `@crm/web` (nuxt build) compilan en ~8 s y ~6 s.
       - name: Build
         run: |
-          bun run build --filter=@crm/email --filter=@crm/types --filter=@crm/contract --filter=@crm/api --filter=@crm/web-v3 --filter=@crm/web-v2
+          bun run build --filter=@crm/email --filter=@crm/contract --filter=@crm/api --filter=@crm/web
 
       - name: Typecheck
         run: |
-          bun run typecheck --filter=@crm/contract --filter=@crm/types --filter=@crm/email --filter=@crm/api --filter=@crm/web-v3 --filter=@crm/web-v2
+          bun run typecheck --filter=@crm/contract --filter=@crm/email --filter=@crm/api --filter=@crm/web
 
       - name: Lint
         run: |
-          bun run lint --filter=@crm/contract --filter=@crm/types --filter=@crm/api --filter=@crm/web-v3 --filter=@crm/web-v2
+          bun run lint --filter=@crm/contract --filter=@crm/api --filter=@crm/web
 
       - name: Test (unitarios)
         run: |
-          bun run test --filter=@crm/contract --filter=@crm/types --filter=@crm/email --filter=@crm/web-v3 --filter=@crm/web-v2
+          bun run test --filter=@crm/contract --filter=@crm/email --filter=@crm/web
 
       # `@crm/api` NO entra en el filtro de `test` de arriba a propósito: su
       # script `test` es `bun test` a secas, corre TODOS los archivos y las
@@ -102,6 +100,15 @@ jobs:
       #
       # `--path-ignore-patterns` deja afuera los `*.integration.test.ts`:
       # esos corren en el job `integration`, contra Postgres real.
+      # El probe de consistencia del workspace vive en `tools/`, fuera de todo
+      # paquete: lee el manifest raíz, este workflow y el Makefile, y falla si
+      # un `--filter` o un `working-directory` nombra algo que no existe. Es la
+      # red contra la clase de bug que dejó la consolidación de frontends:
+      # un filtro apuntando a un paquete borrado se ve verde hasta que turbo
+      # no tiene nada que correr.
+      - name: Test (consistencia del workspace)
+        run: bun run test:workspace
+
       - name: Test (unitarios de la API)
         working-directory: apps/api
         run: bun test --path-ignore-patterns="**/*.integration.test.ts"
@@ -109,7 +116,7 @@ jobs:
       # El typecheck de la app no ve `tests/e2e` (el tsconfig de Nuxt solo
       # incluye `tests/nuxt`): el smoke e2e necesita su propio chequeo.
       - name: Typecheck (e2e)
-        working-directory: apps/web-v3
+        working-directory: apps/web
         run: bun run typecheck:e2e
 
   # La suite de integración de `apps/api` necesita un Postgres real: usa
@@ -216,9 +223,9 @@ jobs:
           if-no-files-found: ignore
 
   # Smoke e2e del camino de login contra la app real: la API y el Nuxt de
-  # `apps/web-v3` levantados, con Postgres y Mailpit detrás.
+  # `apps/web` levantados, con Postgres y Mailpit detrás.
   e2e:
-    name: e2e (web-v3)
+    name: e2e (web)
     runs-on: ubuntu-latest
     timeout-minutes: 25
     services:
@@ -289,7 +296,7 @@ jobs:
       # cuando los paquetes cambian; el paso explícito lo deja igual de
       # reproducible en un runner con el caché de bun ya tibio.
       - name: Preparar los tipos de Nuxt
-        working-directory: apps/web-v3
+        working-directory: apps/web
         run: bun run postinstall
 
       - name: Preparar la base
@@ -297,7 +304,7 @@ jobs:
         run: bun run db:migrate
 
       - name: Install browsers de Playwright
-        working-directory: apps/web-v3
+        working-directory: apps/web
         run: bunx playwright install --with-deps chromium
 
       # Espera activa sin dependencias: `npx wait-on` traía npm al CI (el
@@ -322,17 +329,17 @@ jobs:
           done
           tail -20 /tmp/api-dev.log
 
-      - name: Levantar web-v3
-        working-directory: apps/web-v3
+      - name: Levantar la web
+        working-directory: apps/web
         run: |
           bun run dev > /tmp/web-dev.log 2>&1 &
           for i in $(seq 1 60); do
             if curl -fsS -o /dev/null --max-time 3 http://localhost:5175/; then
-              echo "web-v3 lista (intento $i)"
+              echo "web lista (intento $i)"
               break
             fi
             if [ "$i" -eq 60 ]; then
-              echo "::error::web-v3 no respondió en 180 s"
+              echo "::error::la web no respondió en 180 s"
               tail -50 /tmp/web-dev.log
               exit 1
             fi
@@ -341,7 +348,7 @@ jobs:
           tail -20 /tmp/web-dev.log
 
       - name: E2E
-        working-directory: apps/web-v3
+        working-directory: apps/web
         run: bunx playwright test
 
       # El reporte de Playwright es lo único que sobrevive a la corrida:
@@ -352,8 +359,8 @@ jobs:
         with:
           name: playwright-report
           path: |
-            apps/web-v3/playwright-report
-            apps/web-v3/test-results
+            apps/web/playwright-report
+            apps/web/test-results
           retention-days: 7
           if-no-files-found: ignore
 

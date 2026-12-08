@@ -33,3 +33,6 @@ tools/layerfs/lf.env
 
 # ODD staging for LayerFS replay (never committed)
 .odd-staging/
+
+# Cachés de graphify anidadas: el único graph vive en graphify-out/ en la raíz.
+apps/*/graphify-out/

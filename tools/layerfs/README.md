@@ -80,16 +80,16 @@ chmod 700 ~/$(echo $LAYERFS_HOME) 2>/dev/null || true
 ./lf smoke
 
 # 3) trabajo diario
-./lf fork feature-web-v3              # branch desde main (no copia archivos)
-./lf run feature-web-v3 "bun run test" "verify"   # sandbox: exec + commit + unmount
+./lf fork feature-dashboard              # branch desde main (no copia archivos)
+./lf run feature-dashboard "bun run test" "verify"   # sandbox: exec + commit + unmount
 ./lf status                            # branches + sandboxes
 
 # 4) publicar (mergea main primero: publish avanza main al head del release)
-./lf ship feature-web-v3
+./lf ship feature-dashboard
 
 # 5) cualquier otra llamada → passthrough al CLI oficial (también con sudo re-exec)
 ./lf fs read main /AGENTS.md
-./lf branch list_commits feature-web-v3
+./lf branch list_commits feature-dashboard
 ```
 
 ## Gotchas del SDK (aprendidos en el smoke test)
@@ -111,7 +111,7 @@ chmod 700 ~/$(echo $LAYERFS_HOME) 2>/dev/null || true
 3. **Nunca `publish` directo de un branch viejo**: `ship` mergea `main` primero y publica
    la release, así no pisás Layers publicados por otros.
 4. **`.lww` solo para archivos regenerables** (`bun.lockb`, `dist/`, `.nuxt/`, `.turbo/`,
-   `apps/web-v2/.vitest/json/output.json`). Nunca para código.
+   `apps/web/.vitest/json/output.json`). Nunca para código.
 5. **El historial de LayerFS no es un backup**: el Store es `synchronous=OFF`. Seguí usando git
    para el historial de verdad.
 

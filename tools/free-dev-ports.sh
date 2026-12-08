@@ -2,8 +2,8 @@
 # free-dev-ports.sh - libera los puertos de los dev servers de este repo.
 #
 # Por qué: si un dev server queda vivo de una sesión anterior (crash, ctrl-c
-# a medias, o un `make dev-v3` anterior que quedó huérfano), el próximo
-# `make dev-v3` falla con EADDRINUSE en el API y Nuxt abre un prompt
+# a medias, o un `make dev` anterior que quedó huérfano), el próximo
+# `make dev` falla con EADDRINUSE en el API y Nuxt abre un prompt
 # interactivo ("Take over port 5175?") que cuelga a turbo en un contexto no
 # interactivo.
 #
