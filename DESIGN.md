@@ -69,15 +69,16 @@ se define como token semántico en ese único archivo. Los valores se escriben e
 | `selected` | `oklch(0.935 0 0)` | `oklch(0.27 0 0)` | Pestaña/segmento/item activo (fondo) |
 | `text-primary` | `oklch(0.18 0 0)` | `oklch(0.965 0 0)` | Texto principal |
 | `text-secondary` | `oklch(0.45 0 0)` | `oklch(0.72 0 0)` | Texto secundario, labels, metadatos |
-| `primary` | `#15803d` | `#22c55e` | Relleno de la acción primaria |
-| `primary-hover` | `#166534` | `#4ade80` | Hover y pressed del primario |
+| `primary` | `oklch(0.5023 0.1371 150.07)` | `#22c55e` | Relleno de la acción primaria |
+| `primary-hover` | derivado (§2.3) | derivado (§2.3) | Hover y pressed del primario |
 | `primary-foreground` | `#ffffff` | `oklch(0.16 0 0)` | Label sobre `primary` |
 | `primary-subtle` | `rgb(21 128 61 / 10%)` | `rgb(34 197 94 / 12%)` | Fondo de la píldora del timer corriendo (único fondo verde permitido) |
-| `primary-text` | `#15803d` | `#4ade80` | Verde como texto: nav activo, links, éxito |
-| `focus` | `#15803d` | `#4ade80` | Anillo de foco visible |
-| `error` | `oklch(0.505 0.21 27)` | `oklch(0.76 0.14 25)` | Error, vencido, borrar |
+| `primary-text` | = `primary` | = `primary-hover` | Verde como texto: nav activo, links, éxito |
+| `focus` | = `primary` | = `primary-hover` | Anillo de foco visible |
+| `error` | `oklch(0.505 0.21 27)` | `oklch(0.87 0.14 25)` | Error, vencido, borrar |
+| `error-foreground` | `#ffffff` | `oklch(0.16 0 0)` | Label sobre un relleno `error` sólido (botón de borrar) |
 | `error-fill` | `rgb(220 38 38 / 9%)` | `rgb(248 113 113 / 16%)` | Fondo del chip de vencido |
-| `warning` | `oklch(0.55 0.12 72)` | `oklch(0.8 0.15 80)` | Atención sin bloqueo; estado «En curso» |
+| `warning` | `oklch(0.463 0.12 72)` | `oklch(0.814 0.15 80)` | Atención sin bloqueo; estado «En curso» |
 | `rule` | `rgb(0 0 0 / 8%)` | `rgb(255 255 255 / 10%)` | Línea fina, solo en la excepción del §4 |
 
 ### 2.2 Elevación
@@ -100,26 +101,49 @@ Valores núcleo (`background` · `sidebar` · `surface` · `selected` · `text-p
 
 | Paleta (`id`) | Claro | Oscuro |
 | --- | --- | --- |
-| Nord (`nord`) | `#eceff4` `#e5e9f0` `#f8f9fb` `#d8dee9` `#2e3440` `#4c566a` `#4f7a3a` `#fff` | `#2e3440` `#272c36` `#3b4252` `#434c5e` `#eceff4` `#c0c7d4` `#a3be8c` `#2e3440` |
-| Catppuccin (`catppuccin`) | `#eff1f5` `#e6e9ef` `#ffffff` `#dce0e8` `#4c4f69` `#5c5f77` `#2f7d1f` `#fff` | `#1e1e2e` `#181825` `#313244` `#45475a` `#cdd6f4` `#a6adc8` `#a6e3a1` `#1e1e2e` |
-| Gruvbox (`gruvbox`) | `#fbf1c7` `#f2e5bc` `#fdf6dc` `#ebdbb2` `#3c3836` `#5f554d` `#66620c` `#fff` | `#282828` `#1d2021` `#3c3836` `#504945` `#ebdbb2` `#bdae93` `#b8bb26` `#282828` |
+| Nord (`nord`) | `#eceff4` `#e5e9f0` `#f8f9fb` `#d8dee9` `#2e3440` `#4c566a` `oklch(0.4831 0.1048 136.09)` `#fff` | `#2e3440` `#272c36` `#3b4252` `#434c5e` `#eceff4` `#c0c7d4` `#a3be8c` `#2e3440` |
+| Catppuccin (`catppuccin`) | `#eff1f5` `#e6e9ef` `#ffffff` `#dce0e8` `#4c4f69` `#5c5f77` `oklch(0.4834 0.1489 140.61)` `#fff` | `#1e1e2e` `#181825` `#313244` `#45475a` `#cdd6f4` `oklch(0.7844 0.0396 273.93)` `#a6e3a1` `#1e1e2e` |
+| Gruvbox (`gruvbox`) | `#fbf1c7` `#f2e5bc` `#fdf6dc` `#ebdbb2` `#3c3836` `#5f554d` `#66620c` `#fff` | `#282828` `#1d2021` `#3c3836` `#504945` `#ebdbb2` `oklch(0.793 0.041 82.28)` `#b8bb26` `#282828` |
 | Solarized (`solarized`) | `#fdf6e3` `#eee8d5` `#fffbf0` `#e6dfc8` `#073642` `#4f6369` `#586800` `#fff` | `#002b36` `#00212b` `#073642` `#0d4552` `#eee8d5` `#a3b1b1` `#859900` `#002b36` |
-| Tokyo Night (`tokyo`) | `#e6e7ed` `#dcdee6` `#f2f3f7` `#d0d3de` `#343b58` `#565a6e` `#3f6e1a` `#fff` | `#1a1b26` `#16161e` `#24283b` `#2f3549` `#c0caf5` `#9aa5ce` `#9ece6a` `#1a1b26` |
-| One (`one`) | `#fafafa` `#f0f0f1` `#ffffff` `#e5e5e6` `#383a42` `#5c5f69` `#3d7d3c` `#fff` | `#282c34` `#21252b` `#2f343e` `#3a404b` `#d7dae0` `#a3a9b6` `#98c379` `#282c34` |
+| Tokyo Night (`tokyo`) | `#e6e7ed` `#dcdee6` `#f2f3f7` `#d0d3de` `#343b58` `#565a6e` `oklch(0.4574 0.1244 134.5)` `#fff` | `#1a1b26` `#16161e` `#24283b` `#2f3549` `#c0caf5` `#9aa5ce` `#9ece6a` `#1a1b26` |
+| One (`one`) | `#fafafa` `#f0f0f1` `#ffffff` `#e5e5e6` `#383a42` `#5c5f69` `oklch(0.4955 0.1177 143.41)` `#fff` | `#282c34` `#21252b` `#2f343e` `#3a404b` `#d7dae0` `oklch(0.7455 0.0199 265.94)` `#98c379` `#282c34` |
 
-`zone`, `fill` y `hover` de cada paleta se derivan por mezcla
-(`color-mix(in oklch, var(--surface), var(--background) N%)`) para no multiplicar
-valores a mano. Estos valores son **provisorios**: se miden con la regla del §2.4
-antes de mergear `tokens.css`, y un color que no pasa se mueve **solo en
-luminosidad OKLCH**, manteniendo el tono.
+`zone`, `fill`, `hover` y `primary-hover` de cada paleta se derivan con **sintaxis
+de color relativo**, no por mezcla:
+
+```css
+/* claro */                              /* oscuro */
+--zone:  oklch(from var(--background) calc(l - 0.03) c h);   /* calc(l + 0.02), desde background */
+--fill:  oklch(from var(--background) calc(l - 0.035) c h);  /* calc(l + 0.045), desde surface */
+--hover: oklch(from var(--background) calc(l - 0.03) c h);   /* calc(l + 0.005), desde surface */
+--primary-hover: oklch(from var(--primary) calc(l * 0.85) calc(c * 0.85) h);
+                 /* oscuro: calc(l * 0.74 + 0.26) calc(c * 0.74) */
+```
+
+`color-mix` contra un ancla blanca o negra **no** sirve y no debe volver: un matiz
+`0` se interpola y rota el tono de todo lo derivado, y escribirlo `none` depende
+del motor — Chromium conserva el tono y WebKit no, con la zona pintada rojiza. La
+sintaxis relativa dice la intención (mismo tono, mismo croma, un paso de
+luminosidad) y no interpola nada.
+
+Un color que no pasa el §2.4 se mueve **solo en luminosidad OKLCH**, manteniendo
+tono y croma. Los valores de arriba ya son los medidos: ningún par bloqueante
+queda por debajo del umbral en las 14 combinaciones.
 
 ### 2.4 Regla de contraste WCAG 2.2 AA (vinculante)
 
 - Texto de cuerpo y `text-secondary` ≥ **4.5:1** sobre `background`, `sidebar`,
   `zone` y `surface`, en cada paleta y cada tema.
 - Label sobre `primary` ≥ **4.5:1**. Por eso en claro el verde de relleno es
-  `#15803d` (≈5:1 con blanco) y **nunca** `#16a34a` (≈3.3:1); en oscuro el relleno
-  es un verde claro con label casi negro.
+  oscuro (`oklch(0.5023 0.1371 150.07)`, ≈5:1 con blanco) y **nunca** `#16a34a`
+  (≈3.3:1); en oscuro el relleno es un verde claro con label casi negro.
+- Un relleno sólido lleva su propio label: `primary-foreground` sobre `primary`,
+  `error-foreground` sobre `error`. `text-white` fijo sobre el `error` oscuro
+  mide 2.27:1.
+- La regla se verifica en `apps/web/tests/e2e/contrast.spec.ts`, que resuelve
+  cada token en un motor real, compone el alfa y mide las 7 paletas × 2 temas.
+  Es la única prueba válida: la tabla de este documento es referencia, no
+  medición.
 - `primary-text` ≥ 4.5:1 como texto pequeño (nav activo, links, éxito).
 - `error` y `warning` ≥ 4.5:1 como texto pequeño sobre la página y sobre su chip.
 - Elementos de UI no textuales (íconos solos, anillo de foco, barras de prioridad)
