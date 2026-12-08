@@ -106,6 +106,19 @@ T5 — `011_projects`: migration, contract, routes and the frontend slice.
 
 ## Log
 
+L12 (T3, what is already right): on the wire the naming is already the one S4
+wants — `rootContract` has `schedules: schedulesContract` (the recurring rules)
+and `timers: timerContract` (the timer), and the frontend calls
+`["timers", procedure]` (`apps/web/app/shared/vendor/orpc/client.ts:713`). What
+is wrong is the other layers: the route `/schedules` shows the timer, the
+module in the database means the timer, and the i18n labels it that way. T3
+therefore renames the timer's namespace to `time` and frees `schedules` for the
+recurring rules, whose namespace on the wire never moves.
+
+The recurring rules get **no route**: they have no screen and no frontend
+caller, and `tests/unit/structure.test.ts` requires a view per route, so an
+empty route would break the suite. `/schedules` ends up free for them.
+
 L10 (T2b evidence): commit `222ee30`. All twelve namespaces on the server and
 the dispatch table deleted; the hybrid H3 machinery (`buildH3Event`,
 `buildH3EventFromBase`, `invokeH3HandlerAndParse`, `BridgeHttpError`) is gone.
