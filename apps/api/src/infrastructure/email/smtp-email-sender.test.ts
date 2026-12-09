@@ -2,6 +2,7 @@ import { describe, expect, test } from "bun:test";
 import { EmailSendError } from "./email-send-error";
 import { createSmtpEmailSender } from "./smtp-email-sender";
 import type { SmtpTransporter } from "./smtp-email-sender";
+import type { SmtpConfig } from "./parse-smtp-url";
 
 /**
  * Tests unitarios de `createSmtpEmailSender`. Usan un `SmtpTransporter` fake
@@ -201,6 +202,100 @@ describe("createSmtpEmailSender", () => {
     });
 
     expect(transporter.calls[0]?.text).toBeUndefined();
+  });
+});
+
+/**
+ * S2 (sin churn de recursos): el sender debe construir su transporter UNA sola
+ * vez, al crearse, y reutilizarlo en cada `send()`. Para poder contar las
+ * construcciones se inyecta una fábrica de transporter (en producción, la
+ * fábrica por defecto es `nodemailer.createTransport`).
+ */
+describe("ciclo de vida del transporter (S2)", () => {
+  const fakeConfig: SmtpConfig = {
+    host: "localhost",
+    port: 1025,
+    secure: false,
+  };
+
+  function makeCountingFactory() {
+    const built: Array<
+      SmtpTransporter & { calls: Array<Record<string, unknown>> }
+    > = [];
+    let closed = 0;
+    return {
+      built,
+      closedCount: () => closed,
+      factory: () => {
+        const transporter = makeFakeTransporter({
+          async close() {
+            closed += 1;
+          },
+        });
+        built.push(transporter);
+        return transporter;
+      },
+    };
+  }
+
+  test("construye el transporter una sola vez y lo reutiliza entre varios envíos", async () => {
+    const { factory, built } = makeCountingFactory();
+    const sender = createSmtpEmailSender({
+      transporterFactory: factory,
+      config: fakeConfig,
+      fromFallback: "f@x",
+    });
+
+    // Se construye al crear el sender, no al enviar.
+    expect(built).toHaveLength(1);
+
+    await sender.send({ from: "a@b", to: "c@d", subject: "s", body: "b" });
+    await sender.send({ from: "a@b", to: "c@d", subject: "s", body: "b" });
+    await sender.send({ from: "a@b", to: "c@d", subject: "s", body: "b" });
+
+    expect(built).toHaveLength(1);
+    expect(built[0]!.calls).toHaveLength(3);
+  });
+
+  test("close() cierra el transporter construido", async () => {
+    const { factory, closedCount } = makeCountingFactory();
+    const sender = createSmtpEmailSender({
+      transporterFactory: factory,
+      config: fakeConfig,
+      fromFallback: "f@x",
+    });
+
+    await sender.close();
+
+    expect(closedCount()).toBe(1);
+  });
+
+  test("close() sobre el transporter por defecto no falla", async () => {
+    const sender = createSmtpEmailSender({
+      config: fakeConfig,
+      fromFallback: "f@x",
+    });
+
+    await sender.close();
+  });
+
+  test("usa el transporter inyectado y lo cierra al cerrar el sender", async () => {
+    let closed = 0;
+    const transporter = makeFakeTransporter({
+      async close() {
+        closed += 1;
+      },
+    });
+    const sender = createSmtpEmailSender({
+      transporter,
+      fromFallback: "f@x",
+    });
+
+    await sender.send({ from: "a@b", to: "c@d", subject: "s", body: "b" });
+    expect(transporter.calls).toHaveLength(1);
+
+    await sender.close();
+    expect(closed).toBe(1);
   });
 });
 

@@ -1,5 +1,5 @@
 import nodemailer from "nodemailer";
-import type { Transporter } from "nodemailer";
+import type { SendMailOptions } from "nodemailer";
 import type {
   EmailMessage,
   EmailSender,
@@ -18,11 +18,22 @@ export interface SmtpTransporter {
   close(): Promise<void>;
 }
 
+/**
+ * Fábrica del transporter. En producción construye el transporter de nodemailer;
+ * en tests permite contar cuántas veces se construye uno (S2: uno por proceso).
+ */
+export type SmtpTransporterFactory = (config?: SmtpConfig) => SmtpTransporter;
+
 export interface CreateSmtpEmailSenderDeps {
   /**
    * Inyectado para tests. En producción se construye vía `nodemailer.createTransport`.
    */
   transporter?: SmtpTransporter;
+  /**
+   * Fábrica alternativa para construir el transporter (tests, observabilidad).
+   * Si no se inyecta, se usa la fábrica por defecto de nodemailer.
+   */
+  transporterFactory?: SmtpTransporterFactory;
   /**
    * Configuración SMTP parseada (resultado de `parseSmtpUrl`). Se usa para
    * construir el transporter por defecto cuando `transporter` no se inyecta.
@@ -32,6 +43,14 @@ export interface CreateSmtpEmailSenderDeps {
    * Remitente por defecto cuando `EmailMessage.from` está vacío.
    */
   fromFallback: string;
+}
+
+/**
+ * `EmailSender` con cierre obligatorio: el adapter SMTP mantiene un transporter
+ * (con pool de conexiones) que debe poder liberarse.
+ */
+export interface SmtpEmailSender extends EmailSender {
+  close(): Promise<void>;
 }
 
 /**
@@ -62,8 +81,13 @@ const RETRYABLE_ERROR_CODES: ReadonlySet<string> = new Set([
  */
 export function createSmtpEmailSender(
   deps: CreateSmtpEmailSenderDeps,
-): EmailSender {
-  const { transporter, config, fromFallback } = deps;
+): SmtpEmailSender {
+  const { transporter, transporterFactory, config, fromFallback } = deps;
+
+  // S2: el transporter se construye UNA sola vez, al crear el sender. Antes se
+  // construía dentro de `send()`, así que cada mensaje pagaba un handshake
+  // TCP+TLS+AUTH y abría hasta dos sockets que nunca se cerraban.
+  const t = resolveTransporter(transporter, transporterFactory, config);
 
   return {
     async send(message: EmailMessage): Promise<void> {
@@ -87,22 +111,52 @@ export function createSmtpEmailSender(
       }
 
       try {
-        const t = transporter ?? buildDefaultTransporter(config);
         await t.sendMail(payload);
       } catch (error) {
         throw mapSendError(error);
       }
     },
+    /**
+     * Cierra el transporter (y su pool de conexiones). Idempotente en la
+     * práctica: nodemailer tolera `close()` sobre un pool ya cerrado.
+     */
+    async close(): Promise<void> {
+      await t.close();
+    },
   };
 }
 
-function buildDefaultTransporter(config?: SmtpConfig): Transporter {
+/**
+ * Resuelve el transporter único del sender: el inyectado, o el construido por
+ * la fábrica (por defecto, la de nodemailer).
+ *
+ * Si no hay forma de construirlo, el error se mapea igual que antes para no
+ * cambiar el contrato observable: `EmailSendError` no retryable.
+ */
+function resolveTransporter(
+  transporter: SmtpTransporter | undefined,
+  transporterFactory: SmtpTransporterFactory | undefined,
+  config: SmtpConfig | undefined,
+): SmtpTransporter {
+  if (transporter) {
+    return transporter;
+  }
+
+  try {
+    return (transporterFactory ?? buildDefaultTransporter)(config);
+  } catch (error) {
+    throw mapSendError(error);
+  }
+}
+
+function buildDefaultTransporter(config?: SmtpConfig): SmtpTransporter {
   if (!config) {
     throw new Error(
       "SMTP transporter no inicializado: ni `transporter` ni `config` fueron provistos",
     );
   }
-  return nodemailer.createTransport({
+
+  const transporter = nodemailer.createTransport({
     host: config.host,
     port: config.port,
     secure: config.secure,
@@ -114,6 +168,20 @@ function buildDefaultTransporter(config?: SmtpConfig): Transporter {
     greetingTimeout: 5_000,
     socketTimeout: 10_000,
   });
+
+  // Se adapta la API de nodemailer a `SmtpTransporter` (su `close()` es
+  // síncrono y su `sendMail` espera `Mail.Options`).
+  return {
+    async sendMail(payload: Record<string, unknown>) {
+      return transporter.sendMail(payload as SendMailOptions);
+    },
+    async verify() {
+      return transporter.verify();
+    },
+    async close() {
+      transporter.close();
+    },
+  };
 }
 
 function mapSendError(error: unknown): EmailSendError {

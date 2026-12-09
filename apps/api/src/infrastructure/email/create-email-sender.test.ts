@@ -42,4 +42,15 @@ describe("createEmailSender", () => {
     });
     expect((sender as { kind?: string }).kind).toBe("smtp");
   });
+
+  test("el adapter SMTP expone close() para liberar su transporter", () => {
+    const sender = createEmailSender({ SMTP_URL: "smtp://localhost:1025" });
+    expect(typeof sender.close).toBe("function");
+  });
+
+  test("el adapter consola sigue satisfaciendo el puerto (close es opcional)", () => {
+    const sender = createEmailSender({});
+    expect(typeof sender.send).toBe("function");
+    expect(sender.close).toBeUndefined();
+  });
 });
