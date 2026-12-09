@@ -79,6 +79,8 @@ export interface EmailSendingTable {
  emse_provider_ref: Generated<string | null>;
  /** How many times the row was claimed. */
  emse_attempts: Generated<number>;
+ /** How many attempts the row has before it is declared failed. */
+ emse_max_attempts: Generated<number>;
  /** When the row may be claimed again (NULL = whenever). */
  emse_next_attempt_at: Generated<Date | null>;
  /** Until when the row is reserved by the worker that claimed it. */

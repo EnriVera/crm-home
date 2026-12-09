@@ -572,6 +572,70 @@ describe("drainEmailSending", () => {
     expect(repo.retryBatches).toEqual([]);
   });
 
+  test("la fila usa el presupuesto de intentos que trae", async () => {
+    // El presupuesto de la fila manda sobre el tope global: esta fila se
+    // agota en su segundo intento, aunque el tope global sea de cinco.
+    const repo = makeFakeRepo([
+      makeMessage({ id: "m1", attempts: 1, maxAttempts: 2 }),
+    ]);
+    const sender = makeFakeSender(async () => {
+      throw new EmailSendError("ECONNREFUSED", true);
+    });
+
+    const result = await drainEmailSending({
+      repository: repo,
+      sender,
+      clock: new FakeClock(),
+      logger: logger(),
+      maxAttempts: 5,
+    });
+
+    expect(result).toEqual({ processed: 1, sent: 0, failed: 1, pending: 0 });
+    expect(repo.retryBatches).toEqual([]);
+    expect(repo.failedBatches[0]?.map((row) => row.id)).toEqual(["m1"]);
+  });
+
+  test("una fila sin presupuesto usa el tope global", async () => {
+    const repo = makeFakeRepo([makeMessage({ id: "m1", attempts: 4 })]);
+    const sender = makeFakeSender(async () => {
+      throw new EmailSendError("ECONNREFUSED", true);
+    });
+
+    const result = await drainEmailSending({
+      repository: repo,
+      sender,
+      clock: new FakeClock(),
+      logger: logger(),
+      maxAttempts: 5,
+    });
+
+    // Sin presupuesto propio, la fila llega hasta el tope global.
+    expect(result).toEqual({ processed: 1, sent: 0, failed: 1, pending: 0 });
+    expect(repo.retryBatches).toEqual([]);
+  });
+
+  test("el presupuesto de una fila no cambia el de otra", async () => {
+    const repo = makeFakeRepo([
+      makeMessage({ id: "m1", attempts: 1, maxAttempts: 2 }),
+      makeMessage({ id: "m2", attempts: 1 }),
+    ]);
+    const sender = makeFakeSender(async () => {
+      throw new EmailSendError("ECONNREFUSED", true);
+    });
+
+    const result = await drainEmailSending({
+      repository: repo,
+      sender,
+      clock: new FakeClock(),
+      logger: logger(),
+      maxAttempts: 5,
+    });
+
+    expect(result).toEqual({ processed: 2, sent: 0, failed: 1, pending: 1 });
+    expect(repo.failedBatches[0]?.map((row) => row.id)).toEqual(["m1"]);
+    expect(repo.retryBatches[0]?.map((row) => row.id)).toEqual(["m2"]);
+  });
+
   test("sigue reclamando hasta vaciar la cola (una ráfaga no queda atrás)", async () => {
     const rows = Array.from({ length: 25 }, (_, index) =>
       makeMessage({ id: `m${index}` }),

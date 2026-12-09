@@ -1,5 +1,12 @@
-import { afterAll, beforeAll, describe, expect, test } from "bun:test";
-import { createCompositionRoot, DEFAULT_CONTENT_RETENTION_MS, DEFAULT_ROW_RETENTION_MS, describeSmtpTarget, type EmailDrainLogger, EmailDrainWorker, healthPayload, installShutdownHandlers, parseDrainIntervalMs, parseRetentionMs, runEmailQueueRetention, startEmailSweeper } from "./composition-root";
+import {
+  afterAll,
+  afterEach,
+  beforeAll,
+  describe,
+  expect,
+  mock,
+  test,
+} from "bun:test";
 import { RequestOtp } from "../application/auth/request-otp";
 import { EnqueueEmail } from "../application/email/enqueue-email";
 import { emailKindPolicy } from "../infrastructure/email/email-kind-policy";
@@ -19,6 +26,45 @@ import { KyselyLoginRepository } from "../infrastructure/kysely/login-repository
 import { KyselyTransactionManager } from "../infrastructure/kysely/transaction-manager";
 import { cleanupAuthTables } from "../infrastructure/kysely/test-cleanup";
 import { describeIntegration, openTestDatabase } from "../infrastructure/kysely/test-db.helper";
+import type { EmailDrainLogger } from "./composition-root";
+
+/**
+ * El módulo de la base de datos se intercepta para contar los pools que se
+ * abren: armar el root del proceso abre uno, y el test tiene que poder
+ * afirmar que importar el módulo NO lo abre.
+ */
+const databaseModule = await import("../infrastructure/kysely/database");
+const realCreateDatabase = databaseModule.createDatabase;
+let poolCreations = 0;
+mock.module("../infrastructure/kysely/database", () => ({
+  createDatabase: (url?: string) => {
+    poolCreations += 1;
+    return realCreateDatabase(url);
+  },
+}));
+
+// `nitro/runtime` solo existe dentro de un build de nitro: el plugin se
+// importa con su `defineNitroPlugin` de mentira.
+mock.module("nitro/runtime", () => ({
+  defineNitroPlugin: (plugin: unknown) => plugin,
+}));
+
+const {
+  closeProcessResources,
+  createCompositionRoot,
+  DEFAULT_CONTENT_RETENTION_MS,
+  DEFAULT_ROW_RETENTION_MS,
+  describeSmtpTarget,
+  EmailDrainWorker,
+  ensureProcessRoot,
+  healthPayload,
+  installShutdownHandlers,
+  parseDrainIntervalMs,
+  parseRetentionMs,
+  runEmailQueueRetention,
+  shutdownProcess,
+  startEmailSweeper,
+} = await import("./composition-root");
 
 describe("describeSmtpTarget", () => {
   test("sin target cae al fallback de consola", () => {
@@ -275,6 +321,100 @@ describe("el apagado del proceso", () => {
 
     uninstall();
     expect(process.listenerCount("SIGTERM")).toBe(before);
+  });
+
+  test("el proceso sale aunque el cierre no termine", async () => {
+    const exits: number[] = [];
+
+    await shutdownProcess(
+      () => new Promise<void>(() => {}),
+      (code) => exits.push(code),
+      20,
+    );
+
+    expect(exits).toEqual([0]);
+  });
+
+  test("un cierre que termina no espera al timeout", async () => {
+    const exits: number[] = [];
+    const started = Date.now();
+
+    await shutdownProcess(async () => {}, (code) => exits.push(code), 5_000);
+
+    expect(exits).toEqual([0]);
+    expect(Date.now() - started).toBeLessThan(1_000);
+  });
+});
+
+describe("el root del proceso", () => {
+  test("importar el módulo no abre un pool", async () => {
+    const registry = globalThis as typeof globalThis & {
+      __crmHomeCompositionRoot?: unknown;
+    };
+    const originalRoot = registry.__crmHomeCompositionRoot;
+    const poolsBefore = poolCreations;
+
+    delete registry.__crmHomeCompositionRoot;
+    try {
+      const specifier = "./composition-root.ts?sin-pool=1";
+      await import(specifier);
+
+      // Importar el módulo no arma el root: no hay pool, no hay base.
+      expect(poolCreations).toBe(poolsBefore);
+      expect(registry.__crmHomeCompositionRoot).toBeUndefined();
+    } finally {
+      registry.__crmHomeCompositionRoot = originalRoot;
+    }
+  });
+});
+
+describe("el plugin de nitro", () => {
+  const registry = globalThis as typeof globalThis & {
+    __crmHomeCompositionRoot?: unknown;
+  };
+
+  afterEach(async () => {
+    await closeProcessResources();
+    delete registry.__crmHomeCompositionRoot;
+  });
+
+  test("guarda el handle que deshace el apagado", async () => {
+    const { default: plugin } = await import("../../plugins/close-composition-root");
+    const listenersBefore = process.listenerCount("SIGTERM");
+    const hooks: Record<string, Array<() => void>> = {};
+    const app = {
+      hooks: {
+        hook(name: string, fn: () => void) {
+          (hooks[name] ??= []).push(fn);
+          return () => {};
+        },
+      },
+    };
+
+    (plugin as unknown as (app: unknown) => void)(app);
+
+    expect(process.listenerCount("SIGTERM")).toBe(listenersBefore + 1);
+
+    // El runtime cierra: el plugin suelta lo que instaló.
+    for (const hook of hooks.close ?? []) hook();
+
+    expect(process.listenerCount("SIGTERM")).toBe(listenersBefore);
+  });
+
+  test("el root del proceso se arma cuando arranca el runtime", async () => {
+    const { default: plugin } = await import("../../plugins/close-composition-root");
+    const app = {
+      hooks: {
+        hook() {
+          return () => {};
+        },
+      },
+    };
+
+    delete registry.__crmHomeCompositionRoot;
+    (plugin as unknown as (app: unknown) => void)(app);
+
+    expect(registry.__crmHomeCompositionRoot).toBeDefined();
   });
 });
 
@@ -616,11 +756,11 @@ describe("la composicion root con el barrido prendido", () => {
     }
   });
 
-  test("el modulo arranca con el drenaje prendido", async () => {
-    // El root del proceso se arma al IMPORTAR el modulo, con lo que hay en
-    // `process.env`. Si algo que usa `createCompositionRoot` quedara sin
-    // inicializar en ese momento, la app no arranca: este test importa el
-    // modulo de nuevo (una instancia aparte) con el drenaje prendido.
+  test("el root del proceso arranca con el drenaje prendido", async () => {
+    // El root ya no se arma al IMPORTAR el módulo: lo arma el runtime (el
+    // plugin de nitro) o la primera petición. Con el drenaje prendido, el
+    // barrido tiene que arrancar igual: si algo que usa
+    // `createCompositionRoot` quedara sin inicializar, la app no arranca.
     const registry = globalThis as typeof globalThis & {
       __crmHomeCompositionRoot?: unknown;
     };
@@ -635,12 +775,14 @@ describe("la composicion root con el barrido prendido", () => {
     process.env.DATABASE_URL = "postgres://crm:crm@127.0.0.1:1/ninguna_test";
 
     try {
-      const specifier = "./composition-root.ts?arranque=1";
-      const mod = (await import(specifier)) as typeof import("./composition-root");
+      const root = ensureProcessRoot();
 
-      expect(typeof mod.createCompositionRoot).toBe("function");
-      await mod.closeProcessResources();
+      const response = await root.app.fetch(
+        new Request("http://localhost/health"),
+      );
+      expect(response.status).toBe(200);
     } finally {
+      await closeProcessResources();
       registry.__crmHomeCompositionRoot = originalRoot;
       if (previousNodeEnv === undefined) delete process.env.NODE_ENV;
       else process.env.NODE_ENV = previousNodeEnv;

@@ -5,6 +5,7 @@ import type {
   EmailSendingClose,
   EmailSendingRepository,
 } from "../../domain/ports/email-sending-repository";
+import { DEFAULT_EMAIL_MAX_ATTEMPTS } from "../../domain/ports/email-sending-repository";
 import { EmailSendError } from "./email-send-error";
 
 /**
@@ -50,7 +51,10 @@ export interface DrainEmailSendingDeps {
   leaseMs?: number;
   /** Cuántos envíos corren al mismo tiempo. */
   concurrency?: number;
-  /** Cuántos intentos tiene una fila antes de darla por fallida. */
+  /**
+   * Tope de intentos de una fila que NO trae presupuesto propio (el tope
+   * global). La fila con presupuesto usa el suyo.
+   */
   maxAttempts?: number;
   /** Base del backoff exponencial entre reintentos. */
   backoffBaseMs?: number;
@@ -67,7 +71,6 @@ const DEFAULT_LIMIT = 100;
 export const DEFAULT_CHUNK_SIZE = 10;
 export const DEFAULT_LEASE_MS = 120_000;
 export const DEFAULT_CONCURRENCY = 5;
-const DEFAULT_MAX_ATTEMPTS = 5;
 const DEFAULT_BACKOFF_BASE_MS = 30_000;
 const DEFAULT_BACKOFF_MAX_MS = 15 * 60_000;
 const DEFAULT_MAX_DURATION_MS = 30_000;
@@ -127,7 +130,10 @@ export async function drainEmailSending(
   const chunkSize = Math.max(1, deps.chunkSize ?? DEFAULT_CHUNK_SIZE);
   const leaseMs = Math.max(1, deps.leaseMs ?? DEFAULT_LEASE_MS);
   const concurrency = Math.max(1, deps.concurrency ?? DEFAULT_CONCURRENCY);
-  const maxAttempts = Math.max(1, deps.maxAttempts ?? DEFAULT_MAX_ATTEMPTS);
+  const maxAttempts = Math.max(
+    1,
+    deps.maxAttempts ?? DEFAULT_EMAIL_MAX_ATTEMPTS,
+  );
   const backoffBaseMs = Math.max(1, deps.backoffBaseMs ?? DEFAULT_BACKOFF_BASE_MS);
   const backoffMaxMs = Math.max(
     backoffBaseMs,
@@ -245,14 +251,19 @@ async function closeRow(
 
   // Error retryable: la fila se reprograma mientras le queden intentos
   // (`emse_attempts` sube en el reclamo, así que cuenta el actual).
+  //
+  // El presupuesto es el de la FILA: el worker lee un número y no sabe qué
+  // kind es (S6). Sin presupuesto propio, vale el tope global.
   const attempts = message.attempts ?? 1;
-  if (attempts >= context.policy.maxAttempts) {
+  const budget = message.maxAttempts ?? context.policy.maxAttempts;
+  if (attempts >= budget) {
     await context.repository.markFailedBatch([close]);
     context.counts.failed += 1;
     context.logger.error("[email-sending] send failed; attempts exhausted", {
       id: outcome.id,
       errorName: outcome.errorName,
       attempts,
+      budget,
     });
     return;
   }

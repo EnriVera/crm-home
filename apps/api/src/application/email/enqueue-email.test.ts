@@ -140,6 +140,21 @@ describe("EnqueueEmail", () => {
     expect(message.from).toBe("tasks@crmhome.app");
   });
 
+  test("la fila guarda el presupuesto de intentos de la política", async () => {
+    const { useCase, repository } = createUseCase();
+
+    await useCase.execute({
+      kind: "tasks",
+      payload: { taskTitle: "Cerrar el balance" },
+      to: "ana@example.com",
+      loginId: "login-1",
+    });
+
+    // El presupuesto viaja con la fila: el worker lee un número y no sabe
+    // qué kind es (S6).
+    expect(repository.messages[0]?.maxAttempts).toBe(3);
+  });
+
   test("la fila queda pendiente con el kind y la fecha del reloj", async () => {
     const { useCase, repository, now } = createUseCase();
 

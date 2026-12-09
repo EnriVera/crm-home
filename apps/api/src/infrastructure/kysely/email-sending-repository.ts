@@ -14,6 +14,7 @@ import type {
 } from "../../domain/ports/email-sending-repository";
 import {
   DEFAULT_EMAIL_KIND,
+  DEFAULT_EMAIL_MAX_ATTEMPTS,
   DEFAULT_EMAIL_PRIORITY,
 } from "../../domain/ports/email-sending-repository";
 import type { Transaction } from "../../domain/ports/transaction";
@@ -37,6 +38,7 @@ interface EmailSendingRow {
   emse_text: string | null;
   emse_provider_ref: string | null;
   emse_attempts: number;
+  emse_max_attempts: number;
   emse_next_attempt_at: Date | null;
   emse_lease_until: Date | null;
   emse_delivery: string | null;
@@ -71,6 +73,9 @@ export class KyselyEmailSendingRepository
         emse_kind: message.kind ?? DEFAULT_EMAIL_KIND,
         emse_priority: message.priority ?? DEFAULT_EMAIL_PRIORITY,
         emse_text: message.text ?? null,
+        // El presupuesto de intentos viaja con la fila: el worker lee el
+        // número y no sabe qué kind es.
+        emse_max_attempts: message.maxAttempts ?? DEFAULT_EMAIL_MAX_ATTEMPTS,
       })
       .execute();
   }
@@ -122,7 +127,7 @@ export class KyselyEmailSendingRepository
                 e.emse_subject, e.emse_body, e.emse_status, e.emse_created_at,
                 e.emse_sent_at, e.emse_kind, e.emse_priority, e.emse_text,
                 e.emse_provider_ref, e.emse_attempts, e.emse_next_attempt_at,
-                e.emse_lease_until, e.emse_delivery
+                e.emse_lease_until, e.emse_delivery, e.emse_max_attempts
     `.execute(db);
 
     return result.rows.map((row) => this.mapRow(row));
@@ -386,6 +391,7 @@ export class KyselyEmailSendingRepository
       text: row.emse_text ?? undefined,
       providerRef: row.emse_provider_ref ?? undefined,
       attempts: row.emse_attempts,
+      maxAttempts: row.emse_max_attempts,
       nextAttemptAt: row.emse_next_attempt_at ?? undefined,
       leaseUntil: row.emse_lease_until ?? undefined,
       delivery: row.emse_delivery ?? undefined,

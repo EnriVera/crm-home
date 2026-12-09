@@ -18,6 +18,14 @@ export const DEFAULT_EMAIL_KIND = "otp";
  */
 export const DEFAULT_EMAIL_PRIORITY = 100;
 
+/**
+ * El presupuesto de intentos por defecto: el tope global de siempre.
+ *
+ * Lo usa una fila que no dice cuál es su presupuesto (una fila vieja, o una
+ * que se escribió sin el).
+ */
+export const DEFAULT_EMAIL_MAX_ATTEMPTS = 5;
+
 /** Las opciones del reclamo de un lote de filas. */
 export interface ClaimBatchOptions {
   /** Cuántas filas reclamar, como máximo. */
@@ -49,6 +57,13 @@ export interface EmailSending {
   providerRef?: string;
   /** Cuántas veces se reclamó la fila. */
   attempts?: number;
+  /**
+   * Cuántos intentos tiene la fila antes de darla por fallida.
+   *
+   * Lo escribe la política del kind al encolar la fila: el worker solo lee
+   * el número y no sabe qué kind es (S6). Ausente = el tope global.
+   */
+  maxAttempts?: number;
   /** Cuándo se puede reclamar la fila otra vez (ausente = cuando sea). */
   nextAttemptAt?: Date;
   /** Hasta cuándo la fila está reservada por el worker que la reclamó. */

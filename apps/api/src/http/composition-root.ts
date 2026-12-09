@@ -654,7 +654,14 @@ function processRegistry(): ProcessRegistry {
   return globalThis as typeof globalThis & ProcessRegistry;
 }
 
-function getProcessRoot(): CompositionRoot {
+/**
+ * El root del proceso, armado la primera vez que se necesita.
+ *
+ * NO se arma al importar el módulo: importar no abre un pool de Postgres.
+ * Lo arman el plugin de nitro (al arrancar el runtime) y el handler (al
+ * llegar la primera petición).
+ */
+export function ensureProcessRoot(): CompositionRoot {
   const registry = processRegistry();
   if (!registry.__crmHomeCompositionRoot) {
     registry.__crmHomeCompositionRoot = createCompositionRoot();
@@ -663,7 +670,8 @@ function getProcessRoot(): CompositionRoot {
 }
 
 // Entry para nitro (nitro.config.ts apunta aquí con route "/**").
-const fetchHandler = async (request: Request) => processRoot.app.fetch(request);
+const fetchHandler = async (request: Request) =>
+  ensureProcessRoot().app.fetch(request);
 export default fromWebHandler(fetchHandler);
 /**
  * Cierra los recursos del proceso (el barrido y el sender de email). Lo
@@ -684,6 +692,37 @@ export interface ShutdownHost {
   };
 }
 
+/** Cuánto se espera al cierre antes de salir igual (ms). */
+export const SHUTDOWN_TIMEOUT_MS = 5_000;
+
+/**
+ * Cierra los recursos y sale, con un timeout por delante.
+ *
+ * El cierre puede quedarse colgado (una consulta que no vuelve, un pool que
+ * no responde): sin timeout el proceso no termina nunca y el contenedor
+ * termina por SIGKILL. Con el timeout, el proceso sale igual.
+ */
+export async function shutdownProcess(
+  close: () => Promise<void>,
+  exit: (code: number) => void = (code) => process.exit(code),
+  timeoutMs: number = SHUTDOWN_TIMEOUT_MS,
+): Promise<void> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const timeout = new Promise<void>((resolve) => {
+    timer = setTimeout(resolve, timeoutMs);
+    // El timeout no tiene que mantener vivo al proceso: si el cierre
+    // terminó, el proceso sale solo.
+    (timer as unknown as { unref?: () => void }).unref?.();
+  });
+
+  try {
+    await Promise.race([close().catch(() => undefined), timeout]);
+  } finally {
+    if (timer !== undefined) clearTimeout(timer);
+  }
+  exit(0);
+}
+
 /**
  * Instala el apagado y devuelve la función que lo deshace (para los tests).
  *
@@ -699,14 +738,10 @@ export function installShutdownHandlers(
 
   const handlers = {
     SIGINT: () => {
-      void close()
-        .catch(() => undefined)
-        .finally(() => process.exit(0));
+      void shutdownProcess(close);
     },
     SIGTERM: () => {
-      void close()
-        .catch(() => undefined)
-        .finally(() => process.exit(0));
+      void shutdownProcess(close);
     },
   };
 
@@ -931,11 +966,3 @@ export function healthPayload(
 ): HealthPayload & { emailQueue?: EmailQueueStats } {
   return queue ? { ...health, emailQueue: queue } : health;
 }
-
-/**
- * El root del proceso se construye AL FINAL del módulo: así ninguna
- * declaración de este archivo puede quedar sin inicializar cuando el root
- * se arma (una constante usada por `createCompositionRoot` y declarada más
- * abajo abortaría el arranque).
- */
-const processRoot = getProcessRoot();

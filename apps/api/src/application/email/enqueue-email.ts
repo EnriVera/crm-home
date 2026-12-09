@@ -56,6 +56,9 @@ export class EnqueueEmail {
         text: rendered.text,
         kind: input.kind,
         priority: policy.priority,
+        // El presupuesto de intentos viaja con la fila: el worker no sabe
+        // qué kind es (S6).
+        maxAttempts: policy.maxAttempts,
         loginId: input.loginId,
         status: "pending",
         createdAt: this.deps.clock.now(),
