@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
-import { createCompositionRoot, describeSmtpTarget, EmailDrainWorker, installShutdownHandlers, parseDrainIntervalMs, startEmailSweeper } from "./composition-root";
+import { createCompositionRoot, DEFAULT_CONTENT_RETENTION_MS, DEFAULT_ROW_RETENTION_MS, describeSmtpTarget, type EmailDrainLogger, EmailDrainWorker, healthPayload, installShutdownHandlers, parseDrainIntervalMs, parseRetentionMs, runEmailQueueRetention, startEmailSweeper } from "./composition-root";
 import { RequestOtp } from "../application/auth/request-otp";
 import { EnqueueEmail } from "../application/email/enqueue-email";
 import { emailKindPolicy } from "../infrastructure/email/email-kind-policy";
@@ -7,6 +7,9 @@ import type { EmailMessage } from "../domain/ports/email-sender";
 import type { EmailDispatchTrigger } from "../domain/ports/email-dispatch";
 import type {
   ClaimBatchOptions,
+  EmailQueueMaintenanceRepository,
+  EmailQueueRetention,
+  EmailQueueStats,
   EmailSending,
   EmailSendingClose,
   EmailSendingRepository,
@@ -312,6 +315,225 @@ describe("startEmailSweeper", () => {
 
     expect(calls).toBeGreaterThan(2);
   });
+
+  test("PRESERVE: la retencion no evita que el barrido pida un drenaje", async () => {
+    let calls = 0;
+    const trigger: EmailDispatchTrigger = {
+      request: () => {
+        calls += 1;
+      },
+    };
+
+    const handle = startEmailSweeper(trigger, {
+      intervalMs: 10,
+      onSweep: async () => {},
+    });
+    expect(calls).toBe(1);
+
+    await sleep(80);
+    handle.stop();
+
+    expect(calls).toBeGreaterThan(2);
+  });
+
+  test("la retencion corre en cada tick", async () => {
+    let sweeps = 0;
+    const trigger: EmailDispatchTrigger = { request: () => {} };
+
+    const handle = startEmailSweeper(trigger, {
+      intervalMs: 10,
+      onSweep: async () => {
+        sweeps += 1;
+      },
+    });
+    await sleep(80);
+    handle.stop();
+
+    expect(sweeps).toBeGreaterThan(1);
+  });
+
+  test("una retencion que falla no tapa el drenaje", async () => {
+    let calls = 0;
+    const trigger: EmailDispatchTrigger = {
+      request: () => {
+        calls += 1;
+      },
+    };
+    const { logger } = makeCapturingLogger();
+
+    const handle = startEmailSweeper(trigger, {
+      intervalMs: 10,
+      logger,
+      onSweep: async () => {
+        throw new Error("la base no responde");
+      },
+    });
+    await sleep(80);
+    handle.stop();
+
+    expect(calls).toBeGreaterThan(2);
+  });
+});
+
+interface FakeQueueRow {
+  to: string;
+  subject: string;
+  body: string;
+  status: "pending" | "processing" | "failed";
+  ageMs: number;
+}
+
+/**
+ * Un repositorio de cola falso: las filas que "tiene" llevan destinatario,
+ * asunto y cuerpo, para que el test del log sea el que los eche.
+ */
+function makeFakeQueueRepo(rows: FakeQueueRow[]): {
+  repository: EmailQueueMaintenanceRepository;
+  purges: EmailQueueRetention[];
+} {
+  const purges: EmailQueueRetention[] = [];
+  return {
+    purges,
+    repository: {
+      async purgeExpired(retention: EmailQueueRetention) {
+        purges.push(retention);
+        return { cleared: 1, deleted: 2 };
+      },
+      async queueStats(): Promise<EmailQueueStats> {
+        return {
+          oldestClaimableAgeMs: Math.max(...rows.map((row) => row.ageMs)),
+          pending: rows.filter((row) => row.status === "pending").length,
+          processing: rows.filter((row) => row.status === "processing").length,
+          failed: rows.filter((row) => row.status === "failed").length,
+        };
+      },
+    },
+  };
+}
+
+function makeCapturingLogger(): {
+  logger: EmailDrainLogger;
+  lines: string[];
+} {
+  const lines: string[] = [];
+  return {
+    lines,
+    logger: {
+      info: (message: string) => {
+        lines.push(message);
+      },
+      error: (message: string) => {
+        lines.push(message);
+      },
+    },
+  };
+}
+
+describe("la retencion de la cola", () => {
+  test("deja la edad de la cola y los contadores en el log, sin destinatario ni cuerpo", async () => {
+    const rows: FakeQueueRow[] = [
+      {
+        to: "user@example.com",
+        subject: "Tu codigo de acceso",
+        body: "<p>041283</p>",
+        status: "pending",
+        ageMs: 600_000,
+      },
+      {
+        to: "otro@example.com",
+        subject: "Tu codigo de acceso",
+        body: "<p>041283</p>",
+        status: "processing",
+        ageMs: 10_000,
+      },
+      {
+        to: "tercero@example.com",
+        subject: "Tu codigo de acceso",
+        body: "<p>041283</p>",
+        status: "failed",
+        ageMs: 10_000,
+      },
+    ];
+    const { repository, purges } = makeFakeQueueRepo(rows);
+    const { logger, lines } = makeCapturingLogger();
+    const retention: EmailQueueRetention = {
+      contentTtlMs: 3_600_000,
+      rowTtlMs: 2_592_000_000,
+    };
+
+    const result = await runEmailQueueRetention({ repository, retention, logger });
+
+    expect(purges).toEqual([retention]);
+    expect(result.purge).toEqual({ cleared: 1, deleted: 2 });
+    expect(result.stats.oldestClaimableAgeMs).toBe(600_000);
+
+    const line = lines.join("\n");
+    expect(line).toContain("oldestClaimableAgeMs=600000");
+    expect(line).toContain("pending=1");
+    expect(line).toContain("processing=1");
+    expect(line).toContain("failed=1");
+    // Ni destinatario, ni asunto, ni cuerpo.
+    expect(line).not.toContain("user@example.com");
+    expect(line).not.toContain("otro@example.com");
+    expect(line).not.toContain("Tu codigo de acceso");
+    expect(line).not.toContain("041283");
+  });
+
+  test("las ventanas por defecto son una hora y treinta dias", () => {
+    expect(DEFAULT_CONTENT_RETENTION_MS).toBe(60 * 60 * 1000);
+    expect(DEFAULT_ROW_RETENTION_MS).toBe(30 * 24 * 60 * 60 * 1000);
+  });
+});
+
+describe("parseRetentionMs", () => {
+  test("sin valor cae al default", () => {
+    expect(parseRetentionMs(undefined, 3_600_000)).toBe(3_600_000);
+    expect(parseRetentionMs("", 3_600_000)).toBe(3_600_000);
+  });
+
+  test("un valor numerico se respeta", () => {
+    expect(parseRetentionMs("5000", 3_600_000)).toBe(5000);
+  });
+
+  test("un valor no numerico o no positivo cae al default", () => {
+    expect(parseRetentionMs("una-hora", 3_600_000)).toBe(3_600_000);
+    expect(parseRetentionMs("0", 3_600_000)).toBe(3_600_000);
+    expect(parseRetentionMs("-1", 3_600_000)).toBe(3_600_000);
+  });
+});
+
+describe("el payload de health", () => {
+  test("sin cifras de la cola el payload es el de siempre", () => {
+    const payload = healthPayload({
+      status: "ok",
+      timestamp: "2026-01-01T00:00:00.000Z",
+    });
+
+    expect(payload).toEqual({
+      status: "ok",
+      timestamp: "2026-01-01T00:00:00.000Z",
+    });
+  });
+
+  test("con cifras de la cola el payload las suma", () => {
+    const payload = healthPayload(
+      { status: "ok", timestamp: "2026-01-01T00:00:00.000Z" },
+      {
+        oldestClaimableAgeMs: 600_000,
+        pending: 1,
+        processing: 0,
+        failed: 0,
+      },
+    );
+
+    expect(payload.status).toBe("ok");
+    expect(payload.emailQueue).toEqual({
+      oldestClaimableAgeMs: 600_000,
+      pending: 1,
+      processing: 0,
+      failed: 0,
+    });
+  });
 });
 
 describeIntegration("encolado del email (integration)", () => {
@@ -370,6 +592,86 @@ describeIntegration("encolado del email (integration)", () => {
       .where("logi_email", "=", email)
       .executeTakeFirst();
     expect(login).toBeUndefined();
+  });
+});
+
+describe("la composicion root con el barrido prendido", () => {
+  test("las ventanas de retencion por defecto ya estan cuando el barrido arranca", async () => {
+    // Una base que no existe: el barrido arranca (y falla al preguntar),
+    // pero lo que se prueba es que las ventanas por defecto ya estan
+    // disponibles cuando el drain queda prendido.
+    const root = createCompositionRoot({
+      NODE_ENV: "production",
+      DATABASE_URL: "postgres://crm:crm@127.0.0.1:1/ninguna_test",
+    });
+
+    try {
+      const response = await root.app.fetch(
+        new Request("http://localhost/health"),
+      );
+
+      expect(response.status).toBe(200);
+    } finally {
+      await root.close();
+    }
+  });
+
+  test("el modulo arranca con el drenaje prendido", async () => {
+    // El root del proceso se arma al IMPORTAR el modulo, con lo que hay en
+    // `process.env`. Si algo que usa `createCompositionRoot` quedara sin
+    // inicializar en ese momento, la app no arranca: este test importa el
+    // modulo de nuevo (una instancia aparte) con el drenaje prendido.
+    const registry = globalThis as typeof globalThis & {
+      __crmHomeCompositionRoot?: unknown;
+    };
+    const originalRoot = registry.__crmHomeCompositionRoot;
+    const previousNodeEnv = process.env.NODE_ENV;
+    const previousDatabaseUrl = process.env.DATABASE_URL;
+
+    delete registry.__crmHomeCompositionRoot;
+    process.env.NODE_ENV = "production";
+    // Una base que no responde: el root se arma igual (que es lo que se
+    // prueba) y no se toca ninguna fila.
+    process.env.DATABASE_URL = "postgres://crm:crm@127.0.0.1:1/ninguna_test";
+
+    try {
+      const specifier = "./composition-root.ts?arranque=1";
+      const mod = (await import(specifier)) as typeof import("./composition-root");
+
+      expect(typeof mod.createCompositionRoot).toBe("function");
+      await mod.closeProcessResources();
+    } finally {
+      registry.__crmHomeCompositionRoot = originalRoot;
+      if (previousNodeEnv === undefined) delete process.env.NODE_ENV;
+      else process.env.NODE_ENV = previousNodeEnv;
+      if (previousDatabaseUrl === undefined) delete process.env.DATABASE_URL;
+      else process.env.DATABASE_URL = previousDatabaseUrl;
+    }
+  });
+});
+
+describeIntegration("el endpoint de health (integration)", () => {
+  test("GET /health responde 200 con el estado y la marca de tiempo", async () => {
+    const root = createCompositionRoot({
+      NODE_ENV: "test",
+      TEST_DATABASE_URL: process.env.TEST_DATABASE_URL,
+    });
+
+    try {
+      const response = await root.app.fetch(
+        new Request("http://localhost/health"),
+      );
+
+      expect(response.status).toBe(200);
+      const body = (await response.json()) as Record<string, unknown>;
+      expect(body.status).toBe("ok");
+      expect(body.timestamp).toBeString();
+      // Sin un barrido todavía no hay cifras de la cola: el payload es el de
+      // siempre.
+      expect(body.emailQueue).toBeUndefined();
+    } finally {
+      await root.close();
+    }
   });
 });
 

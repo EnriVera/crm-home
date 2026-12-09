@@ -1,5 +1,5 @@
 import { fromWebHandler, H3, defineEventHandler, handleCors } from "h3";
-import { GetHealth } from "../application/health/get-health";
+import { GetHealth, type HealthPayload } from "../application/health/get-health";
 import { GetSession } from "../application/auth/get-session";
 import { Logout } from "../application/auth/logout";
 import { RequestOtp } from "../application/auth/request-otp";
@@ -63,7 +63,13 @@ import type { OtpGenerator } from "../domain/ports/otp-generator";
 import type { Telemetry } from "../domain/ports/telemetry";
 import type { EmailDispatchTrigger } from "../domain/ports/email-dispatch";
 import type { EmailSender } from "../domain/ports/email-sender";
-import type { EmailSendingRepository } from "../domain/ports/email-sending-repository";
+import type {
+  EmailQueueMaintenanceRepository,
+  EmailQueuePurge,
+  EmailQueueRetention,
+  EmailQueueStats,
+  EmailSendingRepository,
+} from "../domain/ports/email-sending-repository";
 import { StaticHealthRepository } from "../infrastructure/health/static-health-repository";
 import {
   createTelemetry,
@@ -150,11 +156,39 @@ export interface AppEnv extends TelemetryEnv {
   EMAIL_DRAIN_LOOP_ENABLED?: string;
   /** Cada cuánto corre el barrido (ms). Default: 60000. */
   EMAIL_DRAIN_INTERVAL_MS?: string;
+  /**
+   * La ventana de retención del CONTENIDO de las filas terminales (ms): el
+   * código OTP en claro no sobrevive más que esto. Default: 3600000 (una
+   * hora).
+   */
+  EMAIL_QUEUE_CONTENT_RETENTION_MS?: string;
+  /**
+   * La ventana de retención de la FILA (ms): una fila terminal se borra
+   * después de esto. Default: 2592000000 (treinta días).
+   */
+  EMAIL_QUEUE_ROW_RETENTION_MS?: string;
 }
 
 export interface CompositionRootOverrides {
   otpGenerator?: OtpGenerator;
 }
+
+/**
+ * El contenido de una fila terminal se limpia después de una hora.
+ *
+ * El código OTP vive diez minutos (`OTP_TTL_MS`): una hora es seis veces su
+ * vida, así que el código en claro no llega a quedarse en la base mientras
+ * todavía sirve para algo.
+ */
+export const DEFAULT_CONTENT_RETENTION_MS = 60 * 60 * 1000;
+
+/**
+ * La fila terminal se borra después de treinta días.
+ *
+ * Es lo que tarda en llegar un evento de entrega de SES y lo que alcanza
+ * para el soporte de un envío que salió mal; después, la fila no ocupa.
+ */
+export const DEFAULT_ROW_RETENTION_MS = 30 * 24 * 60 * 60 * 1000;
 
 // Composition root (D4): wiring único. Construye telemetría, repositorios,
 // casos de uso y monta GET /health junto con /rpc/** (health + auth).
@@ -171,6 +205,9 @@ export function createCompositionRoot(
   let emailSenderKind: string | undefined;
   let database: Database | undefined;
   let closed = false;
+  // Las últimas cifras de la cola que vio el barrido (en memoria: `GET
+  // /health` no tiene que tocar la base).
+  let latestQueueStats: EmailQueueStats | undefined;
 
   const app = new H3();
 
@@ -204,7 +241,13 @@ export function createCompositionRoot(
     }),
   );
 
-  app.get("/health", createHealthRoute(getHealth));
+  // `GET /health` responde lo de siempre (no toca la base) más las últimas
+  // cifras de la cola que vio el barrido.
+  const healthRoute = createHealthRoute(getHealth);
+  app.get("/health", async (event) => {
+    const payload = (await healthRoute(event)) as HealthPayload;
+    return healthPayload(payload, latestQueueStats);
+  });
 
   const databaseUrl = env.DATABASE_URL ?? env.TEST_DATABASE_URL ?? "";
   if (databaseUrl) {
@@ -526,13 +569,37 @@ export function createCompositionRoot(
       );
     }
 
-    // El barrido periódico: libera los leases vencidos y recupera lo que el
-    // camino rápido no vio. Dispara una vez al boot.
+    // El barrido periódico: libera los leases vencidos, recupera lo que el
+    // camino rápido no vio y purga la cola. Dispara una vez al boot.
     if (emailDrainEnabled && emailWorker) {
       const intervalMs = parseDrainIntervalMs(env.EMAIL_DRAIN_INTERVAL_MS);
-      emailSweeper = startEmailSweeper(emailWorker, { intervalMs });
+      const contentTtlMs = parseRetentionMs(
+        env.EMAIL_QUEUE_CONTENT_RETENTION_MS,
+        DEFAULT_CONTENT_RETENTION_MS,
+      );
+      const retention: EmailQueueRetention = {
+        contentTtlMs,
+        // La fila no se borra antes de que su contenido se limpie.
+        rowTtlMs: Math.max(
+          parseRetentionMs(
+            env.EMAIL_QUEUE_ROW_RETENTION_MS,
+            DEFAULT_ROW_RETENTION_MS,
+          ),
+          contentTtlMs,
+        ),
+      };
+      emailSweeper = startEmailSweeper(emailWorker, {
+        intervalMs,
+        onSweep: async () => {
+          const { stats } = await runEmailQueueRetention({
+            repository: emailSendingRepository,
+            retention,
+          });
+          latestQueueStats = stats;
+        },
+      });
       console.log(
-        `[email-drain] sweeper started (interval=${intervalMs}ms, sender=${emailSenderKind ?? "?"})`,
+        `[email-drain] sweeper started (interval=${intervalMs}ms, sender=${emailSenderKind ?? "?"}, contentTtlMs=${retention.contentTtlMs}, rowTtlMs=${retention.rowTtlMs})`,
       );
     }
   } else {
@@ -595,12 +662,9 @@ function getProcessRoot(): CompositionRoot {
   return registry.__crmHomeCompositionRoot;
 }
 
-const processRoot = getProcessRoot();
-
 // Entry para nitro (nitro.config.ts apunta aquí con route "/**").
 const fetchHandler = async (request: Request) => processRoot.app.fetch(request);
 export default fromWebHandler(fetchHandler);
-
 /**
  * Cierra los recursos del proceso (el barrido y el sender de email). Lo
  * llama el plugin de nitro cuando el runtime apaga.
@@ -753,6 +817,12 @@ export class EmailDrainWorker implements EmailDispatchTrigger {
 export interface EmailSweeperOptions {
   /** Cada cuánto se pide un drenaje (ms). */
   intervalMs: number;
+  /**
+   * La pasada de mantenimiento que corre en cada barrido (la retención).
+   * Si falla, el drenaje sigue: la retención no es lo que manda el email.
+   */
+  onSweep?: () => void | Promise<void>;
+  logger?: EmailDrainLogger;
 }
 
 export interface EmailSweeperHandle {
@@ -768,8 +838,28 @@ export function startEmailSweeper(
   trigger: EmailDispatchTrigger,
   options: EmailSweeperOptions,
 ): EmailSweeperHandle {
+  const logger = options.logger ?? console;
+
+  // El barrido pide un drenaje al boot: lo que quedó esperando no espera al
+  // primer tick. La retención sigue en paralelo.
   trigger.request();
-  const timer = setInterval(() => trigger.request(), options.intervalMs);
+  void sweepOnce();
+
+  const timer = setInterval(() => {
+    void sweepOnce();
+    trigger.request();
+  }, options.intervalMs);
+
+  async function sweepOnce(): Promise<void> {
+    try {
+      await options.onSweep?.();
+    } catch (error) {
+      logger.error("[email-drain] la retencion de la cola fallo", {
+        errorName: error instanceof Error ? error.name : typeof error,
+      });
+    }
+  }
+
   return {
     stop: () => clearInterval(timer),
   };
@@ -780,6 +870,72 @@ export function startEmailSweeper(
  * default: `setInterval` con NaN o con 0 golpearía la base en modo martillo.
  */
 export function parseDrainIntervalMs(value: string | undefined): number {
-  const parsed = Number(value);
-  return value && Number.isFinite(parsed) && parsed > 0 ? parsed : 60_000;
+  return parsePositiveMs(value, 60_000);
 }
+
+/**
+ * Una ventana de retención, en ms. Un valor no numérico o no positivo cae al
+ * default: una ventana de cero vaciaría la cola en cada barrido.
+ */
+export function parseRetentionMs(
+  value: string | undefined,
+  fallback: number,
+): number {
+  return parsePositiveMs(value, fallback);
+}
+
+/** Los milisegundos de un valor de entorno: solo si son un número positivo. */
+function parsePositiveMs(value: string | undefined, fallback: number): number {
+  const parsed = Number(value);
+  return value && Number.isFinite(parsed) && parsed > 0 ? parsed : fallback;
+}
+
+export interface EmailQueueRetentionDeps {
+  repository: EmailQueueMaintenanceRepository;
+  retention: EmailQueueRetention;
+  logger?: EmailDrainLogger;
+}
+
+/**
+ * La pasada de retención y las cifras de la cola.
+ *
+ * Es lo que corre en el barrido: borra el contenido viejo de las filas
+ * terminales, borra las filas viejas y deja en el log cuánto lleva alguien
+ * esperando su código.
+ *
+ * El log solo lleva contadores: nunca `to`, `subject` ni `body` (PRD §9).
+ */
+export async function runEmailQueueRetention(
+  deps: EmailQueueRetentionDeps,
+): Promise<{ purge: EmailQueuePurge; stats: EmailQueueStats }> {
+  const logger = deps.logger ?? console;
+  const purge = await deps.repository.purgeExpired(deps.retention);
+  const stats = await deps.repository.queueStats();
+  logger.info(
+    `[email-drain] queue oldestClaimableAgeMs=${stats.oldestClaimableAgeMs} pending=${stats.pending} processing=${stats.processing} failed=${stats.failed} cleared=${purge.cleared} deleted=${purge.deleted}`,
+  );
+  return { purge, stats };
+}
+
+/**
+ * El payload de `GET /health`: lo de siempre más las últimas cifras de la
+ * cola que vio el barrido.
+ *
+ * Las cifras vienen del barrido (en memoria), no de la base: `GET /health`
+ * hoy no toca la base y tiene que seguir respondiendo 200 aunque postgres no
+ * esté levantado.
+ */
+export function healthPayload(
+  health: HealthPayload,
+  queue?: EmailQueueStats,
+): HealthPayload & { emailQueue?: EmailQueueStats } {
+  return queue ? { ...health, emailQueue: queue } : health;
+}
+
+/**
+ * El root del proceso se construye AL FINAL del módulo: así ninguna
+ * declaración de este archivo puede quedar sin inicializar cuando el root
+ * se arma (una constante usada por `createCompositionRoot` y declarada más
+ * abajo abortaría el arranque).
+ */
+const processRoot = getProcessRoot();

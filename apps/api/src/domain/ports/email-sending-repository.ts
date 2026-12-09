@@ -94,6 +94,68 @@ export interface EmailDeliveryOutcome {
   delivery: string;
 }
 
+/**
+ * Las dos ventanas de la retención de la cola.
+ *
+ * `contentTtlMs` es la del CONTENIDO (el código OTP en claro) y `rowTtlMs` la
+ * de la FILA. La segunda nunca puede ser menor que la primera: una fila que
+ * se borra antes de que su contenido se limpie no tiene nada que limpiar.
+ */
+export interface EmailQueueRetention {
+  /** Después de cuántos ms se borra el contenido de una fila terminal. */
+  contentTtlMs: number;
+  /** Después de cuántos ms se borra la fila terminal. */
+  rowTtlMs: number;
+}
+
+/** Lo que hizo una pasada de retención. */
+export interface EmailQueuePurge {
+  /** Filas a las que se les borró el contenido. */
+  cleared: number;
+  /** Filas que se borraron. */
+  deleted: number;
+}
+
+/**
+ * Lo que un operador ve de la cola.
+ *
+ * `oldestClaimableAgeMs` es la edad de la fila reclamable MÁS VIEJA: dice
+ * cuánto lleva alguien esperando su código.
+ */
+export interface EmailQueueStats {
+  /** La edad en ms de la fila reclamable más vieja (0 si no hay ninguna). */
+  oldestClaimableAgeMs: number;
+  /** Filas que esperan a ser reclamadas. */
+  pending: number;
+  /** Filas que un worker tiene reservadas. */
+  processing: number;
+  /** Filas que se dieron por fallidas. */
+  failed: number;
+}
+
+/**
+ * La parte de la cola que necesita el barrido: la RETENCIÓN y las CIFRAS.
+ *
+ * Va aparte de `EmailSendingRepository` a propósito: los fakes de la cola
+ * (los de las suites de aplicación y de drenaje) no implementan el barrido, y
+ * volver estos métodos obligatorios los rompería.
+ */
+export interface EmailQueueMaintenanceRepository {
+  /**
+   * La pasada de retención: borra el contenido de las filas terminales
+   * viejas y, más adelante, la fila entera.
+   *
+   * Solo toca filas TERMINALES (`sent`, `failed`): una fila `pending` o
+   * `processing` no se toca nunca, por vieja que sea.
+   */
+  purgeExpired(
+    retention: EmailQueueRetention,
+    trx?: Transaction,
+  ): Promise<EmailQueuePurge>;
+  /** Las cifras de la cola, calculadas de las filas que existen. */
+  queueStats(trx?: Transaction): Promise<EmailQueueStats>;
+}
+
 export interface EmailSendingRepository {
   create(message: EmailSending, trx?: Transaction): Promise<void>;
   /**

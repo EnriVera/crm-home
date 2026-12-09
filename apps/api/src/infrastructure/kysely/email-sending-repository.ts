@@ -2,6 +2,10 @@ import { sql } from "kysely";
 import type {
   ClaimBatchOptions,
   EmailDeliveryOutcome,
+  EmailQueueMaintenanceRepository,
+  EmailQueuePurge,
+  EmailQueueRetention,
+  EmailQueueStats,
   EmailSending,
   EmailSendingClose,
   EmailSendingRepository,
@@ -38,7 +42,9 @@ interface EmailSendingRow {
   emse_delivery: string | null;
 }
 
-export class KyselyEmailSendingRepository implements EmailSendingRepository {
+export class KyselyEmailSendingRepository
+  implements EmailSendingRepository, EmailQueueMaintenanceRepository
+{
   constructor(private readonly db: Database) {}
 
   async create(message: EmailSending, trx?: Transaction): Promise<void> {
@@ -240,6 +246,98 @@ export class KyselyEmailSendingRepository implements EmailSendingRepository {
     `.execute(db);
 
     return result.rows.length;
+  }
+
+  /**
+   * La pasada de retención (T7).
+   *
+   * Primero se borran las filas que ya no hacen falta y después se limpia el
+   * contenido de las que quedan: una fila borrada no se cuenta como
+   * "limpiada".
+   *
+   * Solo se tocan filas TERMINALES (`sent`, `failed`): una fila `pending`
+   * espera su turno y una `processing` la tiene un worker con su lease.
+   *
+   * La ventana del contenido se mide desde `emse_created_at` (el código no
+   * sirve después de sus diez minutos de vida) y la de la fila desde
+   * `COALESCE(emse_sent_at, emse_created_at)`: así una fila recién cerrada no
+   * se borra en el mismo acto y el evento de entrega la encuentra.
+   *
+   * El borrado es una sola sentencia: se borran exactamente las filas que esa
+   * sentencia seleccionó.
+   */
+  async purgeExpired(
+    retention: EmailQueueRetention,
+    trx?: Transaction,
+  ): Promise<EmailQueuePurge> {
+    const db = this.resolve(trx);
+    const contentTtlMs = Math.max(0, retention.contentTtlMs);
+    const rowTtlMs = Math.max(0, retention.rowTtlMs);
+
+    const deleted = await sql<{ emse_id: string }>`
+      WITH expired AS (
+        SELECT emse_id
+          FROM email_sending
+         WHERE emse_status IN ('sent', 'failed')
+           AND COALESCE(emse_sent_at, emse_created_at)
+               <= clock_timestamp() - (${rowTtlMs}::double precision * INTERVAL '1 millisecond')
+      )
+      DELETE FROM email_sending
+       WHERE emse_id IN (SELECT emse_id FROM expired)
+      RETURNING emse_id
+    `.execute(db);
+
+    const cleared = await sql<{ emse_id: string }>`
+      UPDATE email_sending
+         SET emse_body = '', emse_text = NULL
+       WHERE emse_status IN ('sent', 'failed')
+         AND emse_created_at
+             <= clock_timestamp() - (${contentTtlMs}::double precision * INTERVAL '1 millisecond')
+         AND (emse_body <> '' OR emse_text IS NOT NULL)
+      RETURNING emse_id
+    `.execute(db);
+
+    return { cleared: cleared.rows.length, deleted: deleted.rows.length };
+  }
+
+  /**
+   * Las cifras de la cola.
+   *
+   * La edad de la cola es la de la fila reclamable MÁS VIEJA: dice cuánto
+   * lleva alguien esperando su código. Una fila en backoff no cuenta: no se
+   * puede reclamar todavía.
+   */
+  async queueStats(trx?: Transaction): Promise<EmailQueueStats> {
+    const db = this.resolve(trx);
+    const result = await sql<{
+      pending: number;
+      processing: number;
+      failed: number;
+      oldest_claimable_age_ms: number;
+    }>`
+      SELECT
+        (COUNT(*) FILTER (WHERE emse_status = 'pending'))::int AS pending,
+        (COUNT(*) FILTER (WHERE emse_status = 'processing'))::int AS processing,
+        (COUNT(*) FILTER (WHERE emse_status = 'failed'))::int AS failed,
+        COALESCE(
+          (EXTRACT(EPOCH FROM (
+             clock_timestamp() - (MIN(emse_created_at) FILTER (
+               WHERE emse_status = 'pending'
+                 AND (emse_next_attempt_at IS NULL OR emse_next_attempt_at <= clock_timestamp())
+             ))
+           )) * 1000)::double precision,
+          0
+        ) AS oldest_claimable_age_ms
+        FROM email_sending
+    `.execute(db);
+
+    const row = result.rows[0]!;
+    return {
+      pending: row.pending,
+      processing: row.processing,
+      failed: row.failed,
+      oldestClaimableAgeMs: Math.round(row.oldest_claimable_age_ms),
+    };
   }
 
   /**
