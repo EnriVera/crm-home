@@ -60,9 +60,31 @@ export interface EmailSendingTable {
  emse_to: string;
  emse_subject: string;
  emse_body: string;
- emse_status: "pending" | "sent" | "failed";
+ /**
+  * The state of the row in OUR queue. `processing` is the state of a row
+  * that a worker reserved with a lease (migration 012). The vocabulary that
+  * existed before (`pending`, `sent`, `failed`) is not renamed nor
+  * constrained.
+  */
+ emse_status: "pending" | "processing" | "sent" | "failed";
  emse_created_at: Generated<Date>;
  emse_sent_at: Date | null;
+ /** Which kind of email the row is (`otp`, `tasks`, …). */
+ emse_kind: Generated<string>;
+ /** The order of the claim: the lower the number, the sooner. */
+ emse_priority: Generated<number>;
+ /** The plain-text alternative of `emse_body`. */
+ emse_text: Generated<string | null>;
+ /** The id the provider gave the message (the SES `MessageId`). */
+ emse_provider_ref: Generated<string | null>;
+ /** How many times the row was claimed. */
+ emse_attempts: Generated<number>;
+ /** When the row may be claimed again (NULL = whenever). */
+ emse_next_attempt_at: Generated<Date | null>;
+ /** Until when the row is reserved by the worker that claimed it. */
+ emse_lease_until: Generated<Date | null>;
+ /** What the PROVIDER reported (delivered, delayed, bounced, complaint). */
+ emse_delivery: Generated<string | null>;
 }
 
 export interface TaskStateTable {
