@@ -122,6 +122,38 @@ slice (10 paths), and the start that follows with the same baseRef is the one
 that starts. Passing the baseRef only at start time leaves the facade on its
 own tracked base and the candidate stays the whole branch.
 
+L28 (native review, what works and what does not): three facts, each
+established by running it, not by reading about it.
+
+1. **The `baseRef` goes in the `inspect`, not in the `start`.** `inspect` with
+   `{"baseRef": "<parent sha>", "committedOnly": true}` returns the projection
+   of that slice — ten paths for the auth slice instead of the whole branch —
+   and the `start` that follows with the same `baseRef` is the one that
+   starts. Passing the baseRef only at start time leaves the facade on its own
+   tracked base and the candidate stays the accumulated range, which then
+   exceeds the reviewer's context budget.
+2. **A low-risk candidate takes no agent lenses.** Passing `lenses` for one
+   that the provider tiers as `low` is rejected, and the rejection arrives
+   masked as `lenses-invalid` — the real message is "an agent lens selection
+   needs a medium or high risk review". The slice of the last commit (one
+   documentation file, tier `low`, `non_executable_only`) reviewed and closed
+   **approved** with no lenses at all.
+3. **The capture of a high-risk lens result does not reach the provider.** The
+   auth slice (tier `high`, one lens, `review-risk`) starts and reaches state
+   `reviewing`, but every capture is refused: `capture-route-registration-
+   rejected` / `selector-mismatch`, and the group answers "Provider
+   collectBinding collides with a different registered route". Tried with the
+   exact provider-issued binding: as an object, as the serialized string, with
+   the run acknowledgement, as a group of one, and `advance`. The lineage is
+   bound to the linked worktree, and the candidate view lives in the main
+   clone's `.git/gentle-ai/candidate-views/`; the low-risk slice that closed
+   approved ran in the **main worktree**. The correlation is one observation,
+   not a proof: the next high-risk slice should be reviewed from the main
+   worktree to tell a tier problem from a worktree problem.
+
+No capture was recorded, so nothing was approved, no finding was admitted and
+no lens ever ran. The auth lineage stays open in state `reviewing`.
+
 L27 (native review, blocked in the provider): the capture of the reviewer
 result never reaches the provider. Every supported continuation was tried with
 the exact provider-issued binding: `gentle_review_capture` as an object, as
