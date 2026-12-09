@@ -80,7 +80,8 @@ a production-access request or a quota assumption.
 | T5c | S4, S7 | writer, after T5 | `fix(api): make the SES transport reach SES` — done, `7287fa7` |
 | T5d | S1, S3, S7 | writer, after T5 | `fix(api): close each row as soon as it is sent` — done, `a183def`, plus the sizing `b4d005f` |
 | T6 | S5, S6 | writer, after T4 | `feat(email): one template per kind, policy per kind` — done: `ed803e3` (package) and `55601d5` (API) |
-| T7 | S2, S7 | writer, after T4 | `feat(api): purge sent email rows and report queue age` |
+| T7 | S2, S7 | writer, after T4 | `feat(api): purge sent email rows and report queue age` — done, `88b0ec2` |
+| T8 | S3, S6, S7 | writer, after T7 | `feat(api): carry the attempt budget on the row and close the shutdown gaps` |
 
 ## Log
 
@@ -405,6 +406,27 @@ notification feature, nothing enqueues kind `tasks`. `packages/email/dist` is
 gitignored, so it must be rebuilt before `apps/api` runs, and the hand-written
 `dist/index.d.ts` (`scripts/write-types.ts`) must stay in sync with the
 exports.
+
+L27 (T7 done, commit `88b0ec2`): a retention pass runs from the sweeper, the only
+periodic path left. The content of a terminal row is cleared after one hour (six
+times the life of a code) and the row is deleted after thirty days (so a late
+delivery event still finds it); only `sent` and `failed` rows are ever touched
+and the delete is a single statement, so a row the pass did not select can never
+be deleted. The sweeper logs the age of the oldest claimable row plus the
+pending, processing and failed counters, and `GET /health` carries the last
+sweep's numbers; no recipient, subject or body appears in either. Full suite
+`613 pass, 2 skip, 0 fail`, typecheck clean, and the module boots with the drain
+enabled. The unit also fixed a boot defect it introduced: the module-level
+process root ran before the new constants were initialised, so the app would not
+have started with the drain on, which the suite cannot see because it runs with
+the drain off. Two decisions it left, both recorded and neither blocking: the
+purge does not run in a process with `EMAIL_DRAIN_LOOP_ENABLED=false` (the
+sweeper is where it lives), and `/health` serves the last sweep's snapshot
+instead of querying, because the health route answers 200 even with the database
+down and the pool has no connect timeout.
+
+**T8 takes migration `013_*`** for the per-kind attempt budget, so the first
+task migration that `011_projects.ts` reserved becomes `014_*` (L14).
 
 L17 (native review, 2026-12-09, not completed): `gentle_review assess` on
 `c7a8bcd..fed3c20` returned high risk (executable change plus the concurrency
