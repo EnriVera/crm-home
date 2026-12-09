@@ -71,12 +71,13 @@ a production-access request or a quota assumption.
 
 | ID | Specs | Route | Commit |
 | --- | --- | --- | --- |
-| T1 | S2, S7 | writer (parallel with T2) | `fix(api): keep one email sender per process` |
-| T2 | S3, S7 | writer (parallel with T1) | `feat(api): claim email rows atomically` |
-| T3 | S1, S2, S3, S7 | writer, after T1 and T2 | `feat(api): dispatch the email queue on demand` |
-| T4 | S4, S7 | writer, after T2 | `feat(api): send through SES and record its events` |
-| T5 | S5, S6 | writer, after T3 | `feat(email): one template per kind, policy per kind` |
-| T6 | S2, S7 | writer, after T3 | `feat(api): purge sent email rows and report queue age` |
+| T1 | S2, S7 | writer (parallel with T2) | `fix(api): keep one email sender per process` — done, `c7a8bcd` |
+| T2 | S3, S7 | writer (parallel with T1) | `feat(api): claim email rows atomically` — done, `fed3c20` |
+| T3 | S1, S2, S3, S7 | writer, after T1 and T2 | `feat(api): drain the queue through the claim` |
+| T4 | S1, S2, S7 | writer, after T3 | `feat(api): dispatch on demand and keep one drain in flight` |
+| T5 | S4, S7 | writer, after T2 | `feat(api): send through SES and record its events` |
+| T6 | S5, S6 | writer, after T4 | `feat(email): one template per kind, policy per kind` |
+| T7 | S2, S7 | writer, after T4 | `feat(api): purge sent email rows and report queue age` |
 
 ## Log
 
@@ -193,3 +194,29 @@ lines in 248 commits since `origin/main`, far past a reviewable slice. Each
 work-unit commit here is its own reviewable slice; the delivery shape
 (push, PR, chaining) is the owner's decision and nothing in this feature
 publishes.
+
+L16 (plan change, 2026-12-09): the old T3 mixed the drain rewrite with the
+process wiring, which is too much for one reviewable slice. It is split into
+**T3** (the drain consumes the claim, sends with bounded concurrency, marks in
+batches and schedules retries) and **T4** (one sender and one pool per
+process, kick after commit, a single drain in flight, the transaction in
+`requestOtp`, and the removal of the nitro `scheduledTasks` duplicate). The
+old T4, T5 and T6 shift to T5, T6 and T7.
+
+L17 (native review, 2026-12-09, not completed): `gentle_review assess` on
+`c7a8bcd..fed3c20` returned high risk (executable change plus the concurrency
+escalation), so `reviewDue` is true. The lineage `review-9b4a85467c8be8bd` was
+started (tier medium, four lenses: risk, resilience, readability,
+reliability) and is in state `reviewing` with four uncollected reviewer slots.
+The group forecast came back (`pi_host_relay`, 4 model runs) and was relayed,
+but every acknowledged submission was refused with
+`capture-group-rejected` / `collectBindings must be the complete distinct
+current reviewer group in exact provider order`, and a single-slot capture was
+refused with a canonical binding-hash mismatch
+(`received_sha256: sha256:ad94e9c4…` against the four current hashes). The
+cause is on the caller side: the submitted binding does not reproduce the
+provider's canonical bytes. **Nothing was approved, nothing was burned, and
+the lineage stays open**; a later session can resume it from a fresh STATUS,
+which keeps reoffering the same four bindings. This does not authorize
+delivery, and the independent verification of T2 (the check the risk requires)
+is a separate, still-running task.
