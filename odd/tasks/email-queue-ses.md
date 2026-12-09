@@ -460,6 +460,15 @@ of this feature (T2, T5 and its corrections) were verified by an independent
 verifier, which is the check the risk requires; the native review remains an
 outside view that could not be produced here.
 
+L30 (second candidate, 2026-12-09, same terminal stop): the accumulated
+`develop` against `origin/main` (~200 paths: this feature plus the PRD-v5
+foundations, the antislop audit and the generated `graphify-out`) also stopped in
+preflight with `lens_context_budget_exceeded`. No authority was created either.
+Both candidates are terminal for this reason code: the only continuation the
+provider offers is a chained sequence of smaller candidates with the smaller
+commit checked out, which moves the working tree and is therefore the owner's
+decision.
+
 L17 (native review, 2026-12-09, not completed): `gentle_review assess` on
 `c7a8bcd..fed3c20` returned high risk (executable change plus the concurrency
 escalation), so `reviewDue` is true. The lineage `review-9b4a85467c8be8bd` was
