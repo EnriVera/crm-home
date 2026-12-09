@@ -74,8 +74,8 @@ a production-access request or a quota assumption.
 | T1 | S2, S7 | writer (parallel with T2) | `fix(api): keep one email sender per process` — done, `c7a8bcd` |
 | T2 | S3, S7 | writer (parallel with T1) | `feat(api): claim email rows atomically` — done, `fed3c20`; the lease corrections landed in T3 |
 | T3 | S1, S2, S3, S7 | writer, after T1 and T2 | `feat(api): drain the queue through the claim` — done, `9c43e32` |
-| T4 | S1, S2, S7 | writer, after T3 | `feat(api): dispatch on demand and keep one drain in flight` |
-| T5 | S4, S7 | writer, after T2 | `feat(api): send through SES and record its events` |
+| T4 | S1, S2, S7 | writer, after T3 | `feat(api): dispatch on demand and keep one drain in flight` — done, `c1bd98b` |
+| T5 | S4, S7 | writer, after T2 and T4 | `feat(api): send through SES and record its events` (includes closing the sender on shutdown) |
 | T6 | S5, S6 | writer, after T4 | `feat(email): one template per kind, policy per kind` |
 | T7 | S2, S7 | writer, after T4 | `feat(api): purge sent email rows and report queue age` |
 
@@ -250,6 +250,30 @@ in the same commit, and the five regression tests pass. Full suite `482 pass,
   4 waves): if a send can take more than about 15 s, raise `leaseMs` or lower
   `chunkSize`. There is no lease-renewal API yet.
 - The two drains still coexist; T4 removes the cron and adds the kick.
+
+L20 (T4 done, commit `c1bd98b`): `requestOtp` inserts the login and the email
+row in one transaction and triggers the drain after the commit without awaiting
+it, through a new `EmailDispatchTrigger` port. The composition root builds the
+pool and the sender once; `EmailDrainWorker` keeps one drain in flight with a
+pending flag (fifty requests in a second produce one or two drains); the
+interval is now a sweeper that releases expired leases, recovers what the fast
+path missed and fires once at boot. The nitro `scheduledTasks` entry and
+`apps/api/tasks/email-sending.ts` are deleted, and the nitro skill no longer
+points at that task as its example. Full suite `496 pass, 2 skip, 0 fail`;
+typecheck clean. What the next units inherit:
+- **The sender is not closed on shutdown.** nitro exposes the runtime `close`
+  hook only to a plugin, which was outside T4's surfaces, so
+  `CompositionRoot.close()` is exposed and nobody calls it. T5 wires it.
+- `EMAIL_DRAIN_LOOP_ENABLED=false` now disables the on-demand dispatch too, not
+  only the sweeper: it keeps today's meaning ("this process sends no email"),
+  although the name says "loop". Decision: keep the behaviour, do not rename.
+- Under `NODE_ENV=test` the whole drain is off (sweeper and fast path), for the
+  same database-contention reason as before, so the fast path is not exercised
+  end to end in the suite.
+- A non-numeric, zero or negative `EMAIL_DRAIN_INTERVAL_MS` now falls back to
+  the default; before, zero hammered the database. Pinned by four tests.
+- L19's "tasks/email-sending.ts keeps compiling" is superseded: the task had to
+  go for a single drain path.
 
 L17 (native review, 2026-12-09, not completed): `gentle_review assess` on
 `c7a8bcd..fed3c20` returned high risk (executable change plus the concurrency
