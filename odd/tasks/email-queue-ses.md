@@ -444,6 +444,22 @@ next reader: nothing but plugin files may live in `apps/api/plugins/`, because
 nitro treats every `.ts` there as a plugin and a test file broke the build; and
 the docstring of `011_projects.ts` no longer points at a taken migration number.
 
+L29 (native review of the whole feature, 2026-12-09, **terminal stop**): with
+`reviewDue: true` for the range `85a51fc..HEAD` (57 paths, 8946 changed lines),
+`review.start` stopped in preflight with `lens_context_budget_exceeded`: the
+candidate's reviewer evidence exceeds the native context budget, so **no review
+authority was created** and retrying this exact candidate cannot succeed. The
+provider's continuation is to review the change as smaller candidates, each
+under the budget, and its own instruction is to check out the smaller commit and
+refresh the transition from there. Inspecting `3d0ef99..HEAD` instead of a single
+commit does not reduce the scope (the projection diffs against `HEAD`: 43 paths),
+so no second lineage was started. Nothing was approved, nothing was burned, and
+the working tree was not moved. The lineage `review-9b4a85467c8be8bd` (range of
+T2) is still open in `reviewing` with four uncollected slots. The high-risk units
+of this feature (T2, T5 and its corrections) were verified by an independent
+verifier, which is the check the risk requires; the native review remains an
+outside view that could not be produced here.
+
 L17 (native review, 2026-12-09, not completed): `gentle_review assess` on
 `c7a8bcd..fed3c20` returned high risk (executable change plus the concurrency
 escalation), so `reviewDue` is true. The lineage `review-9b4a85467c8be8bd` was
