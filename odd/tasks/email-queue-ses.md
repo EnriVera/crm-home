@@ -77,6 +77,8 @@ a production-access request or a quota assumption.
 | T4 | S1, S2, S7 | writer, after T3 | `feat(api): dispatch on demand and keep one drain in flight` — done, `c1bd98b` |
 | T5 | S4, S7 | writer, after T2 and T4 | `feat(api): send through SES and record its events` — done in four slices: `7923f3d`, `3d0ef99`, `abcadcb`, `53e52d9` |
 | T5b | S4, S7 | writer, after T5 | `fix(api): do not drop an event that arrives before the row is closed` |
+| T5c | S4, S7 | writer, after T5 | `fix(api): make the SES transport reach SES` |
+| T5d | S1, S3, S7 | writer, after T5 | `fix(api): close each row as soon as it is sent` |
 | T6 | S5, S6 | writer, after T4 | `feat(email): one template per kind, policy per kind` |
 | T7 | S2, S7 | writer, after T4 | `feat(api): purge sent email rows and report queue age` |
 
@@ -301,6 +303,29 @@ still open:
   HTTPS subscription pointing at the public endpoint, and the deployment
   environment (`SES_FROM_EMAIL`, `AWS_REGION`, `SES_CONFIGURATION_SET`,
   `SES_EVENTS_TOPIC_ARN`).
+
+L22 (independent verification of T5, 2026-12-09): **T5 must not be closed.**
+The suite is green (545 pass) and the typecheck is clean, but two blockers make
+the feature unusable and remove the endpoint's only guard:
+- **B1**: `createDefaultClient` builds `new Agent()` from `node:http` and passes
+  it as `httpsAgent`; `https.request` rejects it with `Protocol "https:" not
+  supported. Expected "http:"`, reproduced under bun and node. **No email can
+  be sent through SES**, and the unit tests inject a client double, so nothing
+  caught it. → **T5c**.
+- **B2**: `isAmazonHttpsUrl` accepts any `*.amazonaws.com` host, so a signing
+  certificate hosted on an attacker-owned S3 bucket is fetched and trusted and
+  a forged envelope verifies. Compounded by `SES_EVENTS_TOPIC_ARN` being
+  optional, which accepts any AWS-signed topic. → **T5b**.
+Advisories: the status fallback treats only `>= 500` as retryable, so a 429 or
+408 with an unrecognized name drops the OTP (T5c); the provider reference is
+written only when the whole chunk closes, so the event race is the normal path
+and a chunk can outlive its lease and be resent (T5d); the certificate fetch
+follows redirects, has no timeout or size limit and an unbounded cache, and
+`Subject` is tested for truthiness instead of presence (T5b); `emse_text` is
+never written, so the text alternative decided in L8 does not exist (T6); the
+console sender logs `to`, `subject` and `body`, which predates this feature;
+`getProcessRoot()` opens a pool at import time and the plugin ignores the
+uninstall it returns (later cleanup).
 
 L17 (native review, 2026-12-09, not completed): `gentle_review assess` on
 `c7a8bcd..fed3c20` returned high risk (executable change plus the concurrency
