@@ -37,27 +37,102 @@ function makeMessage(overrides: Partial<EmailSending> = {}): EmailSending {
   };
 }
 
+type CloseKind = "sent" | "failed" | "retry";
+
+/** El estado que el fake guarda de cada fila de la cola. */
+type FakeRowStatus = "pending" | "processing" | "sent" | "failed";
+
 interface FakeRepo extends EmailSendingRepository {
   readonly claimCalls: ClaimBatchOptions[];
   readonly sentBatches: EmailSendingClose[][];
   readonly failedBatches: EmailSendingClose[][];
   readonly retryBatches: EmailSendingRetry[][];
   readonly releaseCalls: number;
+  /** El estado de la fila en la cola del fake. */
+  statusOf(id: string): FakeRowStatus | undefined;
+}
+
+interface FakeRepoOptions {
+  /** Avisa cada cierre aceptado (para observar el orden de las escrituras). */
+  onClose?: (row: EmailSendingClose, kind: CloseKind) => void;
+  /**
+   * Simula la guarda de propiedad del repositorio real: el cierre solo
+   * aplica si la fila conserva NUESTRO lease. Con la guarda activa, el fake
+   * corre el barrido de leases vencidos antes de cada cierre, como el
+   * sweeper del proceso.
+   */
+  ownership?: boolean;
+  /** Reloj de la guarda (ms desde epoch). */
+  now?: () => number;
+  /** El lease que se lleva el reclamo. */
+  leaseUntil?: (claimedAt: number, leaseMs: number) => Date;
 }
 
 /**
- * Repositorio en memoria: simula la cola (reclamar, cerrar por lote,
- * programar el reintento, liberar leases vencidos).
+ * Repositorio en memoria: simula la cola (reclamar, cerrar, programar el
+ * reintento, liberar leases vencidos).
  */
-function makeFakeRepo(rows: EmailSending[]): FakeRepo {
+function makeFakeRepo(
+  rows: EmailSending[],
+  options: FakeRepoOptions = {},
+): FakeRepo {
   const state = {
-    pending: rows.map((row) => ({ ...row })),
+    pendingIds: rows.map((row) => row.id),
+    rows: new Map(rows.map((row) => [row.id, { ...row }])),
+    claimed: new Map<string, { status: FakeRowStatus; leaseUntil?: Date }>(),
     claimCalls: [] as ClaimBatchOptions[],
     sentBatches: [] as EmailSendingClose[][],
     failedBatches: [] as EmailSendingClose[][],
     retryBatches: [] as EmailSendingRetry[][],
     releaseCalls: 0,
   };
+
+  const now = options.now ?? (() => Date.now());
+
+  /**
+   * El sweeper: una fila `processing` cuyo lease venció vuelve a la cola y
+   * otro worker puede tomarla con un lease nuevo. Desde ese momento, el
+   * cierre del worker viejo se rechaza.
+   */
+  function sweepExpiredLeases(): void {
+    if (!options.ownership) return;
+    const at = now();
+    for (const [id, claimed] of state.claimed) {
+      if (claimed.status !== "processing") continue;
+      if (!claimed.leaseUntil || claimed.leaseUntil.getTime() > at) continue;
+      claimed.status = "pending";
+      claimed.leaseUntil = new Date(at + 60_000);
+      if (!state.pendingIds.includes(id)) state.pendingIds.push(id);
+    }
+  }
+
+  /**
+   * Las filas que el worker todavía tiene: el lease es el token de
+   * propiedad, como en el repositorio real.
+   */
+  function owned<T extends EmailSendingClose>(rowsToClose: T[]): T[] {
+    if (!options.ownership) return rowsToClose;
+    sweepExpiredLeases();
+    return rowsToClose.filter((row) => {
+      const claimed = state.claimed.get(row.id);
+      if (!claimed || claimed.status !== "processing") return false;
+      return claimed.leaseUntil?.getTime() === row.leaseUntil.getTime();
+    });
+  }
+
+  function record<T extends EmailSendingClose>(
+    kind: CloseKind,
+    rowsToClose: T[],
+    status: FakeRowStatus,
+  ): T[] {
+    const accepted = owned(rowsToClose);
+    for (const row of accepted) {
+      const claimed = state.claimed.get(row.id);
+      if (claimed) claimed.status = status;
+      options.onClose?.(row, kind);
+    }
+    return accepted;
+  }
 
   return {
     get claimCalls() {
@@ -75,30 +150,45 @@ function makeFakeRepo(rows: EmailSending[]): FakeRepo {
     get releaseCalls() {
       return state.releaseCalls;
     },
+    statusOf(id: string): FakeRowStatus | undefined {
+      const claimed = state.claimed.get(id);
+      if (claimed) return claimed.status;
+      return state.pendingIds.includes(id) ? "pending" : undefined;
+    },
     async create() {
       throw new Error("no usado en este test");
     },
-    async claimBatch(options: ClaimBatchOptions): Promise<EmailSending[]> {
-      state.claimCalls.push(options);
-      const taken = state.pending.slice(0, options.limit);
-      state.pending = state.pending.slice(options.limit);
+    async claimBatch(claimOptions: ClaimBatchOptions): Promise<EmailSending[]> {
+      state.claimCalls.push(claimOptions);
+      const taken = state.pendingIds.slice(0, claimOptions.limit);
+      state.pendingIds = state.pendingIds.slice(claimOptions.limit);
+      const at = now();
       // Como el repository real: el reclamo sube el contador de intentos y
       // reserva la fila con un lease.
-      return taken.map((row) => ({
-        ...row,
-        status: "processing",
-        attempts: (row.attempts ?? 0) + 1,
-        leaseUntil: LEASE,
-      }));
+      return taken.map((id) => {
+        const row = state.rows.get(id)!;
+        const leaseUntil =
+          options.leaseUntil?.(at, claimOptions.leaseMs) ?? LEASE;
+        state.claimed.set(id, { status: "processing", leaseUntil });
+        return {
+          ...row,
+          status: "processing" as const,
+          attempts: (row.attempts ?? 0) + 1,
+          leaseUntil,
+        };
+      });
     },
-    async markSentBatch(rows: EmailSendingClose[]): Promise<void> {
-      state.sentBatches.push([...rows]);
+    async markSentBatch(rowsToClose: EmailSendingClose[]): Promise<void> {
+      const accepted = record("sent", rowsToClose, "sent");
+      if (accepted.length > 0) state.sentBatches.push(accepted);
     },
-    async markFailedBatch(rows: EmailSendingClose[]): Promise<void> {
-      state.failedBatches.push([...rows]);
+    async markFailedBatch(rowsToClose: EmailSendingClose[]): Promise<void> {
+      const accepted = record("failed", rowsToClose, "failed");
+      if (accepted.length > 0) state.failedBatches.push(accepted);
     },
-    async scheduleRetryBatch(rows: EmailSendingRetry[]): Promise<void> {
-      state.retryBatches.push([...rows]);
+    async scheduleRetryBatch(rowsToClose: EmailSendingRetry[]): Promise<void> {
+      const accepted = record("retry", rowsToClose, "pending");
+      if (accepted.length > 0) state.retryBatches.push(accepted);
     },
     async releaseExpiredLeases(): Promise<number> {
       state.releaseCalls += 1;
@@ -147,6 +237,45 @@ function makeFakeSender(
       }
     },
   };
+}
+
+/** Una puerta que el test abre cuando quiere. */
+function gate(): { promise: Promise<void>; open: () => void } {
+  let open!: () => void;
+  const promise = new Promise<void>((resolve) => {
+    open = () => resolve();
+  });
+  return { promise, open };
+}
+
+/** Espera a que la condición se cumpla; devuelve false si se agota el tiempo. */
+async function waitFor(
+  predicate: () => boolean,
+  timeoutMs = 1_000,
+): Promise<boolean> {
+  const deadline = Date.now() + timeoutMs;
+  while (!predicate()) {
+    if (Date.now() > deadline) return false;
+    await new Promise((resolve) => setTimeout(resolve, 5));
+  }
+  return true;
+}
+
+/** Reloj virtual: el test lo hace avanzar cuando quiere. */
+class VirtualClock implements Clock {
+  private current: number;
+
+  constructor(start = 0) {
+    this.current = start;
+  }
+
+  now(): Date {
+    return new Date(this.current);
+  }
+
+  advance(ms: number): void {
+    this.current += ms;
+  }
 }
 
 /** Reloj controlable: `stepMs` hace avanzar el tiempo en cada lectura. */
@@ -208,7 +337,7 @@ describe("drainEmailSending", () => {
     });
   });
 
-  test("cierra TODO el lote con una sola llamada a markSentBatch", async () => {
+  test("cierra cada fila del lote apenas termina su envío", async () => {
     const repo = makeFakeRepo([
       makeMessage({ id: "m1" }),
       makeMessage({ id: "m2" }),
@@ -224,8 +353,10 @@ describe("drainEmailSending", () => {
     });
 
     expect(result).toEqual({ processed: 3, sent: 3, failed: 0, pending: 0 });
-    expect(repo.sentBatches).toHaveLength(1);
-    expect(repo.sentBatches[0]?.map((row) => row.id)).toEqual([
+    // Un cierre por fila: ninguna espera a las otras.
+    expect(repo.sentBatches).toHaveLength(3);
+    expect(repo.sentBatches.every((batch) => batch.length === 1)).toBe(true);
+    expect(repo.sentBatches.map((batch) => batch[0]?.id).sort()).toEqual([
       "m1",
       "m2",
       "m3",
@@ -430,7 +561,9 @@ describe("drainEmailSending", () => {
     expect(repo.claimCalls).toHaveLength(3);
     expect(repo.claimCalls[0]?.limit).toBe(20);
     expect(repo.claimCalls[1]?.limit).toBe(20);
-    expect(repo.sentBatches.map((batch) => batch.length)).toEqual([20, 5]);
+    // Cada fila se cierra por separado.
+    expect(repo.sentBatches).toHaveLength(25);
+    expect(repo.sentBatches.every((batch) => batch.length === 1)).toBe(true);
   });
 
   test("respeta el tope de mensajes por corrida", async () => {
@@ -543,5 +676,106 @@ describe("drainEmailSending", () => {
     expect(serialized).not.toContain("user@example.com");
     expect(serialized).not.toContain("Tu código de acceso");
     expect(serialized).not.toContain("<p>Hola</p>");
+  });
+
+  test("cierra la fila rápida mientras su hermana lenta se sigue mandando", async () => {
+    const closed: string[] = [];
+    const releaseSlow = gate();
+    let slowFinished = false;
+
+    const repo = makeFakeRepo(
+      [
+        makeMessage({ id: "fast", to: "fast@example.com" }),
+        makeMessage({ id: "slow", to: "slow@example.com" }),
+      ],
+      { onClose: (row) => closed.push(row.id) },
+    );
+    const sender = makeFakeSender(async (message) => {
+      if (message.to !== "slow@example.com") return;
+      await releaseSlow.promise;
+      slowFinished = true;
+    });
+
+    const drained = drainEmailSending({
+      repository: repo,
+      sender,
+      clock: new FakeClock(),
+      logger: logger(),
+      chunkSize: 2,
+      concurrency: 2,
+      limit: 2,
+    });
+
+    // La fila rápida tiene que estar cerrada mientras la otra sigue en
+    // vuelo: su referencia del proveedor existe antes de que termine el
+    // lote.
+    const closedInTime = await waitFor(() => closed.includes("fast"), 300);
+    // La hermana lenta seguía en vuelo cuando se cerró la rápida.
+    expect(slowFinished).toBe(false);
+    releaseSlow.open();
+    await drained;
+
+    expect(closedInTime).toBe(true);
+    expect(closed).toEqual(["fast", "slow"]);
+    expect(slowFinished).toBe(true);
+  });
+
+  test("un lote que sobrevive su lease no pierde el cierre de las filas ya enviadas", async () => {
+    const clock = new VirtualClock();
+    const closed: string[] = [];
+    let closedAt = -1;
+    const releaseSlow = gate();
+
+    const repo = makeFakeRepo(
+      [
+        makeMessage({ id: "quick", to: "quick@example.com" }),
+        makeMessage({ id: "slow", to: "slow@example.com" }),
+      ],
+      {
+        onClose: (row) => {
+          closed.push(row.id);
+          closedAt = clock.now().getTime();
+        },
+        ownership: true,
+        now: () => clock.now().getTime(),
+        leaseUntil: (claimedAt, leaseMs) => new Date(claimedAt + leaseMs),
+      },
+    );
+    const sender = makeFakeSender(
+      async (message) => {
+        if (message.to !== "slow@example.com") return;
+        await releaseSlow.promise;
+      },
+      "ses-ref",
+    );
+
+    const drained = drainEmailSending({
+      repository: repo,
+      sender,
+      clock,
+      logger: logger(),
+      chunkSize: 2,
+      concurrency: 2,
+      limit: 2,
+      leaseMs: 1_000,
+    });
+
+    const closedInTime = await waitFor(() => closed.includes("quick"), 300);
+    // El lote se pasa del lease: el sweeper devuelve a la cola la fila que
+    // todavía está en vuelo.
+    clock.advance(1_500);
+    releaseSlow.open();
+    await drained;
+
+    expect(closedInTime).toBe(true);
+    expect(closed).toEqual(["quick"]);
+    // El cierre sale en el mismo instante en que termina el envío: no
+    // espera a nada del lote.
+    expect(closedAt).toBe(0);
+    expect(repo.sentBatches[0]?.[0]?.providerRef).toBe("ses-ref");
+    expect(repo.statusOf("quick")).toBe("sent");
+    // La fila que seguía en vuelo cuando venció el lease la pierde: hace
+    // falta un lease que dure más que un envío (o renovar el lease).
+    expect(repo.statusOf("slow")).toBe("pending");
   });
 });

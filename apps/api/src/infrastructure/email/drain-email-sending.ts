@@ -4,7 +4,6 @@ import type {
   EmailSending,
   EmailSendingClose,
   EmailSendingRepository,
-  EmailSendingRetry,
 } from "../../domain/ports/email-sending-repository";
 import { EmailSendError } from "./email-send-error";
 
@@ -30,16 +29,19 @@ export interface DrainEmailSender {
   send(message: EmailMessage): Promise<void | { providerRef?: string }>;
 }
 
+/** El logger del drenador: solo ids y clasificación de errores. */
+interface DrainLogger {
+  warn: (message: string, context?: Record<string, unknown>) => void;
+  error: (message: string, context?: Record<string, unknown>) => void;
+}
+
 export interface DrainEmailSendingDeps {
   repository: EmailSendingRepository;
   sender: DrainEmailSender;
   /** Reloj inyectado (tests). Por defecto, el reloj del sistema. */
   clock?: Clock;
   /** Logger opcional (para tests). Solo recibe ids, nunca to/subject/body. */
-  logger?: {
-    warn: (message: string, context?: Record<string, unknown>) => void;
-    error: (message: string, context?: Record<string, unknown>) => void;
-  };
+  logger?: DrainLogger;
   /** Tope de mensajes por corrida (presupuesto de filas). */
   limit?: number;
   /** Cuántas filas se reclaman por vuelta. */
@@ -76,13 +78,32 @@ type SendOutcome =
   | { id: string; ok: true; providerRef?: string }
   | { id: string; ok: false; retryable: boolean; errorName: string };
 
+/** La política de reintentos de una fila. */
+interface RetryPolicy {
+  maxAttempts: number;
+  backoffBaseMs: number;
+  backoffMaxMs: number;
+}
+
+/** Lo que hace falta para cerrar una fila. */
+interface CloseContext {
+  repository: EmailSendingRepository;
+  clock: Clock;
+  logger: DrainLogger;
+  policy: RetryPolicy;
+  counts: { sent: number; failed: number; pending: number };
+}
+
 /**
  * Drena la cola de emails reserving los lotes con `claimBatch` (S3).
  *
  * Antes de la vuelta libera los leases vencidos (recuperación). Después
- * reclama un lote con lease, manda sus filas con concurrencia acotada y
- * cierra el lote por lotes (`markSentBatch` / `markFailedBatch`). Un error
- * retryable programa el siguiente intento con backoff exponencial
+ * reclama un lote con lease y manda sus filas con concurrencia acotada.
+ * Cada fila se cierra en cuanto termina SU envío: la referencia del
+ * proveedor queda escrita sin esperar a las filas lentas del lote, y
+ * ninguna fila espera a una hermana más lenta.
+ *
+ * Un error retryable programa el siguiente intento con backoff exponencial
  * (`emse_next_attempt_at`); la fila solo se da por fallida cuando se agotan
  * los intentos. Se repite hasta que no queda nada reclamable o hasta que se
  * agota el presupuesto de filas o de tiempo, para no dejar filas reservadas
@@ -114,15 +135,21 @@ export async function drainEmailSending(
   const deadline = clock.now().getTime() + maxDurationMs;
 
   let processed = 0;
-  let sent = 0;
-  let failed = 0;
-  let pending = 0;
+  const counts = { sent: 0, failed: 0, pending: 0 };
 
   // Recuperación: las filas cuyo lease venció vuelven a la cola.
   const released = await deps.repository.releaseExpiredLeases();
   if (released > 0) {
     logger.warn("[email-sending] released expired leases", { released });
   }
+
+  const context: CloseContext = {
+    repository: deps.repository,
+    clock,
+    logger,
+    policy: { maxAttempts, backoffBaseMs, backoffMaxMs },
+    counts,
+  };
 
   while (processed < limit && clock.now().getTime() < deadline) {
     const claimed = await deps.repository.claimBatch({
@@ -131,101 +158,29 @@ export async function drainEmailSending(
     });
     if (claimed.length === 0) break;
 
-    const outcomes = await sendChunk(claimed, concurrency, deps.sender);
-
-    // Un solo reloj para el lote: su backoff se calcula contra el mismo
-    // instante.
-    const now = clock.now().getTime();
-    const claimedById = new Map(claimed.map((row) => [row.id, row]));
-    const sentRows: EmailSendingClose[] = [];
-    const failedRows: EmailSendingClose[] = [];
-    const retryRows: EmailSendingRetry[] = [];
-
-    for (const outcome of outcomes) {
-      const message = claimedById.get(outcome.id);
-      // El lease es el token de propiedad: sin él, el cierre se rechaza.
-      const leaseUntil = message?.leaseUntil;
-      if (!leaseUntil) {
-        failed += 1;
-        logger.error("[email-sending] claimed row without lease; skipped", {
-          id: outcome.id,
-        });
-        continue;
-      }
-
-      if (outcome.ok) {
-        sentRows.push({
-          id: outcome.id,
-          leaseUntil,
-          providerRef: outcome.providerRef,
-        });
-        sent += 1;
-        continue;
-      }
-
-      if (!outcome.retryable) {
-        failedRows.push({ id: outcome.id, leaseUntil });
-        failed += 1;
-        logger.error("[email-sending] send failed; marked failed", {
-          id: outcome.id,
-          errorName: outcome.errorName,
-        });
-        continue;
-      }
-
-      // Error retryable: la fila se reprograma mientras le queden intentos
-      // (`emse_attempts` sube en el reclamo, así que cuenta el actual).
-      const attempts = message?.attempts ?? 1;
-      if (attempts >= maxAttempts) {
-        failedRows.push({ id: outcome.id, leaseUntil });
-        failed += 1;
-        logger.error("[email-sending] send failed; attempts exhausted", {
-          id: outcome.id,
-          errorName: outcome.errorName,
-          attempts,
-        });
-        continue;
-      }
-
-      const nextAttemptAt = new Date(
-        now + backoffMs(attempts, backoffBaseMs, backoffMaxMs),
-      );
-      retryRows.push({ id: outcome.id, leaseUntil, nextAttemptAt });
-      pending += 1;
-      logger.warn("[email-sending] retryable send error; retry scheduled", {
-        id: outcome.id,
-        errorName: outcome.errorName,
-        attempts,
-      });
-    }
-
-    // Cierre POR LOTE: una sentencia por grupo, no una por fila.
-    if (sentRows.length > 0) {
-      await deps.repository.markSentBatch(sentRows);
-    }
-    if (failedRows.length > 0) {
-      await deps.repository.markFailedBatch(failedRows);
-    }
-    if (retryRows.length > 0) {
-      await deps.repository.scheduleRetryBatch(retryRows);
-    }
+    await sendChunk(claimed, concurrency, deps.sender, context);
 
     processed += claimed.length;
   }
 
-  return { processed, sent, failed, pending };
+  return {
+    processed,
+    sent: counts.sent,
+    failed: counts.failed,
+    pending: counts.pending,
+  };
 }
 
 /**
  * Manda las filas del lote con, como máximo, `concurrency` envíos al mismo
- * tiempo. El orden de los resultados es el del lote.
+ * tiempo.
  */
 async function sendChunk(
   messages: EmailSending[],
   concurrency: number,
   sender: DrainEmailSender,
-): Promise<SendOutcome[]> {
-  const outcomes = new Array<SendOutcome>(messages.length);
+  context: CloseContext,
+): Promise<void> {
   let cursor = 0;
 
   const worker = async (): Promise<void> => {
@@ -233,14 +188,87 @@ async function sendChunk(
       const index = cursor;
       cursor += 1;
       if (index >= messages.length) return;
-      outcomes[index] = await sendOne(messages[index]!, sender);
+      const message = messages[index]!;
+      const outcome = await sendOne(message, sender);
+      await closeRow(message, outcome, context);
     }
   };
 
   const workers = Math.min(concurrency, messages.length);
   await Promise.all(Array.from({ length: workers }, () => worker()));
+}
 
-  return outcomes;
+/**
+ * Cierra UNA fila en cuanto termina su envío.
+ *
+ * El cierre lleva el lease del reclamo: ese lease es el token de propiedad,
+ * así que la fila solo se cierra si el worker todavía la tiene. Cerrar por
+ * fila (y no por lote) deja la referencia del proveedor escrita al terminar
+ * el envío, sin esperar a las filas lentas del lote.
+ */
+async function closeRow(
+  message: EmailSending,
+  outcome: SendOutcome,
+  context: CloseContext,
+): Promise<void> {
+  const leaseUntil = message.leaseUntil;
+  if (!leaseUntil) {
+    context.counts.failed += 1;
+    context.logger.error("[email-sending] claimed row without lease; skipped", {
+      id: outcome.id,
+    });
+    return;
+  }
+
+  const close: EmailSendingClose = { id: outcome.id, leaseUntil };
+
+  if (outcome.ok) {
+    await context.repository.markSentBatch([
+      { ...close, providerRef: outcome.providerRef },
+    ]);
+    context.counts.sent += 1;
+    return;
+  }
+
+  if (!outcome.retryable) {
+    await context.repository.markFailedBatch([close]);
+    context.counts.failed += 1;
+    context.logger.error("[email-sending] send failed; marked failed", {
+      id: outcome.id,
+      errorName: outcome.errorName,
+    });
+    return;
+  }
+
+  // Error retryable: la fila se reprograma mientras le queden intentos
+  // (`emse_attempts` sube en el reclamo, así que cuenta el actual).
+  const attempts = message.attempts ?? 1;
+  if (attempts >= context.policy.maxAttempts) {
+    await context.repository.markFailedBatch([close]);
+    context.counts.failed += 1;
+    context.logger.error("[email-sending] send failed; attempts exhausted", {
+      id: outcome.id,
+      errorName: outcome.errorName,
+      attempts,
+    });
+    return;
+  }
+
+  const nextAttemptAt = new Date(
+    context.clock.now().getTime() +
+      backoffMs(
+        attempts,
+        context.policy.backoffBaseMs,
+        context.policy.backoffMaxMs,
+      ),
+  );
+  await context.repository.scheduleRetryBatch([{ ...close, nextAttemptAt }]);
+  context.counts.pending += 1;
+  context.logger.warn("[email-sending] retryable send error; retry scheduled", {
+    id: outcome.id,
+    errorName: outcome.errorName,
+    attempts,
+  });
 }
 
 /**
