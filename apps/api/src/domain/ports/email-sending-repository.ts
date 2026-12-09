@@ -59,46 +59,67 @@ export interface EmailSending {
 }
 
 /**
- * El API del reclamo: reservar filas en UNA sentencia, cerrarlas por lote y
- * liberar los leases vencidos.
+ * El cierre de UNA fila de la cola.
+ *
+ * `leaseUntil` es el TOKEN DE PROPIEDAD de la fila: el worker lo recibe en
+ * el reclamo y tiene que devolverlo al cerrar. Si el lease venció y otro
+ * worker reclamó la fila, el lease que trae el worker viejo ya no es el de
+ * la fila, y el cierre se rechaza: el worker viejo no puede tocar una fila
+ * que ya no tiene (ni pisar una fila que ya está `sent` o `failed`).
  */
-export interface EmailSendingClaimRepository {
+export interface EmailSendingClose {
+  id: string;
+  /** El lease con el que el worker reclamó la fila. */
+  leaseUntil: Date;
+  /**
+   * La referencia del proveedor de ESTA fila (el `MessageId` de SES). Es
+   * POR FILA: dos correos no comparten referencia.
+   */
+  providerRef?: string;
+}
+
+/**
+ * Una fila que se reprograma para otro intento (el backoff).
+ */
+export interface EmailSendingRetry extends EmailSendingClose {
+  /** Cuándo se puede reclamar la fila otra vez. */
+  nextAttemptAt: Date;
+}
+
+export interface EmailSendingRepository {
+  create(message: EmailSending, trx?: Transaction): Promise<void>;
   /**
    * Reserva hasta `limit` filas pendientes en UNA sola sentencia y las
-   * devuelve. Dos workers nunca reciben la misma fila.
+   * devuelve. Dos workers nunca reciben la misma fila (S3).
    */
   claimBatch(
     options: ClaimBatchOptions,
     trx?: Transaction,
   ): Promise<EmailSending[]>;
-  /** Cierra las filas como enviadas y anota la referencia del proveedor. */
-  markSentBatch(
-    ids: string[],
-    providerRef?: string,
+  /**
+   * Cierra las filas como enviadas y anota la referencia del proveedor de
+   * cada una. Solo cierra las filas que el worker todavía tiene reservadas.
+   */
+  markSentBatch(rows: EmailSendingClose[], trx?: Transaction): Promise<void>;
+  /**
+   * Cierra las filas como fallidas. Solo cierra las filas que el worker
+   * todavía tiene reservadas, y nunca pisa una fila que ya está `sent` o
+   * `failed`.
+   */
+  markFailedBatch(rows: EmailSendingClose[], trx?: Transaction): Promise<void>;
+  /**
+   * Programa el siguiente intento de las filas: vuelven a `pending`, con el
+   * lease liberado y `emse_next_attempt_at` en el futuro (el backoff). Es lo
+   * que hace el worker con un error retryable que todavía tiene intentos.
+   */
+  scheduleRetryBatch(
+    rows: EmailSendingRetry[],
     trx?: Transaction,
   ): Promise<void>;
-  /** Cierra las filas como fallidas. */
-  markFailedBatch(ids: string[], trx?: Transaction): Promise<void>;
   /**
    * Devuelve a `pending` las filas en `processing` cuyo lease venció (el
-   * worker se diedió). Devuelve cuántas devolvió.
+   * worker se diedió) o que quedaron reservadas sin lease. Devuelve cuántas
+   * devolvió.
    */
   releaseExpiredLeases(trx?: Transaction): Promise<number>;
-}
-
-export interface EmailSendingRepository {
-  create(message: EmailSending, trx?: Transaction): Promise<void>;
-  findPending(limit: number, trx?: Transaction): Promise<EmailSending[]>;
-  markSent(id: string, trx?: Transaction): Promise<void>;
-  markFailed(id: string, trx?: Transaction): Promise<void>;
-  /**
-   * El API del reclamo es OPCIONAL en esta unidad: el drain actual (que no
-   * cambia hasta la unidad siguiente) y sus dobles de test no lo implementan
-   * todavía. Cuando el worker los use, estas cuatro pasan a ser obligatorias
-   * (`EmailSendingRepository extends EmailSendingClaimRepository`).
-   */
-  claimBatch?: EmailSendingClaimRepository["claimBatch"];
-  markSentBatch?: EmailSendingClaimRepository["markSentBatch"];
-  markFailedBatch?: EmailSendingClaimRepository["markFailedBatch"];
-  releaseExpiredLeases?: EmailSendingClaimRepository["releaseExpiredLeases"];
 }

@@ -70,6 +70,11 @@ class InMemoryLoginRepository implements LoginRepository {
   }
 }
 
+/**
+ * Doble en memoria del puerto de la cola. `RequestOtp` solo usa `create`;
+ * el resto del API (el reclamo y los cierres) es del worker y no lo usa
+ * este caso de uso.
+ */
 class InMemoryEmailSendingRepository implements EmailSendingRepository {
   readonly messages: EmailSending[] = [];
 
@@ -77,13 +82,19 @@ class InMemoryEmailSendingRepository implements EmailSendingRepository {
     this.messages.push({ ...message });
   }
 
-  async findPending(_limit: number): Promise<EmailSending[]> {
+  async claimBatch(): Promise<EmailSending[]> {
     return [];
   }
 
-  async markSent(_id: string): Promise<void> {}
+  async markSentBatch(): Promise<void> {}
 
-  async markFailed(_id: string): Promise<void> {}
+  async markFailedBatch(): Promise<void> {}
+
+  async scheduleRetryBatch(): Promise<void> {}
+
+  async releaseExpiredLeases(): Promise<number> {
+    return 0;
+  }
 }
 
 function createUseCase(overrides: {

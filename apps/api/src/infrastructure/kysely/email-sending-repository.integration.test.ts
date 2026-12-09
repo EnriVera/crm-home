@@ -26,6 +26,7 @@ interface RowState {
   emse_text: string | null;
   emse_provider_ref: string | null;
   emse_sent_at: Date | null;
+  emse_next_attempt_at: Date | null;
 }
 
 describeIntegration(
@@ -94,7 +95,8 @@ describeIntegration(
     async function readRow(id: string): Promise<RowState> {
       const result = await sql<RowState>`
         SELECT emse_status, emse_lease_until, emse_attempts, emse_kind,
-               emse_priority, emse_text, emse_provider_ref, emse_sent_at
+               emse_priority, emse_text, emse_provider_ref, emse_sent_at,
+               emse_next_attempt_at
           FROM email_sending
          WHERE emse_id = ${id}
       `.execute(db);
@@ -281,7 +283,18 @@ describeIntegration(
       const first = await seedRow({ loginId });
       const second = await seedRow({ loginId });
 
-      await repository.markSentBatch([first, second], "ses-message-id");
+      // El cierre solo aplica sobre las filas que el worker tiene reservadas:
+      // hay que reclamar primero (el lease es el token de propiedad).
+      const claimed = await repository.claimBatch({ limit: 5, leaseMs: 60_000 });
+      expect(claimed).toHaveLength(2);
+
+      await repository.markSentBatch(
+        claimed.map((message) => ({
+          id: message.id,
+          leaseUntil: message.leaseUntil!,
+          providerRef: "ses-message-id",
+        })),
+      );
 
       for (const id of [first, second]) {
         const row = await readRow(id);
@@ -292,15 +305,62 @@ describeIntegration(
       }
     });
 
+    test("markSentBatch records the provider ref of EACH row", async () => {
+      const loginId = await seedLogin();
+      await seedRow({ loginId });
+      await seedRow({ loginId });
+
+      const claimed = await repository.claimBatch({ limit: 5, leaseMs: 60_000 });
+      expect(claimed).toHaveLength(2);
+
+      await repository.markSentBatch([
+        { id: claimed[0]!.id, leaseUntil: claimed[0]!.leaseUntil!, providerRef: "ref-1" },
+        { id: claimed[1]!.id, leaseUntil: claimed[1]!.leaseUntil!, providerRef: "ref-2" },
+      ]);
+
+      expect((await readRow(claimed[0]!.id)).emse_provider_ref).toBe("ref-1");
+      expect((await readRow(claimed[1]!.id)).emse_provider_ref).toBe("ref-2");
+    });
+
     test("markFailedBatch marks the rows as failed", async () => {
       const loginId = await seedLogin();
       const id = await seedRow({ loginId });
 
-      await repository.markFailedBatch([id]);
+      const claimed = await repository.claimBatch({ limit: 5, leaseMs: 60_000 });
+      await repository.markFailedBatch([
+        { id: claimed[0]!.id, leaseUntil: claimed[0]!.leaseUntil! },
+      ]);
 
       const row = await readRow(id);
       expect(row.emse_status).toBe("failed");
       expect(row.emse_lease_until).toBeNull();
+    });
+
+    test("scheduleRetryBatch puts the row back in pending with the backoff", async () => {
+      const loginId = await seedLogin();
+      const id = await seedRow({ loginId });
+
+      const claimed = await repository.claimBatch({ limit: 5, leaseMs: 60_000 });
+      const nextAttemptAt = new Date(Date.now() + 30_000);
+
+      await repository.scheduleRetryBatch([
+        {
+          id: claimed[0]!.id,
+          leaseUntil: claimed[0]!.leaseUntil!,
+          nextAttemptAt,
+        },
+      ]);
+
+      const row = await readRow(id);
+      expect(row.emse_status).toBe("pending");
+      expect(row.emse_lease_until).toBeNull();
+      expect(row.emse_next_attempt_at).toBeInstanceOf(Date);
+      // Y todavía NO es reclamable: el backoff manda.
+      const claimedAgain = await repository.claimBatch({
+        limit: 5,
+        leaseMs: 60_000,
+      });
+      expect(claimedAgain).toEqual([]);
     });
 
     test("create() without kind, priority nor text keeps today's behaviour", async () => {
@@ -349,7 +409,7 @@ describeIntegration(
       expect(row.emse_text).toBe("Tus tareas de hoy");
     });
 
-    test("PRESERVE: findPending still returns only the pending rows, oldest first", async () => {
+    test("PRESERVE: el reclamo sigue viendo solo las filas que se pueden reclamar", async () => {
       const loginId = await seedLogin();
       const base = Date.now() - 10_000;
       const oldest = await seedRow({
@@ -362,22 +422,12 @@ describeIntegration(
       });
       await seedRow({ loginId, status: "sent" });
 
-      const pending = await repository.findPending(10);
+      const claimed = await repository.claimBatch({ limit: 10, leaseMs: 60_000 });
 
-      expect(pending.map((message) => message.id)).toEqual([oldest, newest]);
-      expect(pending.every((message) => message.status === "pending")).toBe(true);
-    });
-
-    test("PRESERVE: markSent and markFailed still work on a single row", async () => {
-      const loginId = await seedLogin();
-      const sent = await seedRow({ loginId });
-      const failed = await seedRow({ loginId });
-
-      await repository.markSent(sent);
-      await repository.markFailed(failed);
-
-      expect((await readRow(sent)).emse_status).toBe("sent");
-      expect((await readRow(failed)).emse_status).toBe("failed");
+      expect(claimed.map((message) => message.id)).toEqual([oldest, newest]);
+      expect(claimed.every((message) => message.status === "processing")).toBe(
+        true,
+      );
     });
   },
 );
