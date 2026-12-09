@@ -81,7 +81,7 @@ a production-access request or a quota assumption.
 | T5d | S1, S3, S7 | writer, after T5 | `fix(api): close each row as soon as it is sent` — done, `a183def`, plus the sizing `b4d005f` |
 | T6 | S5, S6 | writer, after T4 | `feat(email): one template per kind, policy per kind` — done: `ed803e3` (package) and `55601d5` (API) |
 | T7 | S2, S7 | writer, after T4 | `feat(api): purge sent email rows and report queue age` — done, `88b0ec2` |
-| T8 | S3, S6, S7 | writer, after T7 | `feat(api): carry the attempt budget on the row and close the shutdown gaps` |
+| T8 | S3, S6, S7 | writer, after T7 | `feat(api): carry the attempt budget on the row and close the shutdown gaps` — done, `61c40a1` |
 
 ## Log
 
@@ -427,6 +427,22 @@ down and the pool has no connect timeout.
 
 **T8 takes migration `013_*`** for the per-kind attempt budget, so the first
 task migration that `011_projects.ts` reserved becomes `014_*` (L14).
+
+L28 (T8 done, commit `61c40a1`): the per-kind attempt budget travels on the row.
+Migration `013_email_sending_max_attempts` adds `emse_max_attempts` (integer, not
+null, default 5), the port gains the field, the enqueue writes the policy's
+budget and the drain uses the budget of the row it claimed, with the global cap
+as the fallback. **The budget counts attempts, the same thing the global cap
+counts**: a row with a budget of two is sent twice and then fails, which is what
+the pinned global semantics already did, so the default of five keeps today's
+behaviour exactly. Importing the composition root no longer opens a pool (the
+handler arms the root on the first request, the plugin at boot, so the sweeper
+still fires once at boot), the plugin keeps its uninstall handle, and shutdown
+races the close against a five-second timeout before exiting. Full suite
+`628 pass, 2 skip, 0 fail`, typecheck clean, boot check green. Two notes for the
+next reader: nothing but plugin files may live in `apps/api/plugins/`, because
+nitro treats every `.ts` there as a plugin and a test file broke the build; and
+the docstring of `011_projects.ts` no longer points at a taken migration number.
 
 L17 (native review, 2026-12-09, not completed): `gentle_review assess` on
 `c7a8bcd..fed3c20` returned high risk (executable change plus the concurrency

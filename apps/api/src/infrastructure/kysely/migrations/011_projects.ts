@@ -14,7 +14,8 @@ import { sql, type Kysely } from "kysely";
  * uppercase, so the unique index covers the case-insensitive uniqueness;
  * `archive` sets the status to `canceled` and `remove` soft-deletes the
  * row; `proj_next_number` is consumed by the migration that creates the
- * first task of the project (PRD-v5 §12.2, migration 012); the rate of the
+ * first task of the project (PRD-v5 §12.2; 012 and 013 are now taken by the
+ * email queue); the rate of the
  * project is its own, the effective rate is resolved by cascade and the
  * snapshot is taken when a time entry closes (D-v5-8).
  *
