@@ -87,7 +87,8 @@ composable → view), with its integration test written the way
 | T2b | S1, S2, S3 | worker | 222ee30 |
 | T3 | S4 | worker | 3512225, 011172f |
 | T4 | S5 | worker | c9ea087 |
-| T5 | S6, S7 | worker | |
+| T5a | S6, S7 | worker | |
+| T5b | S7 | worker | |
 
 T1 — Diagnose the seven rounds: why `RPCHandler` answered "could not match" for
 correct paths. Read-only, with evidence. Its verdict decides T2's shape.
@@ -102,7 +103,13 @@ T3 — The rename, in every layer, with the data migration the module set needs.
 
 T4 — `task_type_id` nullable across database, API, domain and drawer.
 
-T5 — `011_projects`: migration, contract, routes and the frontend slice.
+T5a — `011_projects`, backend half: the table, the contract with the seven
+procedures of §12.3, the API, the use cases, the port and the repository.
+
+T5b — The web half of the same slice: the client segment, the adapter and the
+composable. **No screen**: §10.5 does not list a projects screen and the nav
+has no entry for it, so a view would be a separate unit with its own route and
+design decisions.
 
 ## Log
 
