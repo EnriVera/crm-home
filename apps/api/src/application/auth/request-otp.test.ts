@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { RateLimitedError } from "./errors";
 import { RequestOtp } from "./request-otp";
+import type { EmailDispatchTrigger } from "../../domain/ports/email-dispatch";
 import type {
   EmailSending,
   EmailSendingRepository,
@@ -13,6 +14,8 @@ import type { IdGenerator } from "../../domain/ports/id-generator";
 import type { Login, LoginRepository } from "../../domain/ports/login-repository";
 import type { OtpGenerator } from "../../domain/ports/otp-generator";
 import type { Clock } from "../../domain/ports/clock";
+import type { Transaction } from "../../domain/ports/transaction";
+import type { TransactionManager } from "../../domain/ports/transaction-manager";
 
 class FixedClock implements Clock {
   constructor(private readonly time: Date) {}
@@ -48,11 +51,55 @@ class FakeEmailTemplateRenderer implements EmailTemplateRenderer {
   }
 }
 
+/**
+ * Transaction manager de mentira: las escrituras se anotan y solo se aplican
+ * si el trabajo termina bien. Un fallo las descarta (rollback).
+ */
+class FakeTransactionManager implements TransactionManager {
+  readonly events: string[];
+  commits = 0;
+  private pending: Array<() => void> = [];
+
+  constructor(events: string[] = []) {
+    this.events = events;
+  }
+
+  async run<T>(work: (trx: Transaction) => Promise<T>): Promise<T> {
+    const trx = {} as Transaction;
+    this.pending = [];
+    try {
+      const result = await work(trx);
+      for (const commit of this.pending) commit();
+      this.commits += 1;
+      this.events.push("commit");
+      return result;
+    } finally {
+      this.pending = [];
+    }
+  }
+
+  stage(commit: () => void): void {
+    this.pending.push(commit);
+  }
+}
+
 class InMemoryLoginRepository implements LoginRepository {
   readonly logins: Login[] = [];
+  /** La transacción con la que se escribió cada login. */
+  readonly trxTokens: Array<Transaction | undefined> = [];
 
-  async create(login: Login): Promise<void> {
-    this.logins.push({ ...login });
+  constructor(private readonly tx?: FakeTransactionManager) {}
+
+  async create(login: Login, trx?: Transaction): Promise<void> {
+    this.trxTokens.push(trx);
+    const write = (): void => {
+      this.logins.push({ ...login });
+    };
+    if (trx && this.tx) {
+      this.tx.stage(write);
+      return;
+    }
+    write();
   }
 
   async findLatestByEmail(_email: string): Promise<Login | undefined> {
@@ -77,9 +124,25 @@ class InMemoryLoginRepository implements LoginRepository {
  */
 class InMemoryEmailSendingRepository implements EmailSendingRepository {
   readonly messages: EmailSending[] = [];
+  readonly trxTokens: Array<Transaction | undefined> = [];
+  /** Hace fallar el insert para probar el rollback. */
+  failOnCreate = false;
 
-  async create(message: EmailSending): Promise<void> {
-    this.messages.push({ ...message });
+  constructor(private readonly tx?: FakeTransactionManager) {}
+
+  async create(message: EmailSending, trx?: Transaction): Promise<void> {
+    this.trxTokens.push(trx);
+    if (this.failOnCreate) {
+      throw new Error("email_sending insert failed");
+    }
+    const write = (): void => {
+      this.messages.push({ ...message });
+    };
+    if (trx && this.tx) {
+      this.tx.stage(write);
+      return;
+    }
+    write();
   }
 
   async claimBatch(): Promise<EmailSending[]> {
@@ -97,6 +160,22 @@ class InMemoryEmailSendingRepository implements EmailSendingRepository {
   }
 }
 
+/**
+ * Disparador de mentira: el envío que arranca nunca termina, así que si la
+ * solicitud lo esperara el test quedaría colgado.
+ */
+class RecordingTrigger implements EmailDispatchTrigger {
+  calls = 0;
+
+  constructor(private readonly events?: string[]) {}
+
+  request(): void {
+    this.calls += 1;
+    this.events?.push("dispatch");
+    void new Promise<void>(() => {});
+  }
+}
+
 function createUseCase(overrides: {
   clock?: Clock;
   idGenerator?: IdGenerator;
@@ -104,16 +183,29 @@ function createUseCase(overrides: {
   emailTemplateRenderer?: EmailTemplateRenderer;
   loginRepository?: InMemoryLoginRepository;
   emailSendingRepository?: InMemoryEmailSendingRepository;
+  transactionManager?: FakeTransactionManager;
+  emailDispatchTrigger?: RecordingTrigger;
+  events?: string[];
 } = {}) {
   const now = new Date("2025-01-15T12:00:00.000Z");
+  const events = overrides.events ?? [];
+  const transactionManager =
+    overrides.transactionManager ?? new FakeTransactionManager(events);
   const loginRepository =
-    overrides.loginRepository ?? new InMemoryLoginRepository();
+    overrides.loginRepository ??
+    new InMemoryLoginRepository(transactionManager);
   const emailSendingRepository =
-    overrides.emailSendingRepository ?? new InMemoryEmailSendingRepository();
+    overrides.emailSendingRepository ??
+    new InMemoryEmailSendingRepository(transactionManager);
+  const emailDispatchTrigger =
+    overrides.emailDispatchTrigger ?? new RecordingTrigger(events);
   return {
     now,
+    events,
+    transactionManager,
     loginRepository,
     emailSendingRepository,
+    emailDispatchTrigger,
     useCase: new RequestOtp({
       clock: overrides.clock ?? new FixedClock(now),
       idGenerator: overrides.idGenerator ?? new FakeIdGenerator(),
@@ -127,6 +219,8 @@ function createUseCase(overrides: {
         }),
       loginRepository,
       emailSendingRepository,
+      transactionManager,
+      emailDispatchTrigger,
     }),
   };
 }
@@ -245,5 +339,73 @@ describe("RequestOtp", () => {
     const message = emailSendingRepository.messages[0]!;
     expect(message.body).toContain("<html>");
     expect(message.body).toContain("041283");
+  });
+
+  test("el login y el email se escriben en la misma transacción", async () => {
+    const { useCase, loginRepository, emailSendingRepository, transactionManager } =
+      createUseCase();
+
+    await useCase.execute({ email: "ana@example.com" });
+
+    expect(transactionManager.commits).toBe(1);
+    expect(loginRepository.trxTokens).toHaveLength(1);
+    expect(emailSendingRepository.trxTokens).toHaveLength(1);
+    expect(loginRepository.trxTokens[0]).toBeDefined();
+    expect(loginRepository.trxTokens[0]).toBe(emailSendingRepository.trxTokens[0]);
+  });
+
+  test("si el insert del email falla, no queda el login", async () => {
+    const emailSendingRepository = new InMemoryEmailSendingRepository();
+    emailSendingRepository.failOnCreate = true;
+    const { useCase, loginRepository } = createUseCase({ emailSendingRepository });
+
+    await expect(useCase.execute({ email: "ana@example.com" })).rejects.toThrow();
+
+    expect(loginRepository.logins).toHaveLength(0);
+    expect(emailSendingRepository.messages).toHaveLength(0);
+  });
+
+  test("la solicitud no espera al envío", async () => {
+    const { useCase, emailDispatchTrigger } = createUseCase();
+
+    const result = await useCase.execute({ email: "ana@example.com" });
+
+    expect(result).toEqual({ ok: true });
+    expect(emailDispatchTrigger.calls).toBe(1);
+  });
+
+  test("el disparo del envío ocurre después del commit", async () => {
+    const events: string[] = [];
+    const { useCase } = createUseCase({ events });
+
+    await useCase.execute({ email: "ana@example.com" });
+
+    expect(events).toEqual(["commit", "dispatch"]);
+  });
+
+  test("sin disparador la solicitud solo encola", async () => {
+    const now = new Date("2025-01-15T12:00:00.000Z");
+    const transactionManager = new FakeTransactionManager();
+    const loginRepository = new InMemoryLoginRepository(transactionManager);
+    const emailSendingRepository =
+      new InMemoryEmailSendingRepository(transactionManager);
+    const useCase = new RequestOtp({
+      clock: new FixedClock(now),
+      idGenerator: new FakeIdGenerator(),
+      otpGenerator: new FakeOtpGenerator(),
+      emailTemplateRenderer: new FakeEmailTemplateRenderer({
+        subject: "Tu código de acceso",
+        html: "<p>Código:</p>",
+        text: "Código:",
+      }),
+      loginRepository,
+      emailSendingRepository,
+      transactionManager,
+    });
+
+    const result = await useCase.execute({ email: "ana@example.com" });
+
+    expect(result).toEqual({ ok: true });
+    expect(emailSendingRepository.messages).toHaveLength(1);
   });
 });

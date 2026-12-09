@@ -60,6 +60,8 @@ import { UpdateTask } from "../application/tasks/update-task";
 import { UpdateTaskState } from "../application/tasks/update-task-state";
 import type { OtpGenerator } from "../domain/ports/otp-generator";
 import type { Telemetry } from "../domain/ports/telemetry";
+import type { EmailDispatchTrigger } from "../domain/ports/email-dispatch";
+import type { EmailSendingRepository } from "../domain/ports/email-sending-repository";
 import { StaticHealthRepository } from "../infrastructure/health/static-health-repository";
 import {
   createTelemetry,
@@ -105,7 +107,10 @@ import { createIdGenerator } from "../infrastructure/crypto/id-generator";
 import { createSystemClock } from "../infrastructure/time/system-clock";
 import { OctaneEmailTemplateRenderer } from "../infrastructure/email/octane-email-template-renderer";
 import { createEmailSender } from "../infrastructure/email/create-email-sender";
-import { drainEmailSending } from "../infrastructure/email/drain-email-sending";
+import {
+  drainEmailSending,
+  type DrainEmailSender,
+} from "../infrastructure/email/drain-email-sending";
 import { createHealthRoute } from "./routes";
 import { createRpcHandler } from "./router";
 
@@ -113,12 +118,15 @@ export interface CompositionRoot {
   telemetry: Telemetry;
   getHealth: GetHealth;
   app: H3;
+  /** Libera los recursos del proceso: el barrido y el sender de email. */
+  close: () => Promise<void>;
 }
 
 export interface AppEnv extends TelemetryEnv {
   DATABASE_URL?: string;
   TEST_DATABASE_URL?: string;
   SESSION_COOKIE_SECURE?: string;
+  NODE_ENV?: string;
   SMTP_URL?: string;
   SMTP_HOST?: string;
   SMTP_PORT?: string;
@@ -126,9 +134,12 @@ export interface AppEnv extends TelemetryEnv {
   SMTP_PASS?: string;
   SMTP_SECURE?: string;
   WEB_ORIGINS?: string;
-  /** Desactiva el loop de drenaje de la cola de emails. */
+  /**
+   * Desactiva el drenaje de la cola de emails: ni el barrido ni el envío bajo
+   * demanda. Default: habilitado.
+   */
   EMAIL_DRAIN_LOOP_ENABLED?: string;
-  /** Cada cuánto corre el drenaje (ms). Default: 60000. */
+  /** Cada cuánto corre el barrido (ms). Default: 60000. */
   EMAIL_DRAIN_INTERVAL_MS?: string;
 }
 
@@ -145,6 +156,9 @@ export function createCompositionRoot(
   const telemetry = createTelemetry(env);
   const healthRepository = new StaticHealthRepository();
   const getHealth = new GetHealth(healthRepository, telemetry);
+
+  let emailWorker: EmailDrainWorker | undefined;
+  let emailSweeper: EmailSweeperHandle | undefined;
 
   const app = new H3();
 
@@ -211,6 +225,38 @@ export function createCompositionRoot(
 
     const emailTemplateRenderer = new OctaneEmailTemplateRenderer();
 
+    // Un sender por proceso (S2): se construye una vez y el drenaje lo
+    // reutiliza en cada corrida.
+    try {
+      const sender = createEmailSender({
+        SMTP_URL: env.SMTP_URL,
+        SMTP_HOST: env.SMTP_HOST,
+        SMTP_PORT: env.SMTP_PORT,
+        SMTP_USER: env.SMTP_USER,
+        SMTP_PASS: env.SMTP_PASS,
+        SMTP_SECURE: env.SMTP_SECURE,
+      });
+      emailWorker = new EmailDrainWorker({
+        repository: emailSendingRepository,
+        sender,
+        senderKind: sender.kind,
+        limit: 100,
+      });
+    } catch (error) {
+      // Un SMTP mal configurado no tumba el arranque: la cola sigue
+      // esperando y el error queda a la vista.
+      console.error(
+        "[email-drain] no se pudo construir el sender de email:",
+        error,
+      );
+    }
+
+    // El drenaje queda apagado en los tests: comparte la base con las
+    // suites de integración y las dos escriben a la vez.
+    const emailDrainEnabled =
+      (env.NODE_ENV ?? process.env.NODE_ENV) !== "test" &&
+      env.EMAIL_DRAIN_LOOP_ENABLED !== "false";
+
     const requestOtp = new RequestOtp({
       clock,
       idGenerator,
@@ -218,6 +264,8 @@ export function createCompositionRoot(
       loginRepository,
       emailSendingRepository,
       emailTemplateRenderer,
+      transactionManager,
+      emailDispatchTrigger: emailDrainEnabled ? emailWorker : undefined,
     });
     const verifyOtp = new VerifyOtp({
       clock,
@@ -432,6 +480,16 @@ export function createCompositionRoot(
       listTimerRuns,
     });
     app.all("/rpc/**", (event) => rpcHandler(event));
+
+    // El barrido periódico: libera los leases vencidos y recupera lo que el
+    // camino rápido no vio. Dispara una vez al boot.
+    if (emailDrainEnabled && emailWorker) {
+      const intervalMs = parseDrainIntervalMs(env.EMAIL_DRAIN_INTERVAL_MS);
+      emailSweeper = startEmailSweeper(emailWorker, { intervalMs });
+      console.log(
+        `[email-drain] sweeper started (interval=${intervalMs}ms, smtp=${describeSmtpTarget(env.SMTP_HOST ?? env.SMTP_URL)})`,
+      );
+    }
   } else {
     // Sin base de datos solo /health está disponible; /rpc responde 503.
     app.all(
@@ -444,7 +502,15 @@ export function createCompositionRoot(
     );
   }
 
-  return { telemetry, getHealth, app };
+  return {
+    telemetry,
+    getHealth,
+    app,
+    close: async () => {
+      emailSweeper?.stop();
+      await emailWorker?.close();
+    },
+  };
 }
 
 // Handler fetch de la app completa (usado por el smoke test y por nitro).
@@ -478,78 +544,113 @@ export function describeSmtpTarget(target: string | undefined): string {
 }
 
 /**
- * Loop de drenaje de la cola `email_sending`. Corre en dev y prod para
- * que los emails se envíen sin intervención manual (nitro no levanta
- * su task scheduler automáticamente en dev, y confiamos solo en
- * scheduledTasks para prod es frágil). Configurable vía:
- *  - `EMAIL_DRAIN_LOOP_ENABLED=false` para deshabilitar
- *  - `EMAIL_DRAIN_INTERVAL_MS` (default 60000 = 1 minuto)
- *
- * Solo se activa cuando `DATABASE_URL` está definida (no en tests que
- * mockean la DB).
+ * Logger del drenaje. Solo recibe ids y contadores: nunca `to`, `subject` ni
+ * `body` (PRD §9).
  */
-function startEmailDrainLoop(env: AppEnv): void {
-  // SAFETY: el interval corre por la duración del proceso nitro. La función
-  // tick recrea la DB y el EmailSender cada corrida para reflejar cambios
-  // de env vars en runtime (DATABASE_URL, SMTP_HOST, etc. sin reinicio).
-  //
-  // Un valor no numérico cae al default: `setInterval` con NaN se vuelve
-  // ~1ms y el loop golpearía la base en modo martillo.
-  const parsedInterval = Number(env.EMAIL_DRAIN_INTERVAL_MS);
-  const intervalMs =
-    env.EMAIL_DRAIN_INTERVAL_MS && Number.isFinite(parsedInterval)
-      ? parsedInterval
-      : 60_000;
-  console.log(
-    `[email-drain] starting loop (interval=${intervalMs}ms, db=${env.DATABASE_URL ? "yes" : "no"}, smtp=${describeSmtpTarget(env.SMTP_HOST ?? env.SMTP_URL)})`,
-  );
-
-  const tick = async (): Promise<void> => {
-    const databaseUrl = env.DATABASE_URL ?? "";
-    if (!databaseUrl) return;
-    const db = createDatabase(databaseUrl);
-    try {
-      const repository = new KyselyEmailSendingRepository(db);
-      const sender = createEmailSender({
-        SMTP_URL: env.SMTP_URL,
-        SMTP_HOST: env.SMTP_HOST,
-        SMTP_PORT: env.SMTP_PORT,
-        SMTP_USER: env.SMTP_USER,
-        SMTP_PASS: env.SMTP_PASS,
-        SMTP_SECURE: env.SMTP_SECURE,
-      });
-      const result = await drainEmailSending({
-        repository,
-        sender,
-        limit: 100,
-      });
-      if (result.processed > 0) {
-        console.log(
-          `[email-drain] drained processed=${result.processed} sent=${result.sent} failed=${result.failed} pending=${result.pending} sender=${sender.kind}`,
-        );
-      }
-    } catch (err) {
-      console.error("[email-drain] tick failed:", err);
-    } finally {
-      // El pool se cierra siempre: si el drain tiró, el handle queda
-      // abierto y cada tick filtraría una conexión.
-      await db.destroy();
-    }
-  };
-
-  // Fire inmediato para no esperar 60s con la cola llena al boot.
-  void tick();
-  setInterval(() => {
-    void tick();
-  }, intervalMs);
+export interface EmailDrainLogger {
+  info: (message: string, context?: Record<string, unknown>) => void;
+  error: (message: string, context?: Record<string, unknown>) => void;
 }
 
-if (
-  process.env.DATABASE_URL &&
-  process.env.EMAIL_DRAIN_LOOP_ENABLED !== "false" &&
-  // En los tests el loop no corre: comparte la base con los tests de
-  // integración y los dos escriben a la vez.
-  process.env.NODE_ENV !== "test"
-) {
-  startEmailDrainLoop(process.env as AppEnv);
+export interface EmailDrainWorkerDeps {
+  repository: EmailSendingRepository;
+  sender: DrainEmailSender & { close?(): Promise<void> };
+  /** Presupuesto de filas de la corrida (100, en lotes de 20). */
+  limit?: number;
+  /** Adapter activo, para el log del drenaje. */
+  senderKind?: string;
+  logger?: EmailDrainLogger;
+}
+
+/**
+ * Un trigger que llega durante un drenaje no abre un segundo: marca que hay
+ * trabajo y el drenaje en curso vuelve a mirar cuando termina (S1).
+ */
+export class EmailDrainWorker implements EmailDispatchTrigger {
+  private inFlight = false;
+  private pending = false;
+  private readonly logger: EmailDrainLogger;
+
+  constructor(private readonly deps: EmailDrainWorkerDeps) {
+    this.logger = deps.logger ?? console;
+  }
+
+  request(): void {
+    this.pending = true;
+    if (this.inFlight) return;
+    void this.drainLoop();
+  }
+
+  /** Cierra el sender: libera el transporter SMTP y su pool de conexiones. */
+  async close(): Promise<void> {
+    await this.deps.sender.close?.();
+  }
+
+  private async drainLoop(): Promise<void> {
+    this.inFlight = true;
+    try {
+      for (;;) {
+        this.pending = false;
+        try {
+          await this.runDrain();
+        } catch (error) {
+          this.logger.error("[email-drain] drain failed", {
+            errorName: error instanceof Error ? error.name : typeof error,
+          });
+        }
+        // Sin `await` entre el check y el reinicio: nadie puede colarse en
+        // el medio y perder un trigger.
+        if (!this.pending) break;
+      }
+    } finally {
+      this.inFlight = false;
+    }
+  }
+
+  private async runDrain(): Promise<void> {
+    const result = await drainEmailSending({
+      repository: this.deps.repository,
+      sender: this.deps.sender,
+      limit: this.deps.limit ?? 100,
+    });
+    if (result.processed > 0) {
+      this.logger.info(
+        `[email-drain] drained processed=${result.processed} sent=${result.sent} failed=${result.failed} pending=${result.pending} sender=${this.deps.senderKind ?? "?"}`,
+      );
+    }
+  }
+}
+
+export interface EmailSweeperOptions {
+  /** Cada cuánto se pide un drenaje (ms). */
+  intervalMs: number;
+}
+
+export interface EmailSweeperHandle {
+  /** Detiene el barrido. */
+  stop(): void;
+}
+
+/**
+ * Barrido periódico: libera los leases vencidos y recupera lo que el camino
+ * rápido no vio. Dispara una vez al boot.
+ */
+export function startEmailSweeper(
+  trigger: EmailDispatchTrigger,
+  options: EmailSweeperOptions,
+): EmailSweeperHandle {
+  trigger.request();
+  const timer = setInterval(() => trigger.request(), options.intervalMs);
+  return {
+    stop: () => clearInterval(timer),
+  };
+}
+
+/**
+ * Cada cuánto corre el barrido. Un valor no numérico o no positivo cae al
+ * default: `setInterval` con NaN o con 0 golpearía la base en modo martillo.
+ */
+export function parseDrainIntervalMs(value: string | undefined): number {
+  const parsed = Number(value);
+  return value && Number.isFinite(parsed) && parsed > 0 ? parsed : 60_000;
 }

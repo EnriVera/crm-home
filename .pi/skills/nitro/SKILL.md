@@ -40,7 +40,11 @@ the bridge in `apps/api/src/http/orpc-bridge.ts` (see
   exporting a `defineTask({ meta: { name, description }, run: async (ctx) => {...} })`.
   Tasks are registered under `nitro.config.ts > tasks: { "<name>": {...} }`
   and may be invoked manually (`nitro task run <name>`) or via cron
-  (`scheduledTasks: { "*/1 * * * *": ["email-sending"] }`).
+  (`scheduledTasks: { "*/1 * * * *": ["<task-name>"] }`).
+  El drenaje de emails de este repo **no** usa este patrón: vive en el proceso
+  (composition root) desde T4 de `odd/tasks/email-queue-ses.md`, y su
+  `tasks/email-sending.ts` con el cron se borraron para dejar un solo camino de
+  drenaje.
 - **No business logic in `nitro.config.ts`**. Config is wiring only
   (routes, presets, tasks, storage). All real handlers live under
   `apps/api/src/http/` and consume the composition root.
@@ -56,7 +60,7 @@ the bridge in `apps/api/src/http/orpc-bridge.ts` (see
 | Need | Action |
 | ------ | -------- |
 | Add an HTTP endpoint | Add a procedure to the ORPC router under `apps/api/src/http/router.ts`. Do NOT add `route:` entries to `nitro.config.ts`. |
-| Background work (email draining, cleanup, etc.) | Add a `tasks/<name>.ts` file + register in `nitro.config.ts > tasks`. Use `scheduledTasks` for cron, manual `nitro task run <name>` for ad-hoc. |
+| Background work (cleanup, exports, etc.) | Add a `tasks/<name>.ts` file + register in `nitro.config.ts > tasks`. Use `scheduledTasks` for cron, manual `nitro task run <name>` for ad-hoc. El drenaje de emails no va por acá: es in-process. |
 | Scheduled job (recurring) | Add to `scheduledTasks: { "<cron>": ["<task-name>"] }` in `nitro.config.ts`. Cron is standard 5-field syntax. |
 | Storage (redis, fs, memory) | Configure under `storage: { <name>: { driver, ... } }` in `nitro.config.ts`. Use `useStorage("<name>")` from `nitro/runtime` in the handler. Today no storage is configured. |
 | Switch runtime (bun → node / deno / cloudflare) | Update `preset` in `nitro.config.ts` and verify every dep works under the new runtime. Bun is the chosen default — do not switch without an explicit decision. |
@@ -114,8 +118,11 @@ introduce new `route:` entries in `nitro.config.ts`.
 
 ### Task module
 
+El ejemplo usa el nombre `email-sending` solo como ilustración: ese task ya no
+existe en este repo y no hay que recrearlo (ver la nota de arriba).
+
 ```ts
-// apps/api/tasks/email-sending.ts
+// apps/api/tasks/<task-name>.ts
 import { defineTask } from "nitro/runtime";
 
 export default defineTask({
