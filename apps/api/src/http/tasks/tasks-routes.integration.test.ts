@@ -144,6 +144,88 @@ describeIntegration("tasks HTTP endpoints (integration)", () => {
     expect(getRes.status).toBe(200);
   });
 
+  test("create sin tipo responde 200 y la task queda sin tipo", async () => {
+    // PRD-v5 §12.1-3: `task_type_id` es nullable. Crear sin tipo es
+    // válido (captura rápida) y la task tiene que sobrevivir el viaje
+    // de ida y vuelta por el wire.
+    const createRes = await post("/rpc/tasks/create", {
+      task_title: "Task sin tipo",
+      task_tast_id: stateA,
+    });
+    expect(createRes.status).toBe(200);
+    const created = (await createRes.json()) as OrpcEnvelope<{
+      task_id: string;
+      task_type_id: string | null;
+    }>;
+    expect(created.json.task_type_id).toBeNull();
+
+    const getRes = await post("/rpc/tasks/get", {
+      task_id: created.json.task_id,
+    });
+    expect(getRes.status).toBe(200);
+    const fetched = (await getRes.json()) as OrpcEnvelope<{
+      task_type_id: string | null;
+    }>;
+    expect(fetched.json.task_type_id).toBeNull();
+  });
+
+  test("update con task_type_id null limpia el tipo", async () => {
+    const createRes = await post("/rpc/tasks/create", {
+      task_title: "Task con tipo",
+      task_type_id: typeId,
+      task_tast_id: stateA,
+    });
+    expect(createRes.status).toBe(200);
+    const created = (await createRes.json()) as OrpcEnvelope<{
+      task_id: string;
+      task_type_id: string | null;
+    }>;
+    expect(created.json.task_type_id).toBe(typeId);
+
+    // `null` explícito = quitar el tipo (antes se convertía en
+    // `undefined` y el tipo no se podía quitar nunca).
+    const updateRes = await post("/rpc/tasks/update", {
+      task_id: created.json.task_id,
+      task_type_id: null,
+    });
+    expect(updateRes.status).toBe(200);
+    const updated = (await updateRes.json()) as OrpcEnvelope<{
+      task_type_id: string | null;
+    }>;
+    expect(updated.json.task_type_id).toBeNull();
+
+    const getRes = await post("/rpc/tasks/get", {
+      task_id: created.json.task_id,
+    });
+    const fetched = (await getRes.json()) as OrpcEnvelope<{
+      task_type_id: string | null;
+    }>;
+    expect(fetched.json.task_type_id).toBeNull();
+  });
+
+  test("update sin task_type_id deja el tipo como estaba", async () => {
+    const createRes = await post("/rpc/tasks/create", {
+      task_title: "Task que conserva su tipo",
+      task_type_id: typeId,
+      task_tast_id: stateA,
+    });
+    expect(createRes.status).toBe(200);
+    const created = (await createRes.json()) as OrpcEnvelope<{
+      task_id: string;
+    }>;
+
+    // El campo no viene en el input: el tipo no se toca.
+    const updateRes = await post("/rpc/tasks/update", {
+      task_id: created.json.task_id,
+      task_title: "Task que conserva su tipo (editada)",
+    });
+    expect(updateRes.status).toBe(200);
+    const updated = (await updateRes.json()) as OrpcEnvelope<{
+      task_type_id: string | null;
+    }>;
+    expect(updated.json.task_type_id).toBe(typeId);
+  });
+
   test("los endpoints legacy sin sesión responden 401", async () => {
     // Estos handlers leen el userId de un header que manda el cliente. Sin
     // sesión, el `event` crudo conservaba ese header: un caller sin cookie

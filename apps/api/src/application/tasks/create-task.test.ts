@@ -106,4 +106,33 @@ describe("CreateTask", () => {
       }),
     ).rejects.toBeInstanceOf(TaskStateNotFound);
   });
+
+  test("crea la task SIN tipo (PRD-v5 §12.1-3: el tipo es opcional)", async () => {
+    await stateRepo.insert(makeTaskState({ id: "state-1" }));
+
+    const result = await sut.execute({
+      userId: "u1",
+      title: "Quick capture",
+      typeId: null,
+      stateId: "state-1",
+    });
+
+    expect(result.typeId).toBeNull();
+    const stored = await taskRepo.findById(result.id);
+    expect(stored?.typeId).toBeNull();
+  });
+
+  test("sin tipo, la categoría se ignora (la categoría pertenece a un tipo)", async () => {
+    await stateRepo.insert(makeTaskState({ id: "state-1" }));
+
+    const result = await sut.execute({
+      userId: "u1",
+      title: "Quick capture",
+      typeId: null,
+      categoryId: "cate-1",
+      stateId: "state-1",
+    });
+
+    expect(result.categoryId).toBeNull();
+  });
 });

@@ -99,7 +99,7 @@ describe("task-drawer", () => {
     expect(category.title).toBe("Elegí un tipo primero");
   });
 
-  it("keeps the save button disabled without a type", async () => {
+  it("enables the save button without a type (the type is optional)", async () => {
     render(TaskDrawer, {
       props: { open: true, initial: null, clients, types },
     });
@@ -113,7 +113,34 @@ describe("task-drawer", () => {
     await fireEvent.update(typeSelect, empty.value);
 
     const save = screen.getByTestId("drawer-save") as HTMLButtonElement;
-    expect(save.disabled).toBe(true);
+    expect(save.disabled).toBe(false);
+  });
+
+  it("saves without a type (submit with typeId null and no category)", async () => {
+    const { emitted } = render(TaskDrawer, {
+      props: { open: true, initial: null, clients, types },
+    });
+
+    await fireEvent.update(screen.getByLabelText("Título"), "Sin tipo");
+    const typeSelect = screen.getByTestId("task-type") as HTMLSelectElement;
+    const empty = Array.from(typeSelect.options).find(
+      (option) => option.textContent?.trim() === "Elegí un tipo",
+    )!;
+    await fireEvent.update(typeSelect, empty.value);
+
+    screen.getByTestId("drawer-save").click();
+
+    await waitFor(() => {
+      const payload = emitted().submit?.[0]?.[0] as {
+        title: string;
+        typeId: string | null;
+        categoryId: string | null;
+      };
+      expect(payload.title).toBe("Sin tipo");
+      expect(payload.typeId).toBeNull();
+      // Sin tipo no hay categoría: la categoría pertenece a un tipo.
+      expect(payload.categoryId).toBeNull();
+    });
   });
 
   it("loads the categories of the chosen type and enables the select", async () => {

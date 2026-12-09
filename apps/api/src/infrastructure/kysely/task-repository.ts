@@ -54,6 +54,9 @@ export class KyselyTaskRepository implements TaskRepository {
 
   async insert(task: TaskRow, trx?: Transaction): Promise<void> {
     const db = this.resolve(trx);
+    // `task_type_id` se escribe siempre: `null` cuando la task no tiene
+    // tipo (PRD-v5 §12.1-3). Omitir la columna dejaría el DEFAULT de la
+    // base, no "sin tipo".
     await db
       .insertInto("task")
       .values({
@@ -79,7 +82,7 @@ export class KyselyTaskRepository implements TaskRepository {
       task_title: string;
       task_description: string | null;
       task_clie_id: string | null;
-      task_type_id: string;
+      task_type_id: string | null;
       task_cate_id: string | null;
       task_tast_id: string;
       task_due_date: Date | null;
@@ -88,6 +91,8 @@ export class KyselyTaskRepository implements TaskRepository {
     if (patch.description !== undefined)
       set.task_description = patch.description;
     if (patch.clientId !== undefined) set.task_clie_id = patch.clientId;
+    // `typeId` acepta `null` explícito (quitar el tipo) y `string` (poner
+    // uno nuevo). `undefined` = no tocar el campo.
     if (patch.typeId !== undefined) set.task_type_id = patch.typeId;
     if (patch.categoryId !== undefined) set.task_cate_id = patch.categoryId;
     if (patch.stateId !== undefined) set.task_tast_id = patch.stateId;

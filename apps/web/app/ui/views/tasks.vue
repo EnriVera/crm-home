@@ -172,10 +172,8 @@ async function submitTask(values: {
     if (editingTask.value) {
       await edit({ id: editingTask.value.id, ...values });
     } else {
-      if (!values.typeId) {
-        drawerError.value = "tasks.drawer.typeRequired";
-        return;
-      }
+      // The type is optional (PRD-v5 §12.1-3): a task can be created
+      // without one, so there is nothing to reject here.
       await add({
         title: values.title,
         description: values.description,

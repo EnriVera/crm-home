@@ -15,6 +15,11 @@ export interface UpdateTaskDependencies {
 /**
  * Caso de uso: actualizar campos provistos en `patch` sobre una task existente.
  * Valida ownership por userId.
+ *
+ * Regla de dominio: una task sin tipo no tiene categoría (la categoría
+ * pertenece a un tipo). Por eso, cuando el patch quita el tipo, la
+ * categoría se limpia con él — si no, la task quedaría con una categoría
+ * de un tipo que ya no tiene.
  */
 export class UpdateTask {
   constructor(private readonly deps: UpdateTaskDependencies) {}
@@ -24,7 +29,11 @@ export class UpdateTask {
     if (!current || current.userId !== input.userId) {
       throw new TaskNotFound();
     }
-    await this.deps.taskRepository.update(input.taskId, input.patch);
+    const patch =
+      input.patch.typeId === null
+        ? { ...input.patch, categoryId: null }
+        : input.patch;
+    await this.deps.taskRepository.update(input.taskId, patch);
     const updated = await this.deps.taskRepository.findById(input.taskId);
     return updated!;
   }

@@ -25,17 +25,44 @@ interface MockUseCases {
   listTasks: { execute: ReturnType<typeof mockFn> };
   getTask: { execute: ReturnType<typeof mockFn> };
   createTask: { execute: ReturnType<typeof mockFn> };
+  updateTask: { execute: ReturnType<typeof mockFn> };
   moveTask: { execute: ReturnType<typeof mockFn> };
 }
 
-function mockFn() {
+function mockFn(result?: unknown) {
   const calls: unknown[][] = [];
   const fn = (...args: unknown[]) => {
     calls.push(args);
-    return undefined;
+    // `result` puede ser una función: el mock responde con lo que el
+    // caso de uso recibió (así el wire refleja el input).
+    if (typeof result === "function") {
+      return Promise.resolve(
+        (result as (...a: unknown[]) => unknown)(...args),
+      );
+    }
+    return Promise.resolve(result);
   };
   (fn as unknown as { calls: unknown[][] }).calls = calls;
   return fn;
+}
+
+/** Una fila de task de dominio, con el tipo que se le pida. */
+function makeTaskRow(typeId: string | null) {
+  return {
+    id: T1,
+    userId: "u1",
+    title: "Mi task",
+    description: null,
+    clientId: null,
+    typeId,
+    categoryId: null,
+    stateId: S1,
+    kanbanOrder: 1024,
+    dueDate: null,
+    createdAt: new Date("2026-01-01T00:00:00.000Z"),
+    updatedAt: new Date("2026-01-01T00:00:00.000Z"),
+    deletedAt: null,
+  };
 }
 
 function buildDeps(): { deps: TasksRouteDependencies; mocks: MockUseCases } {
@@ -44,9 +71,17 @@ function buildDeps(): { deps: TasksRouteDependencies; mocks: MockUseCases } {
   // la procedure invoca.
   const listTasksMock = { execute: mockFn() };
   const getTaskMock = { execute: mockFn() };
-  const createTaskMock = { execute: mockFn() };
+  const createTaskMock = {
+    execute: mockFn((input: { typeId: string | null }) =>
+      makeTaskRow(input.typeId),
+    ),
+  };
   const moveTaskMock = { execute: mockFn() };
-  const updateTaskMock = { execute: mockFn() };
+  const updateTaskMock = {
+    execute: mockFn((input: { patch: { typeId?: string | null } }) =>
+      makeTaskRow(input.patch.typeId ?? null),
+    ),
+  };
   const deleteTaskMock = { execute: mockFn() };
   const listTaskStatesMock = { execute: mockFn() };
   const createTaskStateMock = { execute: mockFn() };
@@ -88,6 +123,7 @@ function buildDeps(): { deps: TasksRouteDependencies; mocks: MockUseCases } {
     listTasks: listTasksMock,
     getTask: getTaskMock,
     createTask: createTaskMock,
+    updateTask: updateTaskMock,
     moveTask: moveTaskMock,
   };
 
@@ -228,32 +264,67 @@ describe("get — translate snake_case → camelCase domain", () => {
   });
 });
 
-describe("create — required field validation", () => {
+describe("create — el tipo es opcional (PRD-v5 §12.1-3)", () => {
   let deps: TasksRouteDependencies;
+  let mocks: MockUseCases;
 
   function build() {
-    ({ deps } = buildDeps());
+    ({ deps, mocks } = buildDeps());
     return createTaskProcedures(deps);
   }
 
-  test("falta task_type_id → INVALID_INPUT 400", async () => {
+  test("sin task_type_id la task se crea sin tipo (no 400)", async () => {
     const procedures = build();
 
-    await expect(
-      procedures.create({
-        input: {
-          task_title: "X",
-          task_tast_id: S1,
-          task_type_id: null,
-        },
-        context: makeContext(),
-      }),
-    ).rejects.toThrow(
-      expect.objectContaining({
-        code: "INVALID_INPUT",
-        status: 400,
-      }) as unknown as Error,
-    );
+    const output = await procedures.create({
+      input: {
+        task_title: "X",
+        task_tast_id: S1,
+      },
+      context: makeContext(),
+    });
+
+    expect(output.task_type_id).toBeNull();
+    const [input] = (
+      mocks.createTask.execute as unknown as { calls: unknown[][] }
+    ).calls[0]!;
+    expect(input).toMatchObject({ typeId: null });
+  });
+
+  test("task_type_id null explícito es lo mismo que no mandarlo", async () => {
+    const procedures = build();
+
+    await procedures.create({
+      input: {
+        task_title: "X",
+        task_tast_id: S1,
+        task_type_id: null,
+      },
+      context: makeContext(),
+    });
+
+    const [input] = (
+      mocks.createTask.execute as unknown as { calls: unknown[][] }
+    ).calls[0]!;
+    expect(input).toMatchObject({ typeId: null });
+  });
+
+  test("con task_type_id la task se crea con ese tipo", async () => {
+    const procedures = build();
+
+    await procedures.create({
+      input: {
+        task_title: "X",
+        task_tast_id: S1,
+        task_type_id: TYPE_1,
+      },
+      context: makeContext(),
+    });
+
+    const [input] = (
+      mocks.createTask.execute as unknown as { calls: unknown[][] }
+    ).calls[0]!;
+    expect(input).toMatchObject({ typeId: TYPE_1 });
   });
 
   test("falta task_tast_id → INVALID_INPUT 400", async () => {
@@ -274,5 +345,72 @@ describe("create — required field validation", () => {
       expect((error as ORPCError<string, unknown>).code).toBe("INVALID_INPUT");
       expect((error as ORPCError<string, unknown>).status).toBe(400);
     }
+  });
+});
+
+describe("update — el tipo se puede quitar (PRD-v5 §12.1-3)", () => {
+  let deps: TasksRouteDependencies;
+  let mocks: MockUseCases;
+
+  function build() {
+    ({ deps, mocks } = buildDeps());
+    return createTaskProcedures(deps);
+  }
+
+  test("task_type_id null limpia el tipo (no lo convierte en undefined)", async () => {
+    const procedures = build();
+
+    await procedures.update({
+      input: {
+        task_id: T1,
+        task_type_id: null,
+      },
+      context: makeContext(),
+    });
+
+    const [input] = (
+      mocks.updateTask.execute as unknown as { calls: unknown[][] }
+    ).calls[0]!;
+    expect(input).toMatchObject({
+      patch: expect.objectContaining({ typeId: null }) as unknown as object,
+    });
+  });
+
+  test("sin task_type_id el tipo no se toca (undefined)", async () => {
+    const procedures = build();
+
+    await procedures.update({
+      input: {
+        task_id: T1,
+        task_title: "Otro título",
+      },
+      context: makeContext(),
+    });
+
+    const [input] = (
+      mocks.updateTask.execute as unknown as { calls: unknown[][] }
+    ).calls[0]!;
+    const patch = (input as { patch: Record<string, unknown> }).patch;
+    expect(patch.typeId).toBeUndefined();
+    expect(patch.title).toBe("Otro título");
+  });
+
+  test("task_type_id con uuid deja el tipo nuevo", async () => {
+    const procedures = build();
+
+    await procedures.update({
+      input: {
+        task_id: T1,
+        task_type_id: TYPE_1,
+      },
+      context: makeContext(),
+    });
+
+    const [input] = (
+      mocks.updateTask.execute as unknown as { calls: unknown[][] }
+    ).calls[0]!;
+    expect(input).toMatchObject({
+      patch: expect.objectContaining({ typeId: TYPE_1 }) as unknown as object,
+    });
   });
 });

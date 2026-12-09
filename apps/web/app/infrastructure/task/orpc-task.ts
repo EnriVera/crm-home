@@ -83,7 +83,11 @@ export interface TaskInput {
    * a new task is born in Pendiente).
    */
   stateId: string;
-  typeId: string;
+  /**
+   * The type of the task. `null` = the task is created without a type
+   * (PRD-v5 §12.1-3: the type is optional).
+   */
+  typeId: string | null;
   categoryId: string | null;
   clientId: string | null;
   /** The deadline; null = the task has no deadline. */
@@ -108,6 +112,9 @@ export async function createTask(input: TaskInput): Promise<Task> {
 /**
  * The fields an edit can change. `null` clears a reference (the API
  * accepts null for type/category/client).
+ *
+ * `typeId: null` removes the type of the task (PRD-v5 §12.1-3); leaving
+ * `typeId` out keeps the current one.
  */
 export interface TaskUpdateInput {
   id: string;

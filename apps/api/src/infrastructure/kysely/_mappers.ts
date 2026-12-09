@@ -58,7 +58,8 @@ export interface TaskDbRow {
   task_title: string;
   task_description: string | null;
   task_clie_id: string | null;
-  task_type_id: string;
+  /** NULL = the task has no type (PRD-v5 §12.1-3). */
+  task_type_id: string | null;
   task_cate_id: string | null;
   task_tast_id: string;
   task_kanban_order: number;

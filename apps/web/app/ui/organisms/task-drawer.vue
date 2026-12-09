@@ -16,9 +16,10 @@ import EditDrawer from "~/ui/organisms/edit-drawer.vue";
  *
  * The drawer edits exactly what the create/update API persists:
  * title (required), description (rich text), client (optional),
- * type (required), the category cascade — Categoría stays disabled
- * until a type is picked (PRD-v2 §8.3 acceptance), loaded per type via
- * the legacy categories-by-type endpoint — and the due date.
+ * type (optional — PRD-v5 §12.1-3 made the type nullable so quick
+ * capture is not blocked by it), the category cascade — Categoría stays
+ * disabled until a type is picked (PRD-v2 §8.3 acceptance), loaded per
+ * type via the legacy categories-by-type endpoint — and the due date.
  *
  * NOT in this drawer, per I-05: "Estado inicial" (tasks are always born
  * Pendiente — the kanban column "+" places them via task_tast_id) and
@@ -67,8 +68,9 @@ watch(
     title.value = props.initial?.title ?? "";
     description.value = props.initial?.description ?? null;
     clientId.value = props.initial?.clientId ?? null;
-    // The type is REQUIRED (PRD-v2 §8.3): the API rejects a task without
-    // `task_type_id`. On create the first available type is preselected.
+    // The type is OPTIONAL (PRD-v5 §12.1-3): a task can live without one.
+    // On create the first available type is still preselected, so the
+    // common case keeps behaving exactly as before.
     typeId.value = props.initial?.typeId ?? props.types[0]?.id ?? null;
     categoryId.value = props.initial?.categoryId ?? null;
     categories.value = [];
@@ -82,10 +84,11 @@ watch(
   { immediate: true },
 );
 
-/** The form is saveable with a title and a type (both required). */
-const canSubmit = computed(
-  () => title.value.trim().length > 0 && Boolean(typeId.value),
-);
+/**
+ * The form is saveable with a title. The type is optional (PRD-v5
+ * §12.1-3): a task without a type is a valid task.
+ */
+const canSubmit = computed(() => title.value.trim().length > 0);
 
 watch(
   () => props.types,
@@ -107,6 +110,8 @@ async function loadCategories(id: string) {
 }
 
 function onTypeChange() {
+  // Changing the type clears the category: the categories belong to a
+  // type, so the previous one is not a valid choice for the new type.
   categoryId.value = null;
   if (typeId.value) void loadCategories(typeId.value);
 }
@@ -119,7 +124,9 @@ function onSubmit() {
     description: description.value,
     clientId: clientId.value || null,
     typeId: typeId.value || null,
-    categoryId: categoryId.value || null,
+    // Without a type there are no categories (they come from the type),
+    // so the task goes without one.
+    categoryId: typeId.value ? categoryId.value || null : null,
     dueDate: dueDate.value ? new Date(`${dueDate.value}T00:00:00`) : null,
   });
 }
@@ -199,6 +206,12 @@ function onSubmit() {
           <label for="task-category" class="mb-1.5 block text-sm font-medium text-text">
             {{ t("tasks.drawer.category") }}
           </label>
+          <!--
+            Without a type there are no categories to offer (they come
+            from the type), so the select stays disabled. It does NOT
+            block the save any more: the task is saved without a
+            category (PRD-v5 §12.1-3).
+          -->
           <select
             id="task-category"
             v-model="categoryId"

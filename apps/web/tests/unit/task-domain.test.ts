@@ -55,6 +55,17 @@ describe("tasksByColumn", () => {
     expect(board.get("s1")).toEqual([]);
     expect(board.get(null)?.map((t) => t.id)).toEqual(["x"]);
   });
+
+  it("keeps a task without a type in its column (PRD-v5 §12.1-3)", () => {
+    // The board groups by COLUMN, not by type: a task without a type is
+    // a task like any other and shows up in its column.
+    const board = tasksByColumn(
+      [task("a", { typeId: null }), task("b", { typeId: "t1" })],
+      columns,
+    );
+    expect(board.get("s1")?.map((t) => t.id)).toEqual(["a", "b"]);
+    expect(board.get("s1")?.[0]?.typeId).toBeNull();
+  });
 });
 
 describe("moveNeighbors", () => {
@@ -82,6 +93,11 @@ describe("filterTasks", () => {
     expect(filterTasks(tasks, "REDISE").map((t) => t.id)).toEqual(["a"]);
     expect(filterTasks(tasks, "  ").length).toBe(2);
     expect(filterTasks(tasks, "zzz")).toEqual([]);
+  });
+
+  it("a task without a type still matches the search", () => {
+    const tasks = [task("a", { title: "Quick capture", typeId: null })];
+    expect(filterTasks(tasks, "quick").map((t) => t.id)).toEqual(["a"]);
   });
 });
 

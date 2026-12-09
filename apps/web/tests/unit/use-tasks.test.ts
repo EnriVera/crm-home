@@ -178,4 +178,25 @@ describe("use-tasks", () => {
       expect.objectContaining({ stateId: "s1" }),
     );
   });
+
+  it("creates a task WITHOUT a type (PRD-v5 §12.1-3: the type is optional)", async () => {
+    adapterMock.createTask.mockImplementation(async (input: { title: string; stateId: string }) =>
+      task("new", input.stateId, 1),
+    );
+
+    const { load, add } = useTasks();
+    await load();
+
+    await add({
+      title: "Quick capture",
+      description: null,
+      typeId: null,
+      categoryId: null,
+      clientId: null,
+    });
+
+    expect(adapterMock.createTask).toHaveBeenCalledWith(
+      expect.objectContaining({ typeId: null }),
+    );
+  });
 });

@@ -18,7 +18,11 @@ export const Task = z.object({
    title: z.string().min(1).max(255),
    description: z.string().nullable(),
    clientId: ClientId.nullable(),
-   typeId: TypeId,
+   /**
+    * The type of the task. `null` = the task has no type (PRD-v5 §12.1-3:
+    * the type is optional, so quick capture is not blocked by it).
+    */
+   typeId: TypeId.nullable(),
    categoryId: CategoryId.nullable(),
    taskStateId: TaskStateId,
    kanbanOrder: z.number().finite(),
@@ -43,7 +47,8 @@ export const TaskInput = z.object({
    title: z.string().min(1).max(255),
    description: z.string().nullable().default(null),
    clientId: ClientId.nullable().default(null),
-   typeId: TypeId,
+   /** `null` = the task is created without a type (PRD-v5 §12.1-3). */
+   typeId: TypeId.nullable().default(null),
    categoryId: CategoryId.nullable().default(null),
    taskStateId: TaskStateId,
 });

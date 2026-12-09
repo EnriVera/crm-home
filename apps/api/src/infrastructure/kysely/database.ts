@@ -220,7 +220,11 @@ export interface TaskTable {
  task_title: string;
  task_description: string | null;
  task_clie_id: string | null;
- task_type_id: string;
+ /**
+  * The type of the task. NULL = the task has no type (PRD-v5 §12.1-3:
+  * the type is optional — quick capture must not be blocked by it).
+  */
+ task_type_id: string | null;
  task_cate_id: string | null;
  task_tast_id: string;
  task_kanban_order: number;

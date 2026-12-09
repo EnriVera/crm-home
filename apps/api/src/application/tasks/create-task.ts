@@ -11,7 +11,11 @@ export interface CreateTaskInput {
   title: string;
   description?: string | null;
   clientId?: string | null;
-  typeId: string;
+  /**
+   * The type of the task. `null` = the task is created without a type
+   * (PRD-v5 §12.1-3: the type is optional, quick capture wins).
+   */
+  typeId: string | null;
   categoryId?: string | null;
   stateId: string;
   /** Vencimiento (TIMESTAMPTZ). `null`/undefined = la task no vence. */
@@ -59,14 +63,20 @@ export class CreateTask {
         : maxOrder + KANBAN_DEFAULT_STEP;
 
     const now = this.deps.clock.now();
+    // A task without a type has no category: the category belongs to a
+    // type (`categories.cate_type_id`), so a category without its type is
+    // not representable. The category is dropped instead of rejected —
+    // quick capture must not fail over a field the user did not choose.
+    const typeId = input.typeId ?? null;
+    const categoryId = typeId === null ? null : input.categoryId ?? null;
     const row: TaskRow = {
       id: this.deps.idGenerator.generate(),
       userId: input.userId,
       title: input.title,
       description: input.description ?? null,
       clientId: input.clientId ?? null,
-      typeId: input.typeId,
-      categoryId: input.categoryId ?? null,
+      typeId,
+      categoryId,
       stateId: input.stateId,
       kanbanOrder: order,
       dueDate: input.dueDate ?? null,

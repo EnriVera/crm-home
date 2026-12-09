@@ -28,7 +28,11 @@ export interface TaskRow {
  title: string;
  description: string | null;
  clientId: string | null;
- typeId: string;
+ /**
+  * The type of the task. `null` = the task has no type (PRD-v5 §12.1-3:
+  * the type is optional, so quick capture is not blocked by it).
+  */
+ typeId: string | null;
  categoryId: string | null;
  stateId: string;
  kanbanOrder: number;
@@ -169,7 +173,11 @@ export interface TaskPatch {
  title?: string;
  description?: string | null;
  clientId?: string | null;
- typeId?: string;
+ /**
+  * The new type of the task. `null` clears it (the task ends up without a
+  * type, PRD-v5 §12.1-3); `undefined` leaves the current type alone.
+  */
+ typeId?: string | null;
  categoryId?: string | null;
  stateId?: string;
  dueDate?: Date | null;

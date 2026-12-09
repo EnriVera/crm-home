@@ -209,9 +209,9 @@ export function createTaskProcedures(deps: TasksRouteDependencies) {
 
     create: async ({ input, context }: ProcedureOptions<CreateTaskInput>) => {
       const userId = await requireUserId(context);
-      if (!input.task_type_id) {
-        throw invalidInput("task_type_id is required");
-      }
+      // The type is OPTIONAL (PRD-v5 §12.1-3): a task can be created
+      // without one (quick capture). The state is still required: a task
+      // is born in a column.
       if (!input.task_tast_id) {
         throw invalidInput("task_tast_id is required");
       }
@@ -220,7 +220,7 @@ export function createTaskProcedures(deps: TasksRouteDependencies) {
           userId,
           title: input.task_title,
           description: input.task_description ?? null,
-          typeId: input.task_type_id,
+          typeId: input.task_type_id ?? null,
           categoryId: input.task_cate_id ?? null,
           clientId: input.task_clie_id ?? null,
           stateId: input.task_tast_id,
@@ -238,7 +238,16 @@ export function createTaskProcedures(deps: TasksRouteDependencies) {
           patch: {
             title: input.task_title,
             description: input.task_description,
-            typeId: input.task_type_id ?? undefined,
+            // `null` clears the type and `undefined` leaves it alone: the
+            // two are different on the wire and both matter (PRD-v5
+            // §12.1-3). `?? undefined` would swallow the `null` and the
+            // type could never be removed.
+            typeId:
+              input.task_type_id === undefined ? undefined : input.task_type_id,
+            // NOTE: the category and the client still read `?? undefined`,
+            // so a `null` for them means "leave it alone" (unchanged
+            // behaviour). The type is the one field this change makes
+            // clearable.
             categoryId: input.task_cate_id ?? undefined,
             clientId: input.task_clie_id ?? undefined,
             dueDate: input.task_due_date,

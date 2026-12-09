@@ -139,4 +139,67 @@ describeIntegration("KyselyTaskRepository (integration)", () => {
     const direct = await repository.findById(taskId);
     expect(direct?.deletedAt).toBeInstanceOf(Date);
   });
+
+  test("una task sin tipo se inserta con la columna en NULL (no se omite)", async () => {
+    const userId = await seedUser();
+    const stateId = await seedTaskState(userId);
+
+    const taskId = crypto.randomUUID();
+    await repository.insert({
+      id: taskId,
+      userId,
+      title: "Sin tipo",
+      description: null,
+      clientId: null,
+      typeId: null,
+      categoryId: null,
+      stateId,
+      kanbanOrder: 1024,
+      dueDate: null,
+      createdAt: new Date(),
+      updatedAt: new Date(),
+      deletedAt: null,
+    });
+
+    const stored = await sql<{ task_type_id: string | null }>`
+      SELECT task_type_id FROM task WHERE task_id = ${taskId}
+    `.execute(db);
+    expect(stored.rows[0]?.task_type_id).toBeNull();
+
+    const found = await repository.findById(taskId);
+    expect(found?.typeId).toBeNull();
+  });
+
+  test("update con typeId null quita el tipo (y con undefined lo deja)", async () => {
+    const userId = await seedUser();
+    const stateId = await seedTaskState(userId);
+    const { typeId } = await seedTypeAndCategory(userId);
+
+    const taskId = crypto.randomUUID();
+    await repository.insert({
+      id: taskId,
+      userId,
+      title: "Con tipo",
+      description: null,
+      clientId: null,
+      typeId,
+      categoryId: null,
+      stateId,
+      kanbanOrder: 1024,
+      dueDate: null,
+      createdAt: new Date(),
+      updatedAt: new Date(),
+      deletedAt: null,
+    });
+
+    // `undefined` = no tocar el campo.
+    await repository.update(taskId, { title: "Otro título" });
+    expect((await repository.findById(taskId))?.typeId).toBe(typeId);
+
+    // `null` = quitar el tipo.
+    await repository.update(taskId, { typeId: null });
+    const found = await repository.findById(taskId);
+    expect(found?.typeId).toBeNull();
+    expect(found?.title).toBe("Otro título");
+  });
 });

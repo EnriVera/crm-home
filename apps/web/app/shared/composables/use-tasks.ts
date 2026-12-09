@@ -88,15 +88,16 @@ export function useTasks() {
   /**
    * Creates a task.
    *
-   * The API requires the type AND the column (`task_tast_id`): a task is
-   * born in the column the user pressed "+" on, or in the first column
-   * (Pendiente) when it comes from the header button (PRD-v2 §8.3).
+   * The API requires the column (`task_tast_id`): a task is born in the
+   * column the user pressed "+" on, or in the first column (Pendiente)
+   * when it comes from the header button (PRD-v2 §8.3). The type is
+   * OPTIONAL (PRD-v5 §12.1-3): `null` = the task is created without one.
    */
   async function add(input: {
     title: string;
     description: string | null;
     stateId?: string;
-    typeId: string;
+    typeId: string | null;
     categoryId: string | null;
     clientId: string | null;
     dueDate?: Date | null;
