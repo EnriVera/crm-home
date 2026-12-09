@@ -21,12 +21,10 @@ export interface DrainResult {
 }
 
 /**
- * El sender que el drenador necesita. Es el `EmailSender` del dominio, con
- * una diferencia: el envío puede devolver la referencia que dio el
- * proveedor (el `MessageId` de SES) para anotarla en la fila.
- *
- * El `EmailSender` del puerto sigue sirviendo (su `send` devuelve `void`),
- * así que un adapter sin referencia sigue siendo válido acá.
+ * El `EmailSender` del dominio con una diferencia: el envío puede devolver
+ * la referencia del proveedor (el `MessageId` de SES) para anotarla en la
+ * fila. El `send` del puerto devuelve `void`, así que un adapter sin
+ * referencia sigue siendo válido.
  */
 export interface DrainEmailSender {
   send(message: EmailMessage): Promise<void | { providerRef?: string }>;
@@ -81,20 +79,20 @@ type SendOutcome =
 /**
  * Drena la cola de emails reserving los lotes con `claimBatch` (S3).
  *
- * La corrida:
- * 1. libera los leases vencidos (la recuperación: el worker anterior se
- *    murió y dejó filas reservadas);
- * 2. reclama un lote con un lease, manda sus filas con CONCURRENCIA ACOTADA,
- *    y cierra el lote por lotes (`markSentBatch` / `markFailedBatch`);
- * 3. un error RETRYABLE no falla la fila: programa el siguiente intento con
- *    backoff exponencial (`emse_next_attempt_at`), y solo la da por fallida
- *    cuando se agotan los intentos;
- * 4. repite hasta que no queda nada reclamable, o hasta que se agota el
- *    presupuesto de filas o el de tiempo (una cola enorme no puede dejar
- *    filas reservadas que el worker no alcanza a mandar).
+ * Antes de la vuelta libera los leases vencidos (recuperación). Después
+ * reclama un lote con lease, manda sus filas con concurrencia acotada y
+ * cierra el lote por lotes (`markSentBatch` / `markFailedBatch`). Un error
+ * retryable programa el siguiente intento con backoff exponencial
+ * (`emse_next_attempt_at`); la fila solo se da por fallida cuando se agotan
+ * los intentos. Se repite hasta que no queda nada reclamable o hasta que se
+ * agota el presupuesto de filas o de tiempo, para no dejar filas reservadas
+ * que el worker no alcanza a mandar.
  *
- * Importante: en ningún caso se loguean `to`, `subject` ni `body` (PRD §9).
- * Solo se loguean el id del mensaje y la clasificación del error.
+ * La entrega es at-least-once: una caída entre que el proveedor acepta el
+ * mensaje y la fila queda cerrada devuelve la fila a la cola y la reenvía.
+ *
+ * En ningún caso se loguean `to`, `subject` ni `body` (PRD §9): solo el id
+ * del mensaje y la clasificación del error.
  */
 export async function drainEmailSending(
   deps: DrainEmailSendingDeps,
@@ -120,9 +118,7 @@ export async function drainEmailSending(
   let failed = 0;
   let pending = 0;
 
-  // Recuperación: las filas en `processing` cuyo lease venció vuelven a la
-  // cola. Sin esto, el worker que se murió dejaría filas reservadas para
-  // siempre.
+  // Recuperación: las filas cuyo lease venció vuelven a la cola.
   const released = await deps.repository.releaseExpiredLeases();
   if (released > 0) {
     logger.warn("[email-sending] released expired leases", { released });
@@ -137,8 +133,8 @@ export async function drainEmailSending(
 
     const outcomes = await sendChunk(claimed, concurrency, deps.sender);
 
-    // Un solo reloj para el lote: el backoff de las filas del lote se
-    // calcula contra el mismo instante.
+    // Un solo reloj para el lote: su backoff se calcula contra el mismo
+    // instante.
     const now = clock.now().getTime();
     const claimedById = new Map(claimed.map((row) => [row.id, row]));
     const sentRows: EmailSendingClose[] = [];
@@ -147,8 +143,7 @@ export async function drainEmailSending(
 
     for (const outcome of outcomes) {
       const message = claimedById.get(outcome.id);
-      // El lease es el token de propiedad de la fila: sin él, el cierre se
-      // rechaza. Un reclamo siempre lo trae.
+      // El lease es el token de propiedad: sin él, el cierre se rechaza.
       const leaseUntil = message?.leaseUntil;
       if (!leaseUntil) {
         failed += 1;
@@ -178,8 +173,8 @@ export async function drainEmailSending(
         continue;
       }
 
-      // Error retryable: la fila se reprograma mientras le queden intentos.
-      // `emse_attempts` sube en el reclamo, así que cuenta el intento actual.
+      // Error retryable: la fila se reprograma mientras le queden intentos
+      // (`emse_attempts` sube en el reclamo, así que cuenta el actual).
       const attempts = message?.attempts ?? 1;
       if (attempts >= maxAttempts) {
         failedRows.push({ id: outcome.id, leaseUntil });
@@ -249,9 +244,8 @@ async function sendChunk(
 }
 
 /**
- * Envía UNA fila y clasifica el resultado. Un error que no es
- * `EmailSendError` se trata como NO retryable (política conservadora: antes
- * se marcaba failed y no se reintentaba nunca).
+ * Envía UNA fila y clasifica el resultado. Un error que no es `EmailSendError`
+ * se trata como NO retryable (política conservadora).
  */
 async function sendOne(
   message: EmailSending,
@@ -291,8 +285,8 @@ function providerRefOf(
 }
 
 /**
- * El backoff es exponencial sobre el número de intento: el primer fallo
- * espera `base`, el segundo `2 * base`, el tercero `4 * base`, … (con tope).
+ * Backoff exponencial sobre el número de intento: `base`, `2 * base`,
+ * `4 * base`, … (con tope).
  */
 function backoffMs(attempts: number, baseMs: number, maxMs: number): number {
   const exponent = Math.max(0, attempts - 1);

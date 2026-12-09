@@ -15,18 +15,10 @@ import { drainEmailSending } from "./drain-email-sending";
  * Tests unitarios del drenador. Usa fakes de repositorio, sender y clock; no
  * toca SMTP real ni base de datos.
  *
- * Lo que se prueba acá (S1, S3 y S7 de `odd/tasks/email-queue-ses.md`):
- * - el drenador RECLAMA un lote (en vez de leer pendientes sin reservar),
- * - manda el lote con CONCURRENCIA ACOTADA,
- * - cierra los resultados POR LOTE (`markSentBatch` / `markFailedBatch`),
- * - el cierre lleva el LEASE con el que el worker reclamó la fila (el token
- *   de propiedad: sin él, la base rechaza el cierre),
- * - un error retryable PROGRAMA el siguiente intento con backoff exponencial
- *   (en vez de dejar la fila en un limbo),
- * - un error no retryable falla la fila,
- * - el tope de intentos termina los reintentos,
- * - los leases vencidos se liberan (recuperación),
- * - ningún log lleva `to`, `subject` ni `body` (PRD §9).
+ * Cubre el reclamo con lease, el cierre por lote con el lease del reclamo,
+ * el backoff con su tope de intentos, la liberación de leases vencidos y la
+ * regla de no loguear `to`, `subject` ni `body` (S1, S3 y S7 de
+ * `odd/tasks/email-queue-ses.md`).
  */
 
 const LEASE = new Date("2026-01-01T00:01:00.000Z");
@@ -433,8 +425,8 @@ describe("drainEmailSending", () => {
 
     expect(result.processed).toBe(25);
     expect(result.sent).toBe(25);
-    // Dos lotes con filas y un reclamo final que no trae nada (la cola ya
-    // está vacía): el drenador sigue hasta que no queda nada reclamable.
+    // Dos lotes con filas y un reclamo final vacío: el drenador sigue
+    // hasta que no queda nada reclamable.
     expect(repo.claimCalls).toHaveLength(3);
     expect(repo.claimCalls[0]?.limit).toBe(20);
     expect(repo.claimCalls[1]?.limit).toBe(20);
@@ -520,7 +512,6 @@ describe("drainEmailSending", () => {
       attempt += 1;
       if (attempt === 1) throw new EmailSendError("4xx transient", true);
       if (attempt === 2) throw new Error("unexpected");
-      // third succeeds
     });
 
     const result = await drainEmailSending({

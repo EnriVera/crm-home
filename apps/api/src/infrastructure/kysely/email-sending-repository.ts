@@ -15,7 +15,7 @@ import type { Transaction } from "../../domain/ports/transaction";
 import type { Database } from "./database";
 
 /**
- * The row of `email_sending` as Postgres returns it.
+ * La fila de `email_sending` como la devuelve Postgres.
  */
 interface EmailSendingRow {
   emse_id: string;
@@ -41,10 +41,8 @@ export class KyselyEmailSendingRepository implements EmailSendingRepository {
   constructor(private readonly db: Database) {}
 
   async create(message: EmailSending, trx?: Transaction): Promise<void> {
-    // `processing` es un estado que SOLO alcanza un reclamo: una fila creada
-    // así quedaría reservada sin lease, y `releaseExpiredLeases` no la
-    // encontraría (su lease es NULL) → la fila quedaría trabada para
-    // siempre. La cola se crea siempre en `pending`.
+    // `processing` solo lo alcanza un reclamo: creada así, la fila quedaría
+    // reservada sin lease y `releaseExpiredLeases` no la encontraría.
     if (message.status === "processing") {
       throw new Error(
         "create() no acepta status 'processing': ese estado solo lo alcanza un reclamo (claimBatch).",
@@ -61,8 +59,8 @@ export class KyselyEmailSendingRepository implements EmailSendingRepository {
         emse_subject: message.subject,
         emse_body: message.body,
         emse_status: message.status,
-        // Omitting them keeps today's behaviour: an OTP with the default
-        // priority and without a plain-text alternative.
+        // Sin estos campos, la fila sale con la prioridad por defecto y sin
+        // alternativa en texto plano.
         emse_kind: message.kind ?? DEFAULT_EMAIL_KIND,
         emse_priority: message.priority ?? DEFAULT_EMAIL_PRIORITY,
         emse_text: message.text ?? null,
@@ -73,31 +71,18 @@ export class KyselyEmailSendingRepository implements EmailSendingRepository {
   /**
    * Reserva un lote de filas en UNA sentencia (S3).
    *
-   * La sentencia es un `UPDATE ... FROM (SELECT ... FOR UPDATE SKIP LOCKED)`:
+   * Es un `UPDATE ... FROM (SELECT ... FOR UPDATE SKIP LOCKED)`: el SELECT
+   * elige las filas reclamables y las BLOQUEA con `SKIP LOCKED` (un worker
+   * saltea la fila bloqueada en vez de esperar), así dos workers nunca se
+   * quedan con la misma fila; el UPDATE las marca `processing` con su lease
+   * y sube el contador de intentos. `SKIP LOCKED` exige `READ COMMITTED`, el
+   * default de Postgres, así que funciona con el pool de siempre.
    *
-   * - el `SELECT` elige las filas pendientes que ya se pueden reclamar
-   *   (`emse_next_attempt_at` ausente o vencido), en el orden del reclamo
-   *   (`emse_priority`, `emse_created_at`), y las BLOQUEA con `SKIP LOCKED`:
-   *   un worker que encuentra la fila bloqueada la saltea en vez de esperar,
-   *   así dos workers nunca se quedan con la misma fila;
-   * - el `UPDATE` marca esas filas como `processing` con su lease y sube el
-   *   contador de intentos.
-   *
-   * El `WHERE e.emse_status = 'pending'` del `UPDATE` es la red de seguridad
-   * de la invariante: si otra transacción movió la fila entre el `SELECT` y
-   * el `UPDATE`, Postgres re-evalúa la condición sobre la versión nueva de la
-   * fila y esta NO se reclama dos veces.
-   *
-   * `FOR UPDATE SKIP LOCKED` requiere que la transacción no sea de lectura
-   * repetible: es el comportamiento por defecto de Postgres, así que el
-   * reclamo funciona con el pool de siempre.
-   *
-   * El lease se mide con `clock_timestamp()` (el reloj de pared), NO con
-   * `NOW()` (el inicio de la transacción): un reclamo dentro de una
-   * transacción que vive más que el lease no puede comprometer un lease que
-   * ya venció. Además se trunca a milisegundos para que el valor que vuelve
-   * al worker y el que se guarda en la fila sean EXACTAMENTE el mismo (el
-   * token de propiedad del cierre).
+   * El lease se mide con `clock_timestamp()` (reloj de pared), NO con
+   * `NOW()` (inicio de la transacción): un reclamo dentro de una transacción
+   * larga no puede comprometer un lease ya vencido. Se trunca a milisegundos
+   * para que el valor que vuelve al worker y el de la fila sean EXACTAMENTE
+   * el mismo (el token de propiedad del cierre).
    */
   async claimBatch(
     options: ClaimBatchOptions,
@@ -141,10 +126,8 @@ export class KyselyEmailSendingRepository implements EmailSendingRepository {
    * DE CADA una (dos correos no comparten `MessageId`).
    *
    * El cierre es CONDICIONAL: solo cierra las filas que el worker todavía
-   * tiene reservadas (`emse_status = 'processing'` y el MISMO lease con el
-   * que las reclamó). Un worker que perdió la fila (se le venció el lease y
-   * otro worker la reclamó) NO puede cerrarla, y una fila ya `sent` o
-   * `failed` no se pisa. El lease se libera: la fila ya no está reservada.
+   * tiene reservadas (`processing` con SU lease). Un worker que perdió la
+   * fila NO puede cerrarla, y una fila ya `sent` o `failed` no se pisa.
    */
   async markSentBatch(
     rows: EmailSendingClose[],
@@ -174,9 +157,8 @@ export class KyselyEmailSendingRepository implements EmailSendingRepository {
   }
 
   /**
-   * Cierra un lote de filas como fallidas y libera el lease. Con la misma
-   * guarda de propiedad que `markSentBatch`: ni pisa una fila que ya está
-   * `sent` o `failed`, ni una fila que otro worker tiene reservada.
+   * Cierra un lote de filas como fallidas y libera el lease, con la misma
+   * guarda de propiedad que `markSentBatch`.
    */
   async markFailedBatch(
     rows: EmailSendingClose[],
@@ -204,8 +186,7 @@ export class KyselyEmailSendingRepository implements EmailSendingRepository {
 
   /**
    * Programa el siguiente intento de un lote de filas: vuelven a `pending`,
-   * con el lease liberado y `emse_next_attempt_at` en el futuro. Es el
-   * backoff del worker ante un error retryable.
+   * con el lease liberado y `emse_next_attempt_at` en el futuro (el backoff).
    *
    * `emse_attempts` NO se toca: el contador lo sube el reclamo, así que un
    * worker que se muere también cuenta su intento.
@@ -239,12 +220,12 @@ export class KyselyEmailSendingRepository implements EmailSendingRepository {
   /**
    * Devuelve a `pending` las filas en `processing` cuyo lease venció: el
    * worker que las tenía se murió y otra persona tiene que poder mandarlas.
-   * `emse_next_attempt_at` NO se toca: el backoff de la fila sigue valiendo.
    *
-   * También libera las filas en `processing` SIN lease (NULL): son filas que
-   * quedaron reservadas a medias y, sin este caso, nunca volverían a la
-   * cola. La expiración se mide con `clock_timestamp()` (reloj de pared),
-   * igual que el lease.
+   * También libera las filas en `processing` SIN lease (NULL): si no,
+   * nunca volverían a la cola. La expiración se mide con
+   * `clock_timestamp()` (reloj de pared), igual que el lease.
+   *
+   * `emse_next_attempt_at` NO se toca: el backoff de la fila sigue valiendo.
    */
   async releaseExpiredLeases(trx?: Transaction): Promise<number> {
     const db = this.resolve(trx);
@@ -261,8 +242,8 @@ export class KyselyEmailSendingRepository implements EmailSendingRepository {
   }
 
   private resolve(trx?: Transaction): Database {
-    // SAFETY: Transaction is an opaque domain token; only Kysely transaction
-    // objects are ever passed from the transaction manager.
+    // `Transaction` es un token opaco del dominio: solo se le pasan objetos
+    // de transacción de Kysely.
     return (trx as Database | undefined) ?? this.db;
   }
 

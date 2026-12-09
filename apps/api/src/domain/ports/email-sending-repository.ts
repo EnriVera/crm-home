@@ -3,11 +3,10 @@ import type { Transaction } from "./transaction";
 /**
  * El estado de una fila dentro de NUESTRA cola.
  *
- * `processing` es el estado NUEVO de una fila reservada por un worker (S3 de
- * `odd/tasks/email-queue-ses.md`, decisión L10). El vocabulario que ya
- * existía (`pending`, `sent`, `failed`) NO se renombra ni se restringe: se
- * suma un valor. Lo que reportó el PROVIDER es otra cosa y vive en
- * `delivery`.
+ * `processing` es el estado de una fila reservada por un worker (S3 de
+ * `odd/tasks/email-queue-ses.md`, decisión L10): se suma al vocabulario
+ * existente (`pending`, `sent`, `failed`), que no se renombra. Lo que
+ * reportó el PROVIDER vive aparte, en `delivery`.
  */
 export type EmailSendingStatus = "pending" | "processing" | "sent" | "failed";
 
@@ -61,19 +60,18 @@ export interface EmailSending {
 /**
  * El cierre de UNA fila de la cola.
  *
- * `leaseUntil` es el TOKEN DE PROPIEDAD de la fila: el worker lo recibe en
- * el reclamo y tiene que devolverlo al cerrar. Si el lease venció y otro
- * worker reclamó la fila, el lease que trae el worker viejo ya no es el de
- * la fila, y el cierre se rechaza: el worker viejo no puede tocar una fila
- * que ya no tiene (ni pisar una fila que ya está `sent` o `failed`).
+ * `leaseUntil` es el TOKEN DE PROPIEDAD: el worker lo recibe en el reclamo y
+ * tiene que devolverlo al cerrar. Si el lease venció y otro worker reclamó
+ * la fila, el cierre se rechaza: el worker viejo no toca una fila que ya no
+ * tiene.
  */
 export interface EmailSendingClose {
   id: string;
   /** El lease con el que el worker reclamó la fila. */
   leaseUntil: Date;
   /**
-   * La referencia del proveedor de ESTA fila (el `MessageId` de SES). Es
-   * POR FILA: dos correos no comparten referencia.
+   * La referencia del proveedor de ESTA fila (el `MessageId` de SES): dos
+   * correos no comparten referencia.
    */
   providerRef?: string;
 }
@@ -109,8 +107,8 @@ export interface EmailSendingRepository {
   markFailedBatch(rows: EmailSendingClose[], trx?: Transaction): Promise<void>;
   /**
    * Programa el siguiente intento de las filas: vuelven a `pending`, con el
-   * lease liberado y `emse_next_attempt_at` en el futuro (el backoff). Es lo
-   * que hace el worker con un error retryable que todavía tiene intentos.
+   * lease liberado y `emse_next_attempt_at` en el futuro (el backoff del
+   * worker ante un error retryable).
    */
   scheduleRetryBatch(
     rows: EmailSendingRetry[],
@@ -118,7 +116,7 @@ export interface EmailSendingRepository {
   ): Promise<void>;
   /**
    * Devuelve a `pending` las filas en `processing` cuyo lease venció (el
-   * worker se diedió) o que quedaron reservadas sin lease. Devuelve cuántas
+   * worker se murió) o que quedaron reservadas sin lease. Devuelve cuántas
    * devolvió.
    */
   releaseExpiredLeases(trx?: Transaction): Promise<number>;

@@ -8,12 +8,12 @@ import type { Database } from "./database";
 /**
  * El reclamo ATÓMICO de la cola de emails (S3 de `odd/tasks/email-queue-ses.md`).
  *
- * Lo que se prueba acá es la invariante que el drain viejo no tenía: dos
- * workers — en el mismo proceso o en procesos distintos — NUNCA devuelven la
- * misma fila, y la fila de un worker que se murió queda reclamable otra vez
- * (el lease expirado se libera).
+ * La invariante que el drain viejo no tenía: dos workers (en el mismo
+ * proceso o en procesos distintos) NUNCA devuelven la misma fila, y la fila
+ * de un worker que se murió queda reclamable otra vez (el lease expirado se
+ * libera).
  *
- * El test es de integración: necesita una base Postgres (la de test, con el
+ * Test de integración: necesita una base Postgres (la de test, con el
  * guardarraíl de `test-db.ts`). Corre con `TEST_DATABASE_URL` seteada.
  */
 
@@ -110,8 +110,8 @@ describeIntegration(
         seeded.push(await seedRow({ loginId }));
       }
 
-      // Dos workers distintos (dos instancias del repositorio, conexiones
-      // distintas del pool) reclaman al mismo tiempo.
+      // Dos workers distintos (dos instancias del repositorio) reclaman al
+      // mismo tiempo.
       const otherWorker = new KyselyEmailSendingRepository(db);
       const [first, second] = await Promise.all([
         repository.claimBatch({ limit: 2, leaseMs: 60_000 }),
@@ -189,7 +189,7 @@ describeIntegration(
       const loginId = await seedLogin();
       const id = await seedRow({ loginId });
 
-      // Un worker que semurio: la fila quedo en `processing` con el lease
+      // Un worker que se murió: la fila quedó en `processing` con el lease
       // vencido.
       await sql`
         UPDATE email_sending
@@ -204,7 +204,6 @@ describeIntegration(
       const row = await readRow(id);
       expect(row.emse_status).toBe("pending");
       expect(row.emse_lease_until).toBeNull();
-      // Y la fila vuelve a ser reclamable.
       const claimed = await repository.claimBatch({ limit: 5, leaseMs: 60_000 });
       expect(claimed.map((message) => message.id)).toEqual([id]);
     });

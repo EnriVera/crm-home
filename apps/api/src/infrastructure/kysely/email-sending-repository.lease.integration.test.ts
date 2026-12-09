@@ -11,22 +11,13 @@ import type { Database, DatabaseSchema } from "./database";
  * El CICLO DE VIDA DEL LEASE (regresión de la verificación de T2).
  *
  * Los cinco casos de acá son los que la verificación encontró rotos en
- * `fed3c20`:
+ * `fed3c20`: el reclamo atómico (cada fila la reclama un worker solo), el
+ * worker que PERDIÓ el lease NO puede cerrarla, `markFailedBatch` NO pisa
+ * una fila que ya está `sent`, una fila en `processing` sin lease siempre
+ * puede volver a la cola, y el lease se mide con el reloj de pared
+ * (`clock_timestamp()`), no con el inicio de la transacción (`NOW()`).
  *
- * 1. muchos workers reclaman cada fila una sola vez (la invariante del
- *    reclamo atómico);
- * 2. el worker que PERDIÓ la fila (se le venció el lease y otro worker la
- *    reclamó) NO puede cerrarla: sin un token de propiedad, su cierre
- *    tardío pisaba la fila del otro worker;
- * 3. `markFailedBatch` NO pisa una fila que ya está `sent`;
- * 4. una fila en `processing` sin lease (la que dejó un worker muerto, o
- *    una creada así a mano) siempre puede volver a la cola: con el filtro
- *    `lease_until IS NOT NULL` quedaba trabada para siempre;
- * 5. el lease se mide con el reloj de pared (`clock_timestamp()`), no con
- *    el inicio de la transacción (`NOW()`): un reclamo dentro de una
- *    transacción larga no puede comprometer un lease ya vencido.
- *
- * Es un test de integración: necesita una base Postgres (la de test, con el
+ * Test de integración: necesita una base Postgres (la de test, con el
  * guardarraíl de `test-db.ts`). Corre con `TEST_DATABASE_URL` seteada.
  */
 
@@ -132,12 +123,10 @@ describeIntegration(
       const loginId = await seedLogin();
       const id = await seedRow({ loginId });
 
-      // El worker A reclama la fila.
       const claimed = await repository.claimBatch({ limit: 1, leaseMs: 60_000 });
       const mine = claimed[0]!;
       expect(mine.id).toBe(id);
 
-      // Su lease se vence y la fila vuelve a la cola.
       await sql`
         UPDATE email_sending
            SET emse_lease_until = clock_timestamp() - INTERVAL '1 minute'
@@ -145,7 +134,6 @@ describeIntegration(
       `.execute(db);
       expect(await repository.releaseExpiredLeases()).toBe(1);
 
-      // El worker B la reclama.
       const otherWorker = new KyselyEmailSendingRepository(db);
       const theirs = await otherWorker.claimBatch({ limit: 1, leaseMs: 60_000 });
       expect(theirs).toHaveLength(1);
@@ -164,7 +152,6 @@ describeIntegration(
         theirs[0]!.leaseUntil!.getTime(),
       );
 
-      // Y el worker B sí puede cerrarla.
       await otherWorker.markSentBatch([
         { id: theirs[0]!.id, leaseUntil: theirs[0]!.leaseUntil! },
       ]);
@@ -204,7 +191,6 @@ describeIntegration(
 
       expect(released).toBe(1);
       expect((await readRow(id)).emse_status).toBe("pending");
-      // Y vuelve a ser reclamable.
       const claimed = await repository.claimBatch({ limit: 5, leaseMs: 60_000 });
       expect(claimed.map((message) => message.id)).toEqual([id]);
     });
