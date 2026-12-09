@@ -75,7 +75,8 @@ a production-access request or a quota assumption.
 | T2 | S3, S7 | writer (parallel with T1) | `feat(api): claim email rows atomically` — done, `fed3c20`; the lease corrections landed in T3 |
 | T3 | S1, S2, S3, S7 | writer, after T1 and T2 | `feat(api): drain the queue through the claim` — done, `9c43e32` |
 | T4 | S1, S2, S7 | writer, after T3 | `feat(api): dispatch on demand and keep one drain in flight` — done, `c1bd98b` |
-| T5 | S4, S7 | writer, after T2 and T4 | `feat(api): send through SES and record its events` (includes closing the sender on shutdown) |
+| T5 | S4, S7 | writer, after T2 and T4 | `feat(api): send through SES and record its events` — done in four slices: `7923f3d`, `3d0ef99`, `abcadcb`, `53e52d9` |
+| T5b | S4, S7 | writer, after T5 | `fix(api): do not drop an event that arrives before the row is closed` |
 | T6 | S5, S6 | writer, after T4 | `feat(email): one template per kind, policy per kind` |
 | T7 | S2, S7 | writer, after T4 | `feat(api): purge sent email rows and report queue age` |
 
@@ -274,6 +275,32 @@ typecheck clean. What the next units inherit:
   the default; before, zero hammered the database. Pinned by four tests.
 - L19's "tasks/email-sending.ts keeps compiling" is superseded: the task had to
   go for a single drain path.
+
+L21 (T5 done, 2026-12-09, four commits): SES sends behind the `EmailSender`
+port (`7923f3d`), `recordDeliveryOutcome` writes `emse_delivery` by provider
+reference (`3d0ef99`), the signed SNS endpoint receives the events
+(`abcadcb`), and the composition root wires SES, mounts `POST /webhooks/ses`
+and closes the sender on shutdown through a nitro plugin (`53e52d9`). Each
+slice typechecks on its own, verified in temporary worktrees. Full suite
+`545 pass, 2 skip, 0 fail`; typecheck clean, now including `apps/api/plugins`.
+Risk items 2 and 5 apply, so an independent verification is running. What is
+still open:
+- **An event can be dropped.** The drain closes a chunk in batches after
+  sending it, so a `Delivery` event can arrive before `emse_provider_ref`
+  exists; `recordDeliveryOutcome` then matches zero rows and the event is
+  marked as seen. **T5b** closes this.
+- The dedupe is in memory: after a restart one duplicate is re-processed, and
+  the UPDATE is idempotent, so it is harmless.
+- The drain's local `DrainEmailSender` seam could not be deleted (it lives in
+  T3's file); the port expresses the provider reference and the composition
+  root no longer imports the seam.
+- Pre-existing, not from this feature: `bun run build` produces a server that
+  fails at runtime with `Cannot find module '../data/patch.json'`
+  (css-tree/marked packaging), reproduced on a pristine `HEAD` tree.
+- Not done, and it needs the owner: a real SES identity, the SNS topic with its
+  HTTPS subscription pointing at the public endpoint, and the deployment
+  environment (`SES_FROM_EMAIL`, `AWS_REGION`, `SES_CONFIGURATION_SET`,
+  `SES_EVENTS_TOPIC_ARN`).
 
 L17 (native review, 2026-12-09, not completed): `gentle_review assess` on
 `c7a8bcd..fed3c20` returned high risk (executable change plus the concurrency
