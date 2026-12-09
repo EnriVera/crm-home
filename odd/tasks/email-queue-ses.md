@@ -72,8 +72,8 @@ a production-access request or a quota assumption.
 | ID | Specs | Route | Commit |
 | --- | --- | --- | --- |
 | T1 | S2, S7 | writer (parallel with T2) | `fix(api): keep one email sender per process` — done, `c7a8bcd` |
-| T2 | S3, S7 | writer (parallel with T1) | `feat(api): claim email rows atomically` — done, `fed3c20` |
-| T3 | S1, S2, S3, S7 | writer, after T1 and T2 | `feat(api): drain the queue through the claim` |
+| T2 | S3, S7 | writer (parallel with T1) | `feat(api): claim email rows atomically` — done, `fed3c20`; the lease corrections landed in T3 |
+| T3 | S1, S2, S3, S7 | writer, after T1 and T2 | `feat(api): drain the queue through the claim` — done, `9c43e32` |
 | T4 | S1, S2, S7 | writer, after T3 | `feat(api): dispatch on demand and keep one drain in flight` |
 | T5 | S4, S7 | writer, after T2 | `feat(api): send through SES and record its events` |
 | T6 | S5, S6 | writer, after T4 | `feat(email): one template per kind, policy per kind` |
@@ -230,6 +230,26 @@ repository and the port:
   worker has just claimed; T4 removes that path.
 The verifier also left five regression tests (lease invariants) that run
 1 pass / 4 fail against `fed3c20`; T3 adds them and records that RED.
+
+L19 (T3 done, commit `9c43e32`): the drain claims a chunk with a lease, sends
+it with bounded concurrency, closes the chunk in batches and loops until
+nothing is claimable or a row/time budget is reached; a retryable error
+schedules the next attempt with exponential backoff and a row fails only when
+`emse_attempts` reaches the cap (default 5). The lease corrections of L18 are
+in the same commit, and the five regression tests pass. Full suite `482 pass,
+2 skip, 0 fail`; typecheck clean. What the next units inherit:
+- `limit` is now the row budget of the **whole** drain (100 per tick, in chunks
+  of 20), not the size of one fetch; `composition-root.ts` and
+  `tasks/email-sending.ts` keep compiling with the same behaviour.
+- The provider reference is per row, but the port `EmailSender.send` still
+  returns `void`: the drain declares a local `DrainEmailSender` that may return
+  `{ providerRef }`, so T5's SES adapter must return it or widen the port.
+- No `013_*` migration was needed — the lease value itself is the ownership
+  token — so `013` stays free for the first task migration (L14).
+- The default lease (60 s) must outlast the chunk (20 rows / concurrency 5 =
+  4 waves): if a send can take more than about 15 s, raise `leaseMs` or lower
+  `chunkSize`. There is no lease-renewal API yet.
+- The two drains still coexist; T4 removes the cron and adds the kick.
 
 L17 (native review, 2026-12-09, not completed): `gentle_review assess` on
 `c7a8bcd..fed3c20` returned high risk (executable change plus the concurrency
