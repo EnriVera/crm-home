@@ -10,6 +10,10 @@ import type {
 } from "../../domain/ports/email-sending-repository";
 import { EmailSendError } from "./email-send-error";
 import {
+  DEFAULT_CONNECTION_TIMEOUT_MS,
+  DEFAULT_REQUEST_TIMEOUT_MS,
+} from "./ses-email-sender";
+import {
   DEFAULT_CHUNK_SIZE,
   DEFAULT_CONCURRENCY,
   DEFAULT_LEASE_MS,
@@ -786,9 +790,10 @@ describe("drainEmailSending", () => {
 });
 
 describe("los defaults del drenador", () => {
-  // Lo que tarda el adapter SES en agotar sus timeouts: 5 s de conexión más
-  // 10 s de request. Si eso cambia, esta cota cambia con ello.
-  const WORST_CASE_SEND_MS = 15_000;
+  // El peor caso de un envío es el adapter de producción agotando sus dos
+  // timeouts: la cota sale de ahí y no de un número escrito a mano.
+  const WORST_CASE_SEND_MS =
+    DEFAULT_CONNECTION_TIMEOUT_MS + DEFAULT_REQUEST_TIMEOUT_MS;
 
   test("el lease por defecto aguanta el peor caso de un lote entero", () => {
     const waves = Math.ceil(DEFAULT_CHUNK_SIZE / DEFAULT_CONCURRENCY);

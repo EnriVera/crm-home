@@ -53,8 +53,8 @@ export interface SesEmailSender extends EmailSender {
   close(): Promise<void>;
 }
 
-const DEFAULT_CONNECTION_TIMEOUT_MS = 5_000;
-const DEFAULT_REQUEST_TIMEOUT_MS = 10_000;
+export const DEFAULT_CONNECTION_TIMEOUT_MS = 5_000;
+export const DEFAULT_REQUEST_TIMEOUT_MS = 10_000;
 
 /**
  * Los errores de SES que NO se reintentan: el mensaje está mal, la

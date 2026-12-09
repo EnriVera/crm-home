@@ -210,6 +210,31 @@ describe("isSnsSigningCertUrl", () => {
       ),
     ).toBe(false);
   });
+  test("rechaza los intentos de bypass que probó la verificación", () => {
+    // El host tiene que ser sns.<region>.amazonaws.com exacto: ni la
+    // credencial como host, ni un subdominio de subdominio, ni un punto
+    // final, ni un host en punycode pasan.
+    expect(
+      isSnsSigningCertUrl(
+        "https://sns.us-east-1.amazonaws.com@evil.test/cert.pem",
+      ),
+    ).toBe(false);
+    expect(
+      isSnsSigningCertUrl("https://sns.us-east-1.foo.amazonaws.com/cert.pem"),
+    ).toBe(false);
+    expect(
+      isSnsSigningCertUrl("https://sns.us-east-1.amazonaws.com./cert.pem"),
+    ).toBe(false);
+    expect(
+      isSnsSigningCertUrl("https://xn--sns-3xd.amazonaws.com/cert.pem"),
+    ).toBe(false);
+  });
+
+  test("acepta el mismo host en mayúsculas: la URL lo normaliza", () => {
+    expect(
+      isSnsSigningCertUrl("https://SNS.US-EAST-1.AMAZONAWS.COM/cert.pem"),
+    ).toBe(true);
+  });
 });
 
 describe("verifySnsSignature", () => {
