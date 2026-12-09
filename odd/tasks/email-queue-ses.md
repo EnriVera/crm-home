@@ -77,8 +77,8 @@ a production-access request or a quota assumption.
 | T4 | S1, S2, S7 | writer, after T3 | `feat(api): dispatch on demand and keep one drain in flight` — done, `c1bd98b` |
 | T5 | S4, S7 | writer, after T2 and T4 | `feat(api): send through SES and record its events` — done in four slices: `7923f3d`, `3d0ef99`, `abcadcb`, `53e52d9` |
 | T5b | S4, S7 | writer, after T5 | `fix(api): pin the signing certificate and stop losing events` — done, `4138071` |
-| T5c | S4, S7 | writer, after T5 | `fix(api): make the SES transport reach SES` |
-| T5d | S1, S3, S7 | writer, after T5 | `fix(api): close each row as soon as it is sent` |
+| T5c | S4, S7 | writer, after T5 | `fix(api): make the SES transport reach SES` — done, `7287fa7` |
+| T5d | S1, S3, S7 | writer, after T5 | `fix(api): close each row as soon as it is sent` — done, `a183def`, plus the sizing `b4d005f` |
 | T6 | S5, S6 | writer, after T4 | `feat(email): one template per kind, policy per kind` |
 | T7 | S2, S7 | writer, after T4 | `feat(api): purge sent email rows and report queue age` |
 
@@ -340,6 +340,26 @@ while the chunk is being sent, and it depends on SNS's retry backoff to land;
 with T5d that window shrinks to seconds. A 503 also means SNS keeps retrying an
 event whose row never gets a provider reference, which is the intended
 trade-off and worth watching once a real topic exists.
+
+L24 (the corrections of T5, 2026-12-09): all four landed and the full suite is
+green — `567 pass, 2 skip, 0 fail`, typecheck exit 0.
+- **T5d** (`a183def`): each row is closed in the continuation of its own send,
+  so the gap between a send finishing and its close is one repository round
+  trip instead of the whole chunk. Verified in isolation (`64 pass`).
+- **T5c** (`7287fa7`): one agent per protocol, plus a transport suite that
+  drives a **real** `SESv2Client` against a local TLS server — the test that was
+  missing when B1 slipped through — and 408/429 as retryable.
+- **Sizing** (`b4d005f`): the default chunk is ten rows and the default lease
+  120 s, so the worst case of a chunk stays four times under the lease, and a
+  test pins that relationship. Two drain tests that encoded the old defaults
+  were moved with them.
+What still stands: `emse_text` is never written, so the text alternative decided
+in L8 does not exist (**T6**); the console sender logs `to`, `subject` and
+`body`, which predates this feature; `getProcessRoot()` opens a pool at import
+time and the plugin ignores the uninstall it returns (**T7**); the dedupe is in
+memory; a real SES identity, the SNS topic with its subscription and the
+deployment environment are the owner's. An independent verification of these
+corrections is running before T5 is closed.
 
 L17 (native review, 2026-12-09, not completed): `gentle_review assess` on
 `c7a8bcd..fed3c20` returned high risk (executable change plus the concurrency
