@@ -3,23 +3,25 @@ import { resolve } from "node:path";
 import { expect, test } from "@playwright/test";
 
 /**
- * S16 — el contraste WCAG 2.2 AA de las 7 paletas × 2 temas (DESIGN.md §2.4).
+ * S16: the WCAG 2.2 AA contrast of the 7 palettes and the 2 themes
+ * (DESIGN.md §2.4).
  *
- * S6 — además, `rule` (la línea de 1 px, la única frontera de los inputs,
- * las tarjetas y las celdas del OTP) se afirma a 3:1 contra cada superficie
- * en la que se dibuja (WCAG 1.4.11, spike `odd/tasks/prd-v5-primevue-spike.md`).
+ * S6: `rule` (the 1 px line, the only boundary of the inputs, the cards and
+ * the cells of the OTP) is asserted at 3:1 against every surface it is
+ * drawn on (WCAG 1.4.11, spike `odd/tasks/prd-v5-primevue-spike.md`).
  *
- * El contraste se **mide**, no se estima: los tokens se resuelven en el
- * navegador (jsdom no computa `color-mix()` ni la sintaxis de color relativo,
- * así que el valor del CSS no es el valor que se ve) y cada par se convierte
- * a sRGB con un canvas de 1×1 antes de comparar luminancias.
+ * The contrast is **measured**, not estimated: the tokens are resolved in
+ * the browser (jsdom does not compute `color-mix()` nor the relative colour
+ * syntax, so the value of the CSS is not the value that is seen) and every
+ * pair is converted to sRGB with a 1x1 canvas before the luminances are
+ * compared.
  *
- * La página que se mide lleva **sólo** `tokens.css`: nada del tema de
- * PrimeVue, nada del fondo de la app. Lo que se mide es la hoja de estilos,
- * tal como está en el disco.
+ * The page that is measured carries **only** `tokens.css`: nothing of the
+ * PrimeVue theme, nothing of the background of the app. What is measured is
+ * the stylesheet, as it is on the disk.
  */
 
-/** Un archivo del paquete `apps/web`, desde cualquiera de los dos roots. */
+/** A file of the `apps/web` package, from either of the two roots. */
 function appFile(...segments: string[]): string {
   const roots = [
     resolve(process.cwd(), "app"),
@@ -35,7 +37,7 @@ function appFile(...segments: string[]): string {
   );
 }
 
-/** La hoja de estilos, tal como está en el disco (L17). */
+/** The stylesheet, as it is on the disk (L17). */
 function readTokensCss(): string {
   return readFileSync(appFile("assets/css/tokens.css"), "utf8");
 }
@@ -45,7 +47,7 @@ const CSS = readTokensCss();
 const PALETTES = ["neutro", "nord", "catppuccin", "gruvbox", "solarized", "tokyo", "one"];
 const THEMES = ["light", "dark"];
 
-/** Un par: [token] o [token, alfa, token, alfa, …]. */
+/** A pair: [token] or [token, alpha, token, alpha, ...]. */
 type Spec = (string | number)[];
 
 const TEXT = 4.5;
@@ -56,20 +58,20 @@ interface Pair {
   foreground: Spec;
   background: Spec;
   threshold: number;
-  /** `false` = aviso: se informa, pero no rompe el test (ver más abajo). */
+  /** `false` = advisory: it is reported, but it does not break the test (see below). */
   blocking: boolean;
 }
 
 /**
- * Los pares que DESIGN.md §2.4 exige.
+ * The pairs DESIGN.md §2.4 demands.
  *
- * `error-foreground` es el label del botón de error sólido: en el tema
- * claro es blanco y en el oscuro es casi negro, porque el rojo de error del
- * tema oscuro es claro y el blanco sobre él no llegaba a 4.5:1.
+ * `error-foreground` is the label of the solid error button: in the light
+ * theme it is white and in the dark one it is almost black, because the red
+ * of the dark theme is light and the white on it did not reach 4.5:1.
  */
 const PAIRS: Pair[] = [];
 
-/** Texto de cuerpo y secundario sobre cada superficie (DESIGN.md §2.4). */
+/** The body and the secondary text over every surface (DESIGN.md §2.4). */
 for (const foreground of ["text-primary", "text-secondary"]) {
   for (const background of [
     "background",
@@ -90,7 +92,7 @@ for (const foreground of ["text-primary", "text-secondary"]) {
   }
 }
 
-/** El label sobre el relleno del primario. */
+/** The label over the fill of the primary. */
 PAIRS.push({
   label: "primary-foreground on primary",
   foreground: ["primary-foreground"],
@@ -106,7 +108,7 @@ PAIRS.push({
   blocking: true,
 });
 
-/** El verde como texto (item activo del nav, links, éxito). */
+/** The green as text (the active nav item, the links, the success). */
 for (const background of ["background", "surface", "selected", "zone", "sidebar", "fill"]) {
   PAIRS.push({
     label: `primary-text on ${background}`,
@@ -117,7 +119,7 @@ for (const background of ["background", "surface", "selected", "zone", "sidebar"
   });
 }
 
-/** El error como texto, sobre la página y sobre su propio chip. */
+/** The error as text, over the page and over its own chip. */
 for (const background of ["background", "surface", "zone", "fill"]) {
   PAIRS.push({
     label: `error on ${background}`,
@@ -142,7 +144,7 @@ PAIRS.push({
   blocking: true,
 });
 
-/** El label del botón de error sólido (client-drawer.vue). */
+/** The label of the solid error button (client-drawer.vue). */
 PAIRS.push({
   label: "error-foreground on error",
   foreground: ["error-foreground"],
@@ -151,7 +153,7 @@ PAIRS.push({
   blocking: true,
 });
 
-/** El aviso como texto, sobre la página y sobre su propio chip. */
+/** The warning as text, over the page and over its own chip. */
 for (const background of ["background", "zone", "surface"]) {
   PAIRS.push({
     label: `warning on ${background}`,
@@ -176,7 +178,7 @@ PAIRS.push({
   blocking: true,
 });
 
-/** Elementos no textuales: el anillo de foco (DESIGN.md §2.4). */
+/** The non-textual ones: the focus ring (DESIGN.md §2.4). */
 for (const background of [
   "background",
   "surface",
@@ -196,9 +198,9 @@ for (const background of [
 }
 
 /**
- * El borde del chip de aviso (transfer-drawer.vue) es su única frontera, así
- * que tiene que reaching 3:1 contra el fondo del chip y contra la superficie
- * que lo rodea.
+ * The border of the warning chip (transfer-drawer.vue) is its only boundary,
+ * so it has to reach 3:1 against the background of the chip and against the
+ * surface that surrounds it.
  */
 PAIRS.push({
   label: "warning border on warning chip",
@@ -216,15 +218,15 @@ PAIRS.push({
 });
 
 /**
- * `rule` (la línea de 1 px) es la **única** frontera de los controles que
- * la usan: los inputs, las tarjetas y las celdas del OTP. WCAG 1.4.11 pide
- * 3:1 para el borde que sustituye a un contorno perceptible, así que tiene
- * que alcanzar ese contraste contra cada superficie en la que se dibuja
- * (S6 del spike `odd/tasks/prd-v5-primevue-spike.md`).
+ * `rule` (the 1 px line) is the **only** boundary of the controls that use
+ * it: the inputs, the cards and the cells of the OTP. WCAG 1.4.11 asks for
+ * 3:1 for the border that replaces a perceivable outline, so it has to
+ * reach that contrast against every surface it is drawn on (S6 of the spike
+ * `odd/tasks/prd-v5-primevue-spike.md`).
  *
- * El dueño eligió **subir su alfa** en vez de quitar la línea y dejarla en
- * manos de la superficie y su sombra (L2 del spike): la línea pesa más y el
- * sistema se lee menos sutil, pero la frontera se ve.
+ * The owner chose to **raise its alpha** instead of dropping the line and
+ * leaving it to the surface and its shadow (L2 of the spike): the line
+ * weighs more and the system reads less subtle, but the boundary is seen.
  */
 for (const background of [
   "background",
@@ -244,9 +246,10 @@ for (const background of [
 }
 
 /**
- * Aviso, no_rotura: `error-fill` es el **fondo** del chip de error, no una
- * frontera — el borde del chip lo trae `--error`, que sí se mide como texto
- * más arriba. Se mide y se informa, pero no lo rompe el test.
+ * Advisory, not a break: `error-fill` is the **background** of the error
+ * chip, not a boundary (the border of the chip comes from `--error`, which
+ * is measured as text above). It is measured and reported, but it does not
+ * break the test.
  */
 for (const background of ["background", "sidebar", "surface", "selected"]) {
   PAIRS.push({
@@ -264,8 +267,8 @@ test("las 7 paletas × 2 temas cumplen el contraste WCAG 2.2 AA", async ({ page 
   const { out: measured, missing } = await page.evaluate(
     ({ palettes, themes, names, pairs }) => {
       const probe = document.getElementById("probe") as HTMLElement;
-      // Un token que no está declarado cae en el color heredado: el body se
-      // pinta con un centinela para poder distinguirlo de un negro real.
+      // A token that is not declared falls back to the inherited colour: the
+      // body is painted with a sentinel to tell it apart from a real black.
       document.body.style.color = "rgb(1, 2, 3)";
       const canvas = document.createElement("canvas");
       canvas.width = 1;
@@ -274,7 +277,7 @@ test("las 7 paletas × 2 temas cumplen el contraste WCAG 2.2 AA", async ({ page 
 
       type Rgba = [number, number, number, number];
 
-      /** El color computado, convertido a sRGB por el propio navegador. */
+      /** The computed colour, converted to sRGB by the browser itself. */
       const toRgba = (css: string): Rgba => {
         ctx.fillStyle = "rgb(255, 0, 255)";
         ctx.fillStyle = css;
@@ -307,7 +310,7 @@ test("las 7 paletas × 2 temas cumplen el contraste WCAG 2.2 AA", async ({ page 
 
       const values: Record<string, Rgba> = {};
       const missing: string[] = [];
-      /** `[token, alfa, token, …]`: la cola se compone sobre el fondo. */
+      /** `[token, alpha, token, ...]`: the tint is composed over the background. */
       const resolve = (spec: (string | number)[]): Rgba => {
         if (spec.length === 1) return values[spec[0] as string];
         const tint = values[spec[0] as string].slice() as Rgba;
@@ -400,7 +403,7 @@ test("las 7 paletas × 2 temas cumplen el contraste WCAG 2.2 AA", async ({ page 
     (failure) => !(PAIRS.find((pair) => pair.label === failure.pair)?.blocking ?? true),
   );
 
-  // El informe completo: qué se midió, cuánto y contra qué umbral.
+  // The full report: what was measured, how much and against which threshold.
   for (const combo of measured) {
     const lines = combo.cells
       .map(
@@ -438,8 +441,8 @@ test("las 7 paletas × 2 temas cumplen el contraste WCAG 2.2 AA", async ({ page 
       .join("\n"),
   ).toEqual([]);
 
-  // Un token que no existe no se puede medir: el test lo dice explícito en
-  // vez de medir el color heredado por accidente.
+  // A token that does not exist cannot be measured: the test says it
+  // explicitly instead of measuring the inherited colour by accident.
   expect(
     [...new Set(missing)].sort(),
     "tokens.css no declara los tokens que este test mide",
@@ -447,13 +450,13 @@ test("las 7 paletas × 2 temas cumplen el contraste WCAG 2.2 AA", async ({ page 
 });
 
 /**
- * Los dos componentes que pintan con estos tokens no pueden volver a un
- * color fijo.
+ * The two components that paint with these tokens cannot go back to a fixed
+ * colour.
  *
- * El botón de error sólido necesita un label que dependa del tema (blanco en
- * el claro, casi negro en el oscuro: el rojo de error del tema oscuro es
- * claro) y el borde del chip de aviso es su única frontera, así que no puede
- * ser un tinte al 40 %.
+ * The solid error button needs a label that depends on the theme (white in
+ * the light one, almost black in the dark one: the red of the error theme
+ * is light) and the border of the warning chip is its only boundary, so it
+ * cannot be a tint at 40 %.
  */
 test("los componentes que pintan con estos tokens usan los tokens", () => {
   const clientDrawer = readFileSync(

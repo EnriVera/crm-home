@@ -1,41 +1,26 @@
 import { sql, type Kysely } from "kysely";
 
 /**
- * Migration `011_projects` — the table `project` (PRD-v5 §12.2).
+ * Migration `011_projects`: the table `project` (PRD-v5 §12.2).
  *
- * The PRD writes the table with the conventions of another repository: the
- * timestamps without the table prefix and the money as NUMERIC(12,2). This
- * migration follows the conventions of THIS repository instead (S6):
+ * The PRD writes the table with the conventions of another repository (the
+ * timestamps without the table prefix, the money as NUMERIC(12,2)); this
+ * one follows the conventions of THIS repository: every column carries the
+ * table prefix, the money is NUMERIC(19,4) and travels as a string, the
+ * soft delete is `proj_deleted_at` and the indexes are partial.
  *
- * - every column carries the table prefix, including the timestamps
- *   (`proj_created_at`, not `created_at`);
- * - the money is NUMERIC(19,4) and travels as a string
- *   (`packages/contract/src/shared/money/index.ts`), never NUMERIC(12,2);
- * - `proj_user_id` references `"user"(user_id)`, the soft delete is
- *   `proj_deleted_at` and the indexes are partial (`WHERE … IS NULL`);
- * - the statements are raw `sql` templates and `CREATE TABLE IF NOT EXISTS`,
- *   so the migration can run twice over the same database with no effect.
+ * The semantics the columns do not carry: `proj_key` is the prefix of the
+ * task identifier `<KEY>-<n>` (D-v5-6) and the API normalises it to
+ * uppercase, so the unique index covers the case-insensitive uniqueness;
+ * `archive` sets the status to `canceled` and `remove` soft-deletes the
+ * row; `proj_next_number` is consumed by the migration that creates the
+ * first task of the project (PRD-v5 §12.2, migration 012); the rate of the
+ * project is its own, the effective rate is resolved by cascade and the
+ * snapshot is taken when a time entry closes (D-v5-8).
  *
- * The table:
- *
- * - `proj_key` is the prefix of the task identifier `<KEY>-<n>` (D-v5-6):
- *   2 to 5 uppercase letters, unique per user. The API normalises the key
- *   to uppercase before writing it, so the unique index covers the
- *   case-insensitive uniqueness.
- * - `proj_status` is the closed set of PRD-v5 §8.1: `planned`, `active`,
- *   `paused`, `completed`, `canceled`. `archive` sets `canceled` (the
- *   project is not in play any more); `remove` soft-deletes the row.
- * - `proj_next_number` starts at 1 and is NOT touched by this unit: the
- *   number is consumed when the first task of the project is created, inside
- *   the transaction that creates it (PRD-v5 §12.2, migration 012).
- * - `proj_clie_id` and `proj_hourly_rate` are both optional. The project
- *   stores the client's link and the rate of its own; the effective rate is
- *   resolved by cascade (task → project → client → account default) and the
- *   snapshot is taken when a time entry closes (D-v5-8), not here.
- *
- * The `down` drops the indexes and the table, in the reverse order of the
- * creation. It is destructive, like the `down` of every other migration of
- * this repository.
+ * `CREATE TABLE IF NOT EXISTS`, so the migration can run twice over the
+ * same database with no effect. The `down` drops the indexes and the table
+ * and it is destructive, like the `down` of every other migration here.
  */
 export async function up(db: Kysely<unknown>): Promise<void> {
   await sql`

@@ -6,16 +6,16 @@ import { PhCheckSquare, PhSquaresFour } from "~/shared/vendor/icons";
 import AppSidebar from "~/ui/organisms/app-sidebar.vue";
 
 /**
- * La barra lateral (S14, DESIGN.md §4 y docs/DESIGN.md §7).
+ * The sidebar (S14, DESIGN.md §4 and docs/DESIGN.md §7).
  *
- * El contrato observable es el del shell: el ancho (232 px, redimensionable
- * entre 200 y 320 px), el colapso a 56 px de iconos con la tecla `[`, el item
- * de la ruta actual marcado con `aria-current="page"` y el nombre accesible
- * de un item colapsado (el ícono de Keyline es `aria-hidden`, así que el
- * nombre lo tiene que dar el link).
+ * The observable contract is the one of the shell: the width (232 px,
+ * resizable between 200 and 320 px), the collapse to 56 px of icons with
+ * the `[` key, the item of the current route marked with
+ * `aria-current="page"` and the accessible name of a collapsed item (the
+ * Keyline icon is `aria-hidden`, so the link has to carry the name).
  *
- * Nada de esto se mira por dentro de la store: se mira en el DOM y en el
- * `localStorage` que sobrevive a la recarga.
+ * None of this is looked at inside the store: it is looked at in the DOM
+ * and in the `localStorage` that survives a reload.
  */
 
 const routeState = { path: "/dashboard" };
@@ -125,7 +125,7 @@ describe("la barra lateral", () => {
     expect(sidebarElement(container).style.getPropertyValue("--sidebar-width")).toBe(
       "56px",
     );
-    // El ícono de Keyline es `aria-hidden`: el nombre lo tiene que dar el link.
+    // The Keyline icon is `aria-hidden`: the link has to carry the name.
     expect(screen.queryByText("Dashboard")).toBeNull();
     expect(
       screen.getByRole("link", { name: "Dashboard" }).getAttribute("aria-label"),
@@ -149,7 +149,7 @@ describe("la barra lateral", () => {
 
     await fireEvent.keyDown(window, { key: "[" });
 
-    // La tira horizontal no se colapsa: sus labels siguen.
+    // The horizontal strip does not collapse: its labels stay.
     expect(screen.getByText("Dashboard")).toBeTruthy();
     expect(screen.getByRole("link", { name: "Dashboard" })).toBeTruthy();
   });
@@ -180,7 +180,7 @@ describe("la barra lateral", () => {
     expect(localStorage.getItem("sidebar_width")).toBe("240");
     expect(localStorage.getItem("sidebar_collapsed")).toBe("true");
 
-    // Recarga: una store nueva lee lo que quedó guardado.
+    // Reload: a new store reads what was saved.
     cleanup();
     setActivePinia(createPinia());
     const { container } = renderSidebar();
@@ -191,7 +191,7 @@ describe("la barra lateral", () => {
     expect(screen.queryByText("Dashboard")).toBeNull();
     expect(screen.getByRole("link", { name: "Dashboard" })).toBeTruthy();
 
-    // Al volver a expandir, el ancho elegido es el que se guardó.
+    // Back to the expanded state: the width that was chosen is the one that was saved.
     await fireEvent.keyDown(window, { key: "[" });
     expect(screen.getByRole("separator").getAttribute("aria-valuenow")).toBe("240");
   });
@@ -200,5 +200,26 @@ describe("la barra lateral", () => {
     renderSidebar();
 
     expect(screen.getByTestId("sidebar-account")).toBeTruthy();
+  });
+
+  it("el nombre accesible de la navegación viene del traductor", () => {
+    renderSidebar();
+
+    // The stub returns the key of every message it does not know, so the
+    // name of the nav can only come from the translator.
+    expect(screen.getByTestId("sidebar-nav").getAttribute("aria-label")).toBe(
+      "shell.navLabel",
+    );
+  });
+
+  it("el tirador que redimensiona tiene un indicador visible en reposo", () => {
+    renderSidebar();
+
+    // The indicator is the only thing that makes the handle findable
+    // (WCAG 1.4.11): it is painted with a token of the product, not with the
+    // hairline, which measures below 3:1 against the sidebar.
+    const grip = screen.getByTestId("sidebar-resize-grip");
+    expect(grip.getAttribute("aria-hidden")).toBe("true");
+    expect(grip.className).toContain("bg-text-secondary");
   });
 });

@@ -90,6 +90,47 @@ function pickPalette(next: PaletteId): void {
   emit("palette-change", next);
   announceSave();
 }
+
+/**
+ * The ARIA radio group pattern (R-32): the group is one tab stop and the
+ * arrows move the selection inside it.
+ *
+ * The radio that is chosen is the one that is focused, so the keyboard
+ * never walks the group one radio at a time.
+ */
+function onRadioKeydown(event: KeyboardEvent) {
+  const group = event.currentTarget as HTMLElement;
+  const radios = Array.from(
+    group.querySelectorAll<HTMLElement>('[role="radio"]'),
+  );
+  const current = radios.indexOf(event.target as HTMLElement);
+  if (current === -1) return;
+
+  const last = radios.length - 1;
+  let next: number;
+  switch (event.key) {
+    case "ArrowRight":
+    case "ArrowDown":
+      next = current === last ? 0 : current + 1;
+      break;
+    case "ArrowLeft":
+    case "ArrowUp":
+      next = current === 0 ? last : current - 1;
+      break;
+    case "Home":
+      next = 0;
+      break;
+    case "End":
+      next = last;
+      break;
+    default:
+      return;
+  }
+
+  event.preventDefault();
+  radios[next]?.focus();
+  radios[next]?.click();
+}
 </script>
 
 <template>
@@ -126,6 +167,7 @@ function pickPalette(next: PaletteId): void {
         class="mt-2 grid grid-cols-3 gap-2"
         role="radiogroup"
         aria-labelledby="appearance-theme-label"
+        @keydown="onRadioKeydown"
       >
         <button
           v-for="option in THEME_PREFERENCES"
@@ -133,6 +175,7 @@ function pickPalette(next: PaletteId): void {
           type="button"
           role="radio"
           :aria-checked="theme === option"
+          :tabindex="theme === option ? 0 : -1"
           class="flex items-center justify-center gap-2 rounded-[var(--radius-md)] px-3 py-2 text-sm transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
           :class="
             theme === option
@@ -167,6 +210,7 @@ function pickPalette(next: PaletteId): void {
         class="mt-2 grid grid-cols-2 gap-3 sm:grid-cols-4 xl:grid-cols-7"
         role="radiogroup"
         aria-labelledby="appearance-palette-label"
+        @keydown="onRadioKeydown"
       >
         <PaletteSwatch
           v-for="id in PALETTE_IDS"
@@ -175,6 +219,7 @@ function pickPalette(next: PaletteId): void {
           :label="t(PALETTE_LABEL_KEYS[id])"
           :mode="mode"
           :selected="palette === id"
+          :tabindex="palette === id ? 0 : -1"
           @select="pickPalette"
         />
       </div>

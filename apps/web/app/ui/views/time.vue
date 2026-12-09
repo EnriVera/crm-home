@@ -19,7 +19,7 @@ import TimeDonut from "~/ui/organisms/time-donut.vue";
 import { PhArrowCounterClockwise, PhPlay } from "~/shared/vendor/icons";
 
 /**
- * /time — the timer (PRD-v4 §8.5, PRD-v2 §8.4).
+ * /time: the timer (PRD-v4 §8.5, PRD-v2 §8.4).
  *
  * Screen in three parts: the timer bar, the three stat cards (today /
  * this week / the task with the most hours) and the history with the range

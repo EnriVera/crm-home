@@ -6,29 +6,29 @@ import type { Database } from "./database";
 import { down, up } from "./migrations/010b_type_modules_time";
 
 /**
- * Señal interna para abortar la transacción de una prueba: Kysely hace
- * rollback cuando el callback lanza, y commit cuando termina bien.
+ * The internal signal to abort the transaction of a test: Kysely does a
+ * rollback when the callback throws, and a commit when it ends well.
  */
 class RollbackTransaction extends Error {}
 
 /**
- * El set cerrado de `types.type_modules` (S4: una palabra, un significado).
+ * The closed set of `types.type_modules` (S4: one word, one meaning).
  *
- * `schedules` significaba el TIMER —el tipo "Evento" que siembra el
- * usuario lo lleva— y `time` no existía. La migración 010b cambia el
- * CHECK `type_modules_in_closed_set` para que el módulo del timer sea
- * `time`, y renombra las filas que llevan `schedules`.
+ * `schedules` meant the TIMER (the type "Evento" the user seeds carries)
+ * and `time` did not exist. The migration 010b changes the CHECK
+ * `type_modules_in_closed_set` so that the module of the timer is `time`,
+ * and it renames the rows that carry `schedules`.
  *
- * Lo que se prueba acá es el COMPORTAMIENTO observable de la base:
- *   1. el set cerrado acepta `time` (el módulo del timer),
- *   2. el set cerrado rechaza `schedules` (esa palabra ya no es un
- *      módulo: `schedules` es el namespace de las reglas recurrentes, que
- *      todavía no tienen tipos),
- *   3. las filas que llevaban `schedules` quedan con `time`, y las que no
- *      lo llevaban quedan como estaban.
+ * What is tested here is the observable BEHAVIOUR of the database:
+ *   1. the closed set accepts `time` (the module of the timer),
+ *   2. the closed set refuses `schedules` (that word is not a module any
+ *      more: `schedules` is the namespace of the recurring rules, which
+ *      have no types yet),
+ *   3. the rows that carried `schedules` end with `time`, and the ones that
+ *      did not carry it stay as they were.
  */
 describeIntegration(
-  "migración 010b: el módulo del timer es `time` (integration)",
+  "migration 010b: the module of the timer is `time` (integration)",
   () => {
     let db: Database;
 
@@ -52,11 +52,11 @@ describeIntegration(
     }
 
     /**
-     * Corre el callback en una transacción que se ABORTA (rollback).
+     * Runs the callback in a transaction that is ABORTED (rollback).
      *
-     * La migración se prueba sobre una base que ya la tiene aplicada: sin
-     * el rollback, el `down` de una prueba dejaría el esquema de la base
-     * de test en el estado viejo y rompería las demás suites.
+     * The migration is tested over a database that already has it applied:
+     * without the rollback, the `down` of a test would leave the schema of
+     * the test database in the old state and would break the other suites.
      */
     async function inRolledBackTransaction(
       fn: (trx: Transaction<unknown>) => Promise<void>,
@@ -72,7 +72,7 @@ describeIntegration(
       }
     }
 
-    test("el set cerrado acepta `time` (el módulo del timer)", async () => {
+    test("the closed set accepts `time` (the module of the timer)", async () => {
       const userId = await seedUser();
 
       await sql`INSERT INTO types (type_id, type_user_id, type_name, type_modules)
@@ -86,7 +86,7 @@ describeIntegration(
       expect(stored.rows[0]?.type_modules).toEqual(["time"]);
     });
 
-    test("el set cerrado rechaza `schedules` (esa palabra ya no es un módulo)", async () => {
+    test("the closed set refuses `schedules` (that word is not a module any more)", async () => {
       const userId = await seedUser();
 
       await expect(
@@ -97,13 +97,14 @@ describeIntegration(
       ).rejects.toThrow();
     });
 
-    test("la fila que llevaba `schedules` queda con `time` y las demás no se tocan", async () => {
-      // Todo corre dentro de una transacción que se hace rollback: el
-      // estado de la base de test queda como estaba (con la migración
-      // ya aplicada).
+    test("the row that carried `schedules` ends with `time` and the others are not touched", async () => {
+      // Everything runs inside a transaction that is rolled back: the
+      // state of the test database stays as it was (with the migration
+      // already applied).
       await inRolledBackTransaction(async (trx) => {
-        // Estado previo a la migración: la constraint vieja (que acepta
-        // `schedules`) y dos filas — la del timer y una de tareas.
+        // State before the migration: the old constraint (the one that
+        // accepts `schedules`) and two rows, the timer one and one of
+        // tasks.
         await sql`ALTER TABLE types DROP CONSTRAINT IF EXISTS type_modules_in_closed_set`.execute(
           trx,
         );
@@ -130,14 +131,14 @@ describeIntegration(
         `.execute(trx);
         const timerRow = rows.rows.find((row) => row.type_id === timerTypeId);
         const taskRow = rows.rows.find((row) => row.type_id === taskTypeId);
-        // La fila del timer cambia de módulo...
+        // The row of the timer changes of module...
         expect(timerRow?.type_modules).toEqual(["time"]);
-        // ...y la que no lo llevaba queda exactamente como estaba.
+        // ...and the one that did not carry it stays exactly as it was.
         expect(taskRow?.type_modules).toEqual(["tasks"]);
       });
     });
 
-    test("`up` es idempotente: aplicarlo dos veces deja el mismo estado", async () => {
+    test("`up` is idempotent: applying it twice leaves the same state", async () => {
       await inRolledBackTransaction(async (trx) => {
         await sql`ALTER TABLE types DROP CONSTRAINT IF EXISTS type_modules_in_closed_set`.execute(
           trx,
@@ -169,7 +170,7 @@ describeIntegration(
       });
     });
 
-    test("`down` devuelve el set cerrado y las filas a `schedules`", async () => {
+    test("`down` brings back the closed set and the rows to `schedules`", async () => {
       await inRolledBackTransaction(async (trx) => {
         await sql`ALTER TABLE types DROP CONSTRAINT IF EXISTS type_modules_in_closed_set`.execute(
           trx,
@@ -189,7 +190,7 @@ describeIntegration(
           SELECT type_modules FROM types WHERE type_id = ${typeId}
         `.execute(trx);
         expect(rows.rows[0]?.type_modules).toEqual(["schedules"]);
-        // Con el set viejo, `schedules` vuelve a ser un módulo válido.
+        // With the old set, `schedules` is a valid module again.
         await sql`INSERT INTO types (type_id, type_user_id, type_name, type_modules)
                   VALUES (${crypto.randomUUID()}, ${userId}, 'Evento viejo', '{schedules}')`.execute(
           trx,
@@ -198,24 +199,25 @@ describeIntegration(
     });
 
     /**
-     * El invariante de la tabla entera: después de la migración, NINGUNA fila
-     * puede violar la constraint nueva. Es la pregunta que decide si la
-     * migración es segura: el set nuevo es el viejo menos `schedules` más
-     * `time`, así que la única fila que podría quedar afuera es la que
-     * conserve `schedules` — y el backfill cubre toda fila que lo tenga.
+     * The invariant of the whole table: after the migration, NO row can
+     * break the new constraint. It is the question that decides whether the
+     * migration is safe: the new set is the old one minus `schedules` plus
+     * `time`, so the only row that could be left out is the one that keeps
+     * `schedules`, and the backfill covers every row that has it.
      */
-    test("ninguna fila de la tabla viola el set cerrado nuevo", async () => {
+    test("no row of the table breaks the new closed set", async () => {
       await inRolledBackTransaction(async (tx) => {
         const userId = crypto.randomUUID();
         await sql`INSERT INTO "user" (user_id, user_email, user_name)
                   VALUES (${userId}, ${`m010b-all-${Date.now()}@example.com`}, 'M010B')`.execute(
           tx,
         );
-        // La base de test ya tiene la migración aplicada: hay que volver al
-        // set viejo (`down`) para poder sembrar filas con `schedules`, que es
-        // justo lo que la migración tiene que encontrar.
+        // The test database already has the migration applied: it has to
+        // go back to the old set (`down`) to be able to seed rows with
+        // `schedules`, which is exactly what the migration has to find.
         await down(tx);
-        // Una fila de cada módulo del set viejo, y una sin módulos.
+        // One row of every module of the old set, and one without
+        // modules.
         for (const [name, modules] of [
           ["Evento", "{schedules}"],
           ["Tarea", "{tasks}"],
@@ -241,7 +243,7 @@ describeIntegration(
         `.execute(tx);
         expect(Number(violators.rows[0]?.count)).toBe(0);
 
-        // Y la fila que llevaba `schedules` quedó con `time`.
+        // And the row that carried `schedules` ended with `time`.
         const renamed = await sql<{ type_modules: string[] }>`
           SELECT type_modules FROM types
            WHERE type_name = 'Evento' AND type_user_id = ${userId}

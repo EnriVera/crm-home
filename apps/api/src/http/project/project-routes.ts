@@ -21,7 +21,7 @@ import type { ProcedureOptions } from "../rpc-context";
 import { requireUserId } from "../request-user";
 
 /**
- * Procedures oRPC del contexto `projects`.
+ * The oRPC procedures of the `projects` context.
  *
  * The input arrives validated by the schemas of the contract
  * (`packages/contract/src/project/contracts.ts`) and the `userId` comes from

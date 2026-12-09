@@ -76,7 +76,6 @@ function watchViewport(): void {
 // labels before the query answers.
 readViewport();
 
-/** Collapsed: 56 px of icons only. */
 const iconsOnly = computed(() => sidebar.collapsed && isDesktop.value);
 
 /**
@@ -171,7 +170,7 @@ function onResizeKeydown(event: KeyboardEvent) {
 
     <nav
       class="flex flex-1 gap-1 overflow-x-auto px-2 py-2 md:min-h-0 md:flex-col md:gap-4 md:overflow-x-visible md:overflow-y-auto md:px-2 md:py-3"
-      aria-label="Navegación principal"
+      :aria-label="t('shell.navLabel')"
       data-testid="sidebar-nav"
     >
       <div v-for="group in props.groups" :key="group.label" class="shrink-0">
@@ -234,6 +233,19 @@ function onResizeKeydown(event: KeyboardEvent) {
       @pointerup="onPointerUp"
       @pointercancel="onPointerUp"
       @keydown="onResizeKeydown"
-    />
+    >
+      <!--
+        The grip: the only thing that makes the handle findable at rest
+        (WCAG 1.4.11). The hairline measures below 3:1 against the sidebar
+        (1.9:1 in light, 1.1:1 in dark), so the indicator is painted with
+        the secondary text of the product, which clears 3:1 in the seven
+        palettes and the two themes.
+      -->
+      <span
+        class="pointer-events-none absolute left-1/2 top-1/2 h-6 w-0.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-text-secondary"
+        aria-hidden="true"
+        data-testid="sidebar-resize-grip"
+      />
+    </div>
   </aside>
 </template>

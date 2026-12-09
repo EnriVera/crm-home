@@ -10,8 +10,8 @@ import type { PaletteId } from "~/domain/theme/palettes";
  * The swatch of one palette (DESIGN.md §2.3, §5).
  *
  * The swatch is not a radio with a name on it: it paints the palette as it
- * looks — its background, its surface, its selected state, its two texts
- * and its accent — so the choice is made on the colours and not on a word.
+ * looks, its background, its surface, its selected state, its two texts
+ * and its accent, so the choice is made on the colours and not on a word.
  * The preview is painted with the colours of the palette in the theme that
  * is on screen (light or dark), read from the table that mirrors
  * `tokens.css` (`app/domain/theme/palette-colors.ts`).
@@ -20,16 +20,21 @@ import type { PaletteId } from "~/domain/theme/palettes";
  * them with `var(--…)` and the same variables of the app keep working
  * around it.
  */
-const props = defineProps<{
-  /** The palette this swatch previews. */
-  palette: PaletteId;
-  /** The name of the palette, already translated. */
-  label: string;
-  /** The theme the preview is painted in. */
-  mode: PaletteMode;
-  /** Whether this palette is the one applied right now. */
-  selected: boolean;
-}>();
+const props = withDefaults(
+  defineProps<{
+    /** The palette this swatch previews. */
+    palette: PaletteId;
+    /** The name of the palette, already translated. */
+    label: string;
+    /** The theme the preview is painted in. */
+    mode: PaletteMode;
+    /** Whether this palette is the one applied right now. */
+    selected: boolean;
+    /** The tab stop of the swatch: the radio group has one (R-32). */
+    tabindex?: number | undefined;
+  }>(),
+  { tabindex: 0 },
+);
 
 const emit = defineEmits<{
   /** The visitor picked this palette. */
@@ -56,12 +61,13 @@ const previewStyle = computed(() => {
     type="button"
     role="radio"
     :aria-checked="selected"
-    class="group flex flex-col gap-2 rounded-[var(--radius-md)] text-left transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
+    :tabindex="props.tabindex"
+    class="group flex flex-col gap-2 rounded-[var(--radius-lg)] text-left transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
     :data-testid="`config-palette-${palette}`"
     @click="emit('select', palette)"
   >
     <span
-      class="relative block h-14 w-full overflow-hidden rounded-[var(--radius-md)] border transition-shadow duration-150"
+      class="relative block h-14 w-full overflow-hidden rounded-[var(--radius-lg)] border transition-shadow duration-150"
       :class="
         selected
           ? 'border-primary shadow-[var(--shadow-md)]'

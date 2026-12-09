@@ -1,5 +1,5 @@
 /**
- * Project read/write model — pure TypeScript (PRD-v4 §11.4).
+ * Project read/write model: pure TypeScript (PRD-v4 §11.4).
  *
  * The wire format is snake_case (`proj_*`, the prefix of the table
  * `project`); the domain speaks camelCase. The mapping lives in the
@@ -73,7 +73,7 @@ export interface Project {
  *
  * The route declares `status=active|paused|completed|all`, so those are
  * the four values. `all` is NOT a status of the project: it is the
- * absence of a filter, and the API answers every project — the `planned`
+ * absence of a filter, and the API answers every project (the `planned`
  * and the `canceled` ones included. Those two are reachable under `all`
  * and under nothing else, and `all` is the default, so nothing is hidden
  * by default. Widening the set is a change of PRD-v5 §7, not of this file.

@@ -8,34 +8,36 @@ import {
 } from "../infrastructure/kysely/test-db.helper";
 
 /**
- * Transporte de los once namespaces que T2b movió al servidor oRPC.
+ * The transport of the eleven namespaces that T2b moved to the oRPC server.
  *
- * Lo que prueba esta suite:
+ * What this suite proves:
  *
- * 1. Cada namespace lo sirve el SERVIDOR oRPC, no la tabla de dispatch que
- *    se jubiló. El discriminador es el método: un GET a una procedure que
- *    sólo acepta POST responde **405** (el `StrictGetMethodPlugin` de oRPC)
- *    y no 404 (la tabla de dispatch no conocía métodos — sólo paths). Con
- *    el 405 se ve, desde afuera, que la request pasó por oRPC.
- * 2. El wire no se movió: los paths, el envelope `{json: …}` y el error
- *    `{defined, code, status, message}` son los de antes (S3).
- * 3. Los tres endpoints que quedan FUERA del contract (`types-for-form`,
- *    `categories-by-type` y `health`) siguen respondiendo con su wire
- *    propio (array JSON pelado / JSON plano), no con el envelope oRPC.
+ * 1. Every namespace is served by the oRPC SERVER, not by the dispatch
+ *    table that was retired. The discriminator is the method: a GET to a
+ *    procedure that only accepts POST answers **405** (the
+ *    `StrictGetMethodPlugin` of oRPC) and not 404 (the dispatch table knew
+ *    no methods, only paths). The 405 shows from the outside that the
+ *    request went through oRPC.
+ * 2. The wire did not move: the paths, the `{json: ...}` envelope and the
+ *    `{defined, code, status, message}` error are the ones of before (S3).
+ * 3. The three endpoints that stay OUTSIDE the contract (`types-for-form`,
+ *    `categories-by-type` and `health`) still answer with their own wire
+ *    (plain JSON array / plain JSON), not with the oRPC envelope.
  */
 
-// Resuelve y valida la URL al importar el archivo: si falta o apunta a la
-// base de desarrollo, el archivo falla de inmediato (no se saltea en silencio).
+// It resolves and validates the URL when the file is imported: if it is
+// missing or points at the development database, the file fails at once (it
+// does not skip silently).
 const databaseUrl = resolveTestDatabaseUrl();
 
-/** OTP fijo: el generador real es aleatorio y el test no puede adivinarlo. */
+/** Fixed OTP: the real generator is random and the test cannot guess it. */
 const fixedOtpGenerator = {
   generate(): string {
     return "041283";
   },
 };
 
-/** Body del envelope oRPC: el cliente manda `{ json: input }`. */
+/** Body of the oRPC envelope: the client sends `{ json: input }`. */
 function rpcBody(input: unknown): string {
   return JSON.stringify({ json: input });
 }
@@ -44,11 +46,11 @@ interface OrpcEnvelope<T> {
   json: T;
 }
 
-describeIntegration("servidor oRPC: los once namespaces migrados (integration)", () => {
+describeIntegration("oRPC server: the eleven migrated namespaces (integration)", () => {
   let handler: ReturnType<typeof createAppFetch>;
   let sessionCookie = "";
 
-  /** POST al router ORPC con el envelope `{json: input}` y la sesión. */
+  /** POST to the ORPC router with the `{json: input}` envelope and the session. */
   function post(path: string, body: unknown, cookie = sessionCookie) {
     return handler(
       new Request(`http://localhost${path}`, {
@@ -88,12 +90,12 @@ describeIntegration("servidor oRPC: los once namespaces migrados (integration)",
     await db.destroy();
   });
 
-  // ─── 1. El discriminador del transporte ─────────────────────────────────
+  // 1. The discriminator of the transport.
   //
-  // Un GET a una procedure POST-only: oRPC contesta 405 METHOD_NOT_SUPPORTED;
-  // la tabla de dispatch contestaba 404 (no conocía métodos). Que Contesten
-  // 405 es la prueba, desde afuera, de que el namespace lo sirve el
-  // servidor oRPC.
+  // A GET to a POST-only procedure: oRPC answers 405 METHOD_NOT_SUPPORTED,
+  // while the dispatch table answered 404 (it knew no methods). The 405 is
+  // the proof, from the outside, that the namespace is served by the oRPC
+  // server.
   const namespaces: ReadonlyArray<readonly [string, string]> = [
     ["tasks", "/rpc/tasks/list"],
     ["clients", "/rpc/clients/list"],
@@ -120,9 +122,9 @@ describeIntegration("servidor oRPC: los once namespaces migrados (integration)",
     });
   }
 
-  // ─── 2. El wire no se movió ────────────────────────────────────────────
+  // 2. The wire did not move.
 
-  test("sin sesión, un namespace migrado responde 401 UNAUTHORIZED", async () => {
+  test("without session, a migrated namespace answers 401 UNAUTHORIZED", async () => {
     const response = await post("/rpc/tasks/list", {}, "");
 
     expect(response.status).toBe(401);
@@ -136,10 +138,10 @@ describeIntegration("servidor oRPC: los once namespaces migrados (integration)",
     expect(body.status).toBe(401);
   });
 
-  test("un header x-user-id sin sesión no abre la puerta", async () => {
-    // El `userId` sale de la cookie de sesión, nunca de un header: un
-    // caller sin cookie no puede pedir los datos de otro usuario mandando
-    // `x-user-id`.
+  test("an x-user-id header without session does not open the door", async () => {
+    // The `userId` comes from the session cookie, never from a header: a
+    // caller without a cookie cannot ask for the data of another user by
+    // sending `x-user-id`.
     const response = await handler(
       new Request("http://localhost/rpc/tasks/list", {
         method: "POST",
@@ -156,7 +158,7 @@ describeIntegration("servidor oRPC: los once namespaces migrados (integration)",
     expect(body.code).toBe("UNAUTHORIZED");
   });
 
-  test("un path desconocido sigue respondiendo 404 en texto plano", async () => {
+  test("an unknown path still answers 404 in plain text", async () => {
     const response = await post("/rpc/tasks/noExiste", {});
 
     expect(response.status).toBe(404);
@@ -164,35 +166,35 @@ describeIntegration("servidor oRPC: los once namespaces migrados (integration)",
     expect(await response.text()).toBe("Not Found");
   });
 
-  test("el timer vive bajo `/rpc/time/*` y `/rpc/timers/*` ya no existe", async () => {
-    // S4: una palabra, un significado. El namespace del timer se renombró de
-    // `timers` a `time`; el path viejo tiene que estar muerto, y en texto
-    // plano como cualquier path desconocido.
+  test("the timer lives under `/rpc/time/*` and `/rpc/timers/*` is gone", async () => {
+    // S4: one word, one meaning. The namespace of the timer was renamed
+    // from `timers` to `time`; the old path has to be dead, and in plain
+    // text like any unknown path.
     const nuevo = await post("/rpc/time/current", {});
     expect(nuevo.status).not.toBe(404);
 
     const viejo = await post("/rpc/timers/current", {});
     expect(viejo.status).toBe(404);
-    // Texto plano, no un envelope oRPC. El `content-type` no se afirma: en el
-    // servidor real es `text/plain;charset=UTF-8`, pero el adaptador de test
-    // no lo reexpone.
+    // Plain text, not an oRPC envelope. The `content-type` is not asserted:
+    // on the real server it is `text/plain;charset=UTF-8`, but the test
+    // adapter does not expose it.
     const cuerpo = await viejo.text();
     expect(cuerpo).toBe("Not Found");
     expect(cuerpo.startsWith("{")).toBe(false);
   });
 
-  test("las reglas recurrentes se sirven bajo `/rpc/schedules/*`", async () => {
-    // El otro lado del renombre: `schedules` nunca se movió en el cable, y
-    // `/schedules` como ruta web queda libre para ellas.
+  test("the recurring rules are served under `/rpc/schedules/*`", async () => {
+    // The other side of the rename: `schedules` never moved on the wire,
+    // and `/schedules` as a web route stays free for them.
     const response = await post("/rpc/schedules/list", {});
 
     expect(response.status).not.toBe(404);
   });
 
-  test("un error de dominio conserva el envelope de la API", async () => {
-    // `tasks.get` de una task que no existe → TASK_NOT_FOUND 404. El code
-    // está declarado en el mapa de errores del contract, así que el error
-    // llega al cliente como `defined: true`.
+  test("a domain error keeps the envelope of the API", async () => {
+    // `tasks.get` of a task that does not exist gives TASK_NOT_FOUND 404.
+    // The code is declared in the map of errors of the contract, so the
+    // error reaches the client as `defined: true`.
     const response = await post("/rpc/tasks/get", {
       task_id: "01943f20-7c73-7d20-9471-0e4b5f0d3aff",
     });
@@ -210,7 +212,7 @@ describeIntegration("servidor oRPC: los once namespaces migrados (integration)",
     expect(typeof body.message).toBe("string");
   });
 
-  test("un input inválido responde 400 VALIDATION_ERROR", async () => {
+  test("an invalid input answers 400 VALIDATION_ERROR", async () => {
     const response = await post("/rpc/categories/update", {
       cate_id: "no-soy-un-uuid",
     });
@@ -226,7 +228,7 @@ describeIntegration("servidor oRPC: los once namespaces migrados (integration)",
     expect(body.status).toBe(400);
   });
 
-  test("el envelope de éxito sigue siendo { json: … }", async () => {
+  test("the success envelope is still { json: ... }", async () => {
     const response = await post("/rpc/config/listCurrencies", {});
 
     expect(response.status).toBe(200);
@@ -236,11 +238,12 @@ describeIntegration("servidor oRPC: los once namespaces migrados (integration)",
     expect(Array.isArray(body.json)).toBe(true);
   });
 
-  // ─── 3. Los endpoints fuera del contract ───────────────────────────────
+  // 3. The endpoints outside the contract.
 
-  test("tasks/categories-by-type sigue devolviendo un array JSON pelado", async () => {
-    // No es una procedure oRPC: su wire es un array pelado (no el envelope
-    // `{json: …}`) porque el frontend lo consume con un `fetch` crudo.
+  test("tasks/categories-by-type still returns a plain JSON array", async () => {
+    // It is not an oRPC procedure: its wire is a plain array (not the
+    // `{json: ...}` envelope) because the frontend consumes it with a raw
+    // `fetch`.
     const response = await handler(
       new Request(
         "http://localhost/rpc/tasks/categories-by-type?type_id=01943f20-7c73-7d20-9471-0e4b5f0d3a21",
@@ -260,14 +263,15 @@ describeIntegration("servidor oRPC: los once namespaces migrados (integration)",
     expect(Array.isArray(body)).toBe(true);
   });
 
-  test("health sigue devolviendo JSON plano (no el envelope oRPC)", async () => {
+  test("health still returns plain JSON (not the oRPC envelope)", async () => {
     const response = await handler(
       new Request("http://localhost/rpc/health", { method: "POST" }),
     );
 
     expect(response.status).toBe(200);
     const body = (await response.json()) as Record<string, unknown>;
-    // Health no es una procedure oRPC: no viene envuelto en `{json: …}`.
+    // Health is not an oRPC procedure: it does not come wrapped in
+    // `{json: ...}`.
     expect(body).not.toHaveProperty("json");
   });
 });

@@ -3,7 +3,7 @@ import { getQuery } from "h3";
 import { ORPCError } from "@orpc/server";
 import { z } from "zod";
 import {
-  // Wire types (snake_case) — imported from `./contracts` to avoid
+  // Wire types (snake_case): imported from `./contracts` to avoid
   // colliding with the entity `Task` / `TaskState` of the same name
   // re-exported from the barrel `@crm/contract/task` (camelCase).
   type TaskWire,
@@ -51,23 +51,25 @@ import type { ProcedureOptions } from "../rpc-context";
 import { readUserId, requireUserId } from "../request-user";
 
 /**
- * Procedures oRPC del contexto tasks.
+ * The oRPC procedures of the `tasks` context.
  *
- * Antes eran handlers `H3Event` (`createListTasksHandler` y compañía) que
- * el router invocaba a mano desde su tabla de dispatch. Ahora son
- * procedures oRPC: el servidor (`apps/api/src/http/rpc-server.ts`) las
- * implementa contra el contract (`packages/contract/src/task/contracts.ts`)
- * y el input llega validado por el schema del contract.
+ * They used to be `H3Event` handlers (`createListTasksHandler` and
+ * company) that the router called by hand from its dispatch table. They
+ * are oRPC procedures now: the server (`apps/api/src/http/rpc-server.ts`)
+ * implements them against the contract
+ * (`packages/contract/src/task/contracts.ts`) and the input arrives
+ * validated by the schema of the contract.
  *
- * Lo que el handler hacía con el `H3Event` — leer el `userId` del header
- * `X-User-Id` — se resuelve ahora desde la sesión: `requireUserId` pide el
- * id al contexto oRPC y tira `Unauthorized` si no hay sesión.
+ * What the handler did with the `H3Event` (read the `userId` of the
+ * `X-User-Id` header) is resolved from the session now: `requireUserId`
+ * asks the oRPC context for the id and throws `Unauthorized` when there is
+ * no session.
  *
- * Los dos handlers que quedan al final (`types-for-form` y
- * `categories-by-type`) son la excepción: su wire NO es oRPC (devuelven un
- * array JSON pelado y leen el input del query string) y el frontend los
- * consume con un `fetch` crudo, así que siguen siendo handlers `H3Event`
- * servidos a mano por el router.
+ * The two handlers at the end (`types-for-form` and `categories-by-type`)
+ * are the exception: their wire is NOT oRPC (they return a plain JSON
+ * array and read the input from the query string) and the frontend
+ * consumes them with a raw `fetch`, so they stay `H3Event` handlers served
+ * by hand by the router.
  */
 
 export interface TasksRouteDependencies {
@@ -87,7 +89,7 @@ export interface TasksRouteDependencies {
   listCategoriesByType: ListCategoriesByType;
 }
 
-/* Inputs: los del contract (la API no re-declara lo que el contract define). */
+/* Inputs: the ones of the contract (the API does not re-declare what the contract defines). */
 type ListTasksInput = z.infer<typeof listTasksInputSchema>;
 type GetTaskInput = z.infer<typeof getTaskInputSchema>;
 type CreateTaskInput = z.infer<typeof createTaskInputSchema>;
@@ -167,12 +169,12 @@ function asCategoryForForm(row: CategoryRow): CategoryForForm {
 }
 
 /**
- * Error de input que la API rechaza antes de tocar la base.
+ * The error of an input that the API rejects before touching the database.
  *
- * `INVALID_INPUT` está declarado en el mapa de errores del contract
- * (`packages/contract/src/task/contracts.ts`): sin esa declaración, oRPC
- * degrada el error a `defined: false` y el cliente pierde la señal de que
- * el error es parte del contrato de la procedure.
+ * `INVALID_INPUT` is declared in the map of errors of the contract
+ * (`packages/contract/src/task/contracts.ts`): without that declaration
+ * oRPC degrades the error to `defined: false` and the client loses the
+ * signal that the error is part of the contract of the procedure.
  */
 function invalidInput(message: string): ORPCError<string, unknown> {
   return new ORPCError("INVALID_INPUT", {
@@ -360,17 +362,15 @@ export function createTaskProcedures(deps: TasksRouteDependencies) {
   };
 }
 
-// ──────────────────────────────────────────────────────────────────────────
-// Endpoints legacy (fuera del contract): siguen siendo handlers H3Event
-// ──────────────────────────────────────────────────────────────────────────
+// The legacy endpoints, outside the contract: they stay H3Event handlers.
 
 /**
- * `tasks/types-for-form`: el listado de tipos para el formulario de task.
+ * `tasks/types-for-form`: the list of types for the form of the task.
  *
- * NO está en el contract y NO se sirve por oRPC: su wire es un array JSON
- * pelado (no el envelope `{json: …}`) y su input viaja en el QUERY STRING,
- * no en el body. El frontend lo consume con un `fetch` crudo
- * (`apps/web/app/shared/vendor/orpc/client.ts`).
+ * It is NOT in the contract and is NOT served by oRPC: its wire is a plain
+ * JSON array (not the `{json: ...}` envelope) and its input travels in the
+ * QUERY STRING, not in the body. The frontend consumes it with a raw
+ * `fetch` (`apps/web/app/shared/vendor/orpc/client.ts`).
  */
 export function createListTypesForFormHandler(deps: TasksRouteDependencies) {
   return async (event: H3Event): Promise<Response> =>
@@ -387,8 +387,8 @@ export function createListTypesForFormHandler(deps: TasksRouteDependencies) {
 }
 
 /**
- * `tasks/categories-by-type`: las categorías de un tipo (la cascada del
- * drawer). Mismo motivo que `types-for-form` para seguir fuera de oRPC.
+ * `tasks/categories-by-type`: the categories of a type (the cascade of the
+ * drawer). Same reason as `types-for-form` to stay outside oRPC.
  */
 export function createListCategoriesByTypeHandler(
   deps: TasksRouteDependencies,
@@ -407,17 +407,17 @@ export function createListCategoriesByTypeHandler(
 }
 
 /**
- * Corre el handler y traduce una excepción a la respuesta de la API.
+ * Runs the handler and translates an exception into the response of the API.
  *
- * Los dos endpoints legacy son los únicos que quedan con este contrato de
- * respuesta (status + body plano): las procedures oRPC tiran el error y lo
- * traduce el servidor (`rpc-server.ts`).
+ * The two legacy endpoints are the only ones left with this contract of
+ * response (status + plain body): the oRPC procedures throw the error and
+ * the server translates it (`rpc-server.ts`).
  */
 async function runOrMapError<T>(fn: () => Promise<T>): Promise<Response> {
   try {
     const result = await fn();
-    // Si el handler ya construyó un Response (p. ej. validation 400), pasarlo
-    // tal cual — sino, envolver el resultado en un JSON 200.
+    // If the handler already built a Response (a validation 400, for
+    // example), pass it as it is; otherwise wrap the result in a JSON 200.
     if (result instanceof Response) return result;
     return Response.json(result);
   } catch (err) {

@@ -1,5 +1,5 @@
 /**
- * Time (timer) read model — pure TypeScript (PRD-v4 §11.4).
+ * Time (timer) read model: pure TypeScript (PRD-v4 §11.4).
  *
  * The namespace `time` is the TIMER; `schedules` is the recurring billing
  * rules (a different context, with no frontend screen yet).
@@ -42,7 +42,7 @@ export function runDurationSeconds(run: TimerRun, now: Date): number {
 }
 
 /**
- * "1h 05m" / "12m 30s" — the format the catalogue uses for the timer.
+ * "1h 05m" / "12m 30s": the format the catalogue uses for the timer.
  *
  * The seconds only show when the run is under a minute (the big timer in
  * the bar counts seconds; the history shows minutes).
@@ -61,7 +61,7 @@ export function formatDuration(seconds: number, withSeconds = false): string {
   return `${secs}s`;
 }
 
-/** "09:12 – 10:50" — the time range of a run in the history. */
+/** "09:12 – 10:50": the time range of a run in the history. */
 export function formatTimeRange(run: TimerRun): string {
   const start = formatClock(run.start);
   const end = run.end ? formatClock(run.end) : "";
@@ -75,7 +75,7 @@ export function formatClock(date: Date): string {
   return `${hours}:${minutes}`;
 }
 
-/** "28 jun" — the day a run happened. */
+/** "28 jun": the day a run happened. */
 export function formatDay(date: Date): string {
   const months = [
     "ene",
@@ -148,7 +148,7 @@ export function totalSeconds(
  * The time by type, for the donut of PRD-v4 §8.5.
  *
  * A free timer has no type: it goes to the "Sin tipo" slice (it IS a
- * meaningful slice — the time you did not link to anything).
+ * meaningful slice: the time you did not link to anything).
  */
 export function groupByType(
   runs: TimerRun[],

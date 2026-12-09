@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { ORPCError } from "@orpc/server";
 
-// UUIDs válidos para el schema zod `uuidSchema` (formato RFC 4122 v1-8).
+// UUIDs valid for the zod schema `uuidSchema` (RFC 4122 v1-8 format).
 const T1 = "01943f20-7c73-7d20-9471-0e4b5f0d3a01";
 const T2 = "01943f20-7c73-7d20-9471-0e4b5f0d3a02";
 const S1 = "01943f20-7c73-7d20-9471-0e4b5f0d3a11";
@@ -33,8 +33,8 @@ function mockFn(result?: unknown) {
   const calls: unknown[][] = [];
   const fn = (...args: unknown[]) => {
     calls.push(args);
-    // `result` puede ser una función: el mock responde con lo que el
-    // caso de uso recibió (así el wire refleja el input).
+    // `result` can be a function: the mock answers with what the use case
+    // received (so the wire reflects the input).
     if (typeof result === "function") {
       return Promise.resolve(
         (result as (...a: unknown[]) => unknown)(...args),
@@ -46,7 +46,7 @@ function mockFn(result?: unknown) {
   return fn;
 }
 
-/** Una fila de task de dominio, con el tipo que se le pida. */
+/** A row of the domain task, with the type it is asked for. */
 function makeTaskRow(typeId: string | null) {
   return {
     id: T1,
@@ -66,9 +66,9 @@ function makeTaskRow(typeId: string | null) {
 }
 
 function buildDeps(): { deps: TasksRouteDependencies; mocks: MockUseCases } {
-  // IMPORTANTE: deps.* y mocks.* deben compartir la MISMA referencia al objeto
-  // mock, para que mutar `mocks.x.execute = newFn` realmente afecte a lo que
-  // la procedure invoca.
+  // IMPORTANT: deps.* and mocks.* must share the SAME reference to the mock
+  // object, so that mutating `mocks.x.execute = newFn` really affects what
+  // the procedure calls.
   const listTasksMock = { execute: mockFn() };
   const getTaskMock = { execute: mockFn() };
   const createTaskMock = {
@@ -131,8 +131,9 @@ function buildDeps(): { deps: TasksRouteDependencies; mocks: MockUseCases } {
 }
 
 /**
- * El contexto oRPC de una procedure: la identidad sale de la sesión, no de
- * un header. `userId = null` simula el request sin sesión.
+ * The oRPC context of a procedure: the identity comes from the session,
+ * not from a header. `userId = null` simulates the request without
+ * session.
  */
 function makeContext(userId: string | null = "u1"): RpcContext {
   return {
@@ -145,7 +146,7 @@ function makeContext(userId: string | null = "u1"): RpcContext {
 
 // ─── Tests ──────────────────────────────────────────────────────────────────
 
-describe("move — wrapping + error mapping", () => {
+describe("move: wrapping + error mapping", () => {
   let deps: TasksRouteDependencies;
   let mocks: MockUseCases;
 
@@ -154,7 +155,7 @@ describe("move — wrapping + error mapping", () => {
     return createTaskProcedures(deps);
   }
 
-  test("happy path: pasa userId (sesión) + input al caso de uso; devuelve {ok:true}", async () => {
+  test("happy path: passes the userId (session) and the input to the use case; returns {ok:true}", async () => {
     const procedures = build();
 
     const output = await procedures.move({
@@ -184,7 +185,7 @@ describe("move — wrapping + error mapping", () => {
     });
   });
 
-  test("InvalidKanbanOrder del use case → el error de dominio sube al servidor", async () => {
+  test("InvalidKanbanOrder of the use case: the domain error goes up to the server", async () => {
     const procedures = build();
     (mocks.moveTask.execute as unknown as () => Promise<void>) = () => {
       throw new InvalidKanbanOrder();
@@ -198,7 +199,7 @@ describe("move — wrapping + error mapping", () => {
     ).rejects.toThrow(InvalidKanbanOrder);
   });
 
-  test("sin sesión → Unauthorized (el servidor lo mapea a 401)", async () => {
+  test("without session: Unauthorized (the server maps it to 401)", async () => {
     const procedures = build();
 
     await expect(
@@ -210,7 +211,7 @@ describe("move — wrapping + error mapping", () => {
   });
 });
 
-describe("get — translate snake_case → camelCase domain", () => {
+describe("get: translate snake_case to camelCase domain", () => {
   let deps: TasksRouteDependencies;
   let mocks: MockUseCases;
 
@@ -219,7 +220,7 @@ describe("get — translate snake_case → camelCase domain", () => {
     return createTaskProcedures(deps);
   }
 
-  test("happy path: mapea TaskRow a wire Task (snake_case)", async () => {
+  test("happy path: maps the TaskRow to the wire Task (snake_case)", async () => {
     const procedures = build();
     (mocks.getTask.execute as unknown as () => Promise<unknown>) = () =>
       Promise.resolve({
@@ -249,7 +250,7 @@ describe("get — translate snake_case → camelCase domain", () => {
     expect(output.task_kanban_order).toBe(1024);
   });
 
-  test("TaskNotFound → el error de dominio sube al servidor", async () => {
+  test("TaskNotFound: the domain error goes up to the server", async () => {
     const procedures = build();
     (mocks.getTask.execute as unknown as () => Promise<unknown>) = () => {
       throw new TaskNotFound();
@@ -264,7 +265,7 @@ describe("get — translate snake_case → camelCase domain", () => {
   });
 });
 
-describe("create — el tipo es opcional (PRD-v5 §12.1-3)", () => {
+describe("create: the type is optional (PRD-v5 §12.1-3)", () => {
   let deps: TasksRouteDependencies;
   let mocks: MockUseCases;
 
@@ -273,7 +274,7 @@ describe("create — el tipo es opcional (PRD-v5 §12.1-3)", () => {
     return createTaskProcedures(deps);
   }
 
-  test("sin task_type_id la task se crea sin tipo (no 400)", async () => {
+  test("without task_type_id the task is created without a type (not a 400)", async () => {
     const procedures = build();
 
     const output = await procedures.create({
@@ -291,7 +292,7 @@ describe("create — el tipo es opcional (PRD-v5 §12.1-3)", () => {
     expect(input).toMatchObject({ typeId: null });
   });
 
-  test("task_type_id null explícito es lo mismo que no mandarlo", async () => {
+  test("an explicit null task_type_id is the same as not sending it", async () => {
     const procedures = build();
 
     await procedures.create({
@@ -309,7 +310,7 @@ describe("create — el tipo es opcional (PRD-v5 §12.1-3)", () => {
     expect(input).toMatchObject({ typeId: null });
   });
 
-  test("con task_type_id la task se crea con ese tipo", async () => {
+  test("with task_type_id the task is created with that type", async () => {
     const procedures = build();
 
     await procedures.create({
@@ -327,7 +328,7 @@ describe("create — el tipo es opcional (PRD-v5 §12.1-3)", () => {
     expect(input).toMatchObject({ typeId: TYPE_1 });
   });
 
-  test("falta task_tast_id → INVALID_INPUT 400", async () => {
+  test("missing task_tast_id: INVALID_INPUT 400", async () => {
     const procedures = build();
 
     try {
@@ -348,7 +349,7 @@ describe("create — el tipo es opcional (PRD-v5 §12.1-3)", () => {
   });
 });
 
-describe("update — el tipo se puede quitar (PRD-v5 §12.1-3)", () => {
+describe("update: the type can be removed (PRD-v5 §12.1-3)", () => {
   let deps: TasksRouteDependencies;
   let mocks: MockUseCases;
 
@@ -357,7 +358,7 @@ describe("update — el tipo se puede quitar (PRD-v5 §12.1-3)", () => {
     return createTaskProcedures(deps);
   }
 
-  test("task_type_id null limpia el tipo (no lo convierte en undefined)", async () => {
+  test("a null task_type_id clears the type (it does not become undefined)", async () => {
     const procedures = build();
 
     await procedures.update({
@@ -376,7 +377,7 @@ describe("update — el tipo se puede quitar (PRD-v5 §12.1-3)", () => {
     });
   });
 
-  test("sin task_type_id el tipo no se toca (undefined)", async () => {
+  test("without task_type_id the type is not touched (undefined)", async () => {
     const procedures = build();
 
     await procedures.update({
@@ -395,7 +396,7 @@ describe("update — el tipo se puede quitar (PRD-v5 §12.1-3)", () => {
     expect(patch.title).toBe("Otro título");
   });
 
-  test("task_type_id con uuid deja el tipo nuevo", async () => {
+  test("a task_type_id with a uuid leaves the new type", async () => {
     const procedures = build();
 
     await procedures.update({

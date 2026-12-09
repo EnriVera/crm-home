@@ -35,13 +35,12 @@ export const themeOptions = {
 };
 
 /**
- * A toast of the app (DESIGN.md §2, §4).
+ * The toast of a PrimeVue Toast (DESIGN.md §2, §4).
  *
- * The toast of `aura-compat` paints its own greens (`#16a34a`, `#f0fdf4`) and
- * reads its detail line out of the surface scale, where it lands on the same
- * lightness as its own background: the detail measured 1.00:1 — invisible —
- * in both themes. The whole toast is therefore put on the tokens of the
- * product:
+ * `aura-compat` paints its own greens (`#16a34a`, `#f0fdf4`) and reads its
+ * detail line out of the surface scale, where it lands on the same
+ * lightness as its own background: the detail measured 1.00:1 in both
+ * themes. The whole toast is therefore put on the tokens of the product:
  *
  * - the surface (`--surface`), with no hairline (DESIGN.md §4 separates with
  *   space, background and shadow);
@@ -52,6 +51,12 @@ export const themeOptions = {
  *   (DESIGN.md §2.1), `--warning` the attention and `--error` the failure.
  *   The product has no informational colour, so the `info` toast takes the
  *   text of the product.
+ *
+ * This tier is not what the person sees today: the app mounts the Toaster of
+ * vue-sonner (`app/shared/vendor/toast/index.ts`), which paints with its own
+ * colours and is not on the tokens of DESIGN.md §2 yet. The tier stays
+ * because the PrimeVue migration of PRD-v5 §10.5 is the one that will need
+ * it.
  */
 const toastSeverity = (color: string) => ({
   background: "var(--surface)",
@@ -139,7 +144,7 @@ export const preset = definePreset(AuraCompat, {
       floatLabelActiveColor: "var(--primary-text)",
       floatLabelInvalidColor: "var(--error)",
       iconColor: "var(--text-secondary)",
-      // The density of DESIGN.md §4: a control is 32 px tall — 21 px of text
+      // The density of DESIGN.md §4: a control is 32 px tall: 21 px of text
       // (14 px × 1.5) + 2 × 4.5 px of padding + 2 × 1 px of border.
       paddingY: "4.5px",
       // The inputs carry no shadow (DESIGN.md §2.2: the elevation belongs to
@@ -157,7 +162,7 @@ export const preset = definePreset(AuraCompat, {
     // The lists (options of a select, of a listbox, of a table).
     list: {
       option: {
-        // The density of DESIGN.md §4: an option row is 36 px tall — 21 px
+        // The density of DESIGN.md §4: an option row is 36 px tall: 21 px
         // of text + 2 × 7.5 px of padding.
         padding: "7.5px 0.75rem",
         focusBackground: "var(--hover)",
@@ -242,12 +247,11 @@ export const preset = definePreset(AuraCompat, {
       300: "var(--rule)",
       400: "var(--text-secondary)",
       500: "var(--text-secondary)",
-      // This step stays on the hairline. Moving it to the text colour also
-      // fixed the secondary button, but it feeds 24 consumers of Aura, and
-      // two of them regressed: the active state of the secondary button
-      // turned into an inverted block, and the hovered and disabled track of
-      // the toggle switch turned near-white in dark. The component tier below
-      // fixes the button alone.
+      // This step stays on the hairline: moving it to the text colour also
+      // fixed the secondary button, but it feeds 24 consumers of Aura and
+      // two of them regressed (the active state of the secondary button and
+      // the toggle switch track in dark). The component tier below fixes
+      // the button alone.
       600: "var(--rule)",
       700: "var(--sidebar)",
       800: "var(--sidebar)",
@@ -294,13 +298,13 @@ export const preset = definePreset(AuraCompat, {
       root: {
         secondary: {
           // The label of the secondary button. Aura reads it out of the
-          // surface scale — `light-dark({surface.600}, {surface.300})` — and
-          // with the surface scale mapped onto the hairline the label
-          // measured 3.07–4.35:1 in the 14 palette × theme combinations. The
-          // label of a button is the text of the product (DESIGN.md §2), so it
-          // points at the text. The dark branch of the surface scale
-          // (`surface.300`) cannot move: the toggle switch and the border of
-          // the form fields read it too.
+          // surface scale (`light-dark({surface.600}, {surface.300})`) and,
+          // with that scale mapped onto the hairline, the label measured
+          // 3.07 to 4.35:1 in the 14 palette and theme combinations. The
+          // label of a button is the text of the product (DESIGN.md §2), so
+          // it points at the text. The dark branch of the scale
+          // (`surface.300`) cannot move: the toggle switch and the border
+          // of the form fields read it too.
           color: "var(--text-primary)",
           // The canonical focus ring of DESIGN.md §2.4, read by Aura out of
           // the same step of the surface scale.
@@ -342,7 +346,7 @@ export const preset = definePreset(AuraCompat, {
     // The table (DESIGN.md §4).
     datatable: {
       bodyCell: {
-        // The density of DESIGN.md §4: a row of the table is 36 px tall — 21
+        // The density of DESIGN.md §4: a row of the table is 36 px tall: 21
         // px of text + 2 × 7 px of padding.
         padding: "7px 1rem",
         // The rule is allowed under the header of the table and under no

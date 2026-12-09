@@ -57,8 +57,8 @@ export const routes: RouteRecordRaw[] = [
     meta: { auth: true },
   },
   {
-    // El timer vive en /time (S4: `schedules` es el namespace de las
-    // reglas recurrentes de cobro, que todavía no tienen pantalla).
+    // The timer lives in /time (S4: `schedules` is the namespace of the
+    // recurring billing rules, which still have no screen).
     path: "/time",
     name: "time",
     component: () => import("~/ui/views/time.vue"),

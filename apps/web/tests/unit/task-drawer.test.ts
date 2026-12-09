@@ -88,7 +88,7 @@ describe("task-drawer", () => {
       "task-type",
     )) as HTMLSelectElement;
     // Vue removes the `value` attribute of a `:value="null"` option, so the
-    // DOM value of the empty option is its TEXT — select it by text.
+    // DOM value of the empty option is its TEXT: select it by text.
     const empty = Array.from(typeSelect.options).find(
       (option) => option.textContent?.trim() === "Elegí un tipo",
     )!;
@@ -97,6 +97,28 @@ describe("task-drawer", () => {
     const category = screen.getByTestId("task-category") as HTMLSelectElement;
     expect(category.disabled).toBe(true);
     expect(category.title).toBe("Elegí un tipo primero");
+  });
+
+  it("explains the disabled category with text the user can read", async () => {
+    render(TaskDrawer, {
+      props: { open: true, initial: null, clients, types },
+    });
+
+    const typeSelect = (await screen.findByTestId(
+      "task-type",
+    )) as HTMLSelectElement;
+    const empty = Array.from(typeSelect.options).find(
+      (option) => option.textContent?.trim() === "Elegí un tipo",
+    )!;
+    await fireEvent.update(typeSelect, empty.value);
+
+    // A `title` attribute is not announced and does not exist on touch
+    // (R-27): the state needs a text of its own next to the control.
+    const hint = screen.getByTestId("task-category-hint");
+    expect(hint.textContent).toContain("Elegí un tipo primero");
+    expect(
+      screen.getByTestId("task-category").getAttribute("aria-describedby"),
+    ).toBe(hint.getAttribute("id"));
   });
 
   it("enables the save button without a type (the type is optional)", async () => {
@@ -138,7 +160,7 @@ describe("task-drawer", () => {
       };
       expect(payload.title).toBe("Sin tipo");
       expect(payload.typeId).toBeNull();
-      // Sin tipo no hay categoría: la categoría pertenece a un tipo.
+      // Without a type there is no category: the category belongs to a type.
       expect(payload.categoryId).toBeNull();
     });
   });

@@ -9,33 +9,33 @@ import { createRpcContext } from "./rpc-context";
 import { createRpcServer, type RpcServerDependencies } from "./rpc-server";
 
 /**
- * HTTP RPC handler: el servidor oRPC y los tres endpoints que quedan
- * fuera de él.
+ * HTTP RPC handler: the oRPC server and the three endpoints that stay
+ * outside of it.
  *
- * Antes este módulo tenía DOS caminos: el servidor oRPC (que servía solo
- * `auth`) y una tabla de dispatch manual con los otros once namespaces.
- * La tabla murió con T2b: los doce namespaces los sirve el servidor oRPC
- * (`rpc-server.ts`), que matchea por la estructura del contract
- * (`/rpc/auth/session` → `auth.session`).
+ * This module used to have TWO paths: the oRPC server (which served only
+ * `auth`) and a manual dispatch table with the other eleven namespaces.
+ * The table died with T2b: the twelve namespaces are served by the oRPC
+ * server (`rpc-server.ts`), which matches by the structure of the contract
+ * (`/rpc/auth/session` becomes `auth.session`).
  *
- * Quedan tres endpoints que NO son procedures oRPC y siguen servidos a
- * mano:
+ * Three endpoints are NOT oRPC procedures and are still served by hand:
  *
- * 1. `tasks/types-for-form` y `tasks/categories-by-type`: su wire no es
- *    oRPC (devuelven un array JSON pelado, no el envelope `{json: …}`) y su
- *    input viaja en el QUERY STRING, no en el body. El frontend los consume
- *    con un `fetch` crudo (`apps/web/app/shared/vendor/orpc/client.ts`),
- *    así que moverlos al servidor oRPC les cambiaría el wire y rompería el
- *    frontend — que no se toca en esta unidad.
- * 2. `health`: un probe de vida que devuelve JSON plano, no el envelope
- *    oRPC. OJO: hoy devuelve `{}` — `getHealth.execute()` es una Promise y
- *    `Response.json` la serializa vacía. Se conserva tal cual (S3, el wire
- *    no se toca en esta unidad); el probe que sí devuelve
- *    `{status, timestamp}` es `GET /health` (la ruta de nitro).
+ * 1. `tasks/types-for-form` and `tasks/categories-by-type`: their wire is
+ *    not oRPC (they return a plain JSON array, not the `{json: ...}`
+ *    envelope) and their input travels in the QUERY STRING, not in the
+ *    body. The frontend consumes them with a raw `fetch`
+ *    (`apps/web/app/shared/vendor/orpc/client.ts`), so moving them to the
+ *    oRPC server would change their wire and break the frontend, which
+ *    this unit does not touch.
+ * 2. `health`: a liveness probe that returns plain JSON, not the oRPC
+ *    envelope. NOTE: today it returns `{}`, because `getHealth.execute()`
+ *    is a Promise and `Response.json` serialises it empty. It is kept as it
+ *    is (S3, the wire is not touched by this unit); the probe that does
+ *    return `{status, timestamp}` is `GET /health` (the route of nitro).
  *
- * El wrapping de protocolo ORPC lo hace el codec de oRPC
- * (`StandardRPCCodec`): request body `{json: input}` → input, response
- * body success `{json: output}`.
+ * The ORPC protocol wrapping is done by the codec of oRPC
+ * (`StandardRPCCodec`): request body `{json: input}` becomes the input,
+ * response body on success `{json: output}`.
  */
 
 export interface RouterDependencies extends RpcServerDependencies {
@@ -47,15 +47,15 @@ export function createRpcHandler(
 ): (event: H3Event) => Promise<Response> {
   const rpcServer = createRpcServer(deps);
 
-  // Los dos endpoints legacy de tasks: siguen siendo handlers `H3Event`
-  // porque su wire no es oRPC (ver la nota del módulo).
+  // The two legacy endpoints of tasks: they stay `H3Event` handlers
+  // because their wire is not oRPC (see the note of the module).
   const typesForFormH3 = createListTypesForFormHandler(deps);
   const categoriesByTypeH3 = createListCategoriesByTypeHandler(deps);
 
   return async (event: H3Event): Promise<Response> => {
-    // SAFETY: `new URL(...)` puede tirar si la URL es malformada; en la
-    // práctica nitro garantiza URLs bien-formadas, pero el try/catch es
-    // defensivo para tests que pasen un mock event con URL vacía.
+    // SAFETY: `new URL(...)` can throw if the URL is malformed; in practice
+    // nitro guarantees well-formed URLs, but the try/catch is defensive for
+    // the tests that pass a mock event with an empty URL.
     let path: string;
     try {
       path = new URL(event.req.url).pathname;
@@ -63,13 +63,13 @@ export function createRpcHandler(
       return new Response("Bad Request", { status: 400 });
     }
 
-    // Servidor oRPC: el camino real. Matchea por la estructura del
-    // contract (`/rpc/auth/session` → `auth.session`) y lo sirve el
-    // `RPCHandler` de oRPC. Los doce namespaces pasan por acá.
+    // The oRPC server: the real path. It matches by the structure of the
+    // contract (`/rpc/auth/session` becomes `auth.session`) and the
+    // `RPCHandler` of oRPC serves it. The twelve namespaces go through here.
     //
-    // El contexto lleva la cookie y los headers del request, y resuelve el
-    // `userId` de la sesión (lazy: los procedures de `auth` leen la cookie
-    // ellos mismos y no necesitan el lookup).
+    // The context carries the cookie and the headers of the request, and
+    // resolves the `userId` of the session (lazy: the procedures of `auth`
+    // read the cookie themselves and need no lookup).
     const context = createRpcContext(event, () =>
       resolveUserIdFromSession(event, deps.getSession),
     );
@@ -79,26 +79,27 @@ export function createRpcHandler(
       return orpcResponse;
     }
 
-    // ─── Endpoints legacy (fuera del contract) ───────────────────────────
-    // Resolver userId desde session cookie una sola vez por request (los
-    // handlers legacy lo leen como header `X-User-Id`).
+    // The legacy endpoints, outside the contract.
+    // The userId is resolved from the session cookie once per request (the
+    // legacy handlers read it as the `X-User-Id` header).
     const userIdFromSession = await context.resolveUserId();
     const eventWithUserId =
       userIdFromSession === null
         ? event
         : withRequestHeader(event, "x-user-id", userIdFromSession);
 
-    // `tasks.types-for-form` y `tasks.categories-by-type` existen como
-    // handlers H3Event pero NO en el contract: su wire es un array JSON
-    // pelado y leen el input del query string.
+    // `tasks.types-for-form` and `tasks.categories-by-type` exist as
+    // H3Event handlers but NOT in the contract: their wire is a plain JSON
+    // array and they read the input from the query string.
     //
-    // Aceptamos kebab y camelCase porque el cliente ORPC preserva el
-    // property name del procedure como segment del path (no kebab-translate).
+    // Both kebab and camelCase are accepted because the ORPC client keeps
+    // the property name of the procedure as the segment of the path (no
+    // kebab translation).
     //
-    // La sesión es obligatoria acá: estos handlers leen el userId de un
-    // header que manda el cliente. Sin sesión, el `event` crudo conserva el
-    // `x-user-id` del caller — un caller sin cookie podría leer las
-    // categories de otro usuario.
+    // The session is mandatory here: these handlers read the userId from a
+    // header the client sends. Without a session the raw `event` keeps the
+    // `x-user-id` of the caller, and a caller without a cookie could read
+    // the categories of another user.
     const legacyPath =
       path === "/rpc/tasks/types-for-form" ||
       path === "/rpc/tasks/typesForForm" ||
@@ -121,30 +122,33 @@ export function createRpcHandler(
       return categoriesByTypeH3(eventWithUserId);
     }
 
-    // Health: ruta simple sin wrap ORPC (mantenemos el comportamiento h3 nativo)
+    // Health: a simple route with no ORPC wrapping (the native h3 behaviour
+    // is kept).
     if (path === "/rpc/health") {
       return Response.json(deps.getHealth.execute());
     }
 
-    // ─── Path desconocido: 404 en texto plano ─────────────────────────────
-    // El servidor oRPC no matcheó y no hay ningún endpoint legacy para el
-    // path: la respuesta es texto plano, NO un envelope oRPC (S3).
+    // Unknown path: 404 in plain text.
+    // The oRPC server did not match and there is no legacy endpoint for the
+    // path: the response is plain text, NOT an oRPC envelope (S3).
     console.warn(`[rpc] no procedure found for ${event.req.method} ${path}`);
     return new Response("Not Found", { status: 404 });
   };
 }
 
-// SAFETY: helpers de soporte abajo son internos al módulo (no exportados)
-// porque solo el `createRpcHandler` los usa.
+// SAFETY: the helpers below are internal to the module (not exported)
+// because only the `createRpcHandler` uses them.
 
 /**
- * Extrae el token de sesión del cookie `crm_session` del incoming request
- * y lo valida con el `GetSession` use case. Devuelve `user.id` si la sesión
- * es válida, `null` si no hay cookie / es inválida / expirada.
+ * Extracts the session token from the `crm_session` cookie of the incoming
+ * request and validates it with the `GetSession` use case. It returns
+ * `user.id` if the session is valid, and `null` if there is no cookie, or
+ * it is invalid, or it expired.
  *
- * La idea es NO romper las procedures públicas (sin sesión) que reciben
- * `null` y siguen su flow normal; las procedures autenticadas piden el
- * userId al contexto (`requireUserId`) y reciben `Unauthorized` si no hay.
+ * The point is NOT to break the public procedures (without session) that
+ * take a `null` and go on with their normal flow; the authenticated
+ * procedures ask the context for the userId (`requireUserId`) and get an
+ * `Unauthorized` when there is none.
  */
 async function resolveUserIdFromSession(
   event: H3Event,
@@ -164,17 +168,17 @@ async function resolveUserIdFromSession(
 }
 
 /**
- * Clona el `event.req` (Fetch Request) agregando un header extra. Los
- * Fetch Request headers son inmutables, así que tenemos que construir un
- * Request nuevo preservando method/url/body/headers originales.
+ * Clones the `event.req` (Fetch Request) adding one header. The headers of
+ * a Fetch Request are immutable, so a new Request has to be built keeping
+ * the original method, url, body and headers.
  *
- * El body Blob se pasa como stream (no se consume en la clonación) para
- * no romper la lectura posterior del body por `readValidatedBody` en el
- * handler. El cast a `H3Event` es necesario porque `event.node`/`res` no
- * son shapes oficialmente opcionales en `H3Event`.
+ * The body Blob travels as a stream (it is not consumed in the clone) so
+ * the later read of the body by `readValidatedBody` in the handler does not
+ * break. The cast to `H3Event` is needed because `event.node`/`res` are
+ * not officially optional shapes in `H3Event`.
  *
- * Solo lo usan los dos endpoints legacy de tasks: el resto de los
- * namespaces toman el `userId` del contexto oRPC.
+ * Only the two legacy endpoints of tasks use it: the rest of the
+ * namespaces take the `userId` from the oRPC context.
  */
 function withRequestHeader(
   event: H3Event,
@@ -188,15 +192,17 @@ function withRequestHeader(
     method: req.method,
     headers: newHeaders,
     body: req.body,
-    // signal/duplex: no se propaga porque nunca se setean en este bridge.
+    // signal/duplex: it is not carried over because they are never set in
+    // this bridge.
   });
   return {
     ...event,
     req: clonedReq,
-    // `res` es un getter del prototype de H3Event, no una propiedad propia:
-    // el spread de arriba lo pierde y `event.res` queda undefined. h3 v2
-    // escribe las cookies ahí (`deleteCookie` → `event.res.headers`), así que
-    // sin esto `auth.logout` reventaba con "Cannot read properties of null".
+    // `res` is a getter of the prototype of H3Event, not an own property:
+    // the spread above loses it and `event.res` stays undefined. h3 v2
+    // writes the cookies there (`deleteCookie` goes to `event.res.headers`),
+    // so without this `auth.logout` blew up with "Cannot read properties
+    // of null".
     res: event.res,
   } as H3Event;
 }

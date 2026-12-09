@@ -3,24 +3,24 @@ import { join } from "node:path";
 import { describe, expect, test, vi } from "vitest";
 
 /**
- * Gate de claves i18n.
+ * The gate of the i18n keys.
  *
- * Un `t("clave.que.no.existe")` no rompe la app: vue-i18n devuelve la
- * clave cruda y el usuario lee "schedules.loadError" en pantalla (así
- * se colaron los errores sin traducir y los links legales del pie de
- * login). Este test recorre el código y falla si alguna clave literal
- * no existe en los mensajes.
+ * A `t("key.that.does.not.exist")` does not break the app: vue-i18n
+ * returns the raw key and the user reads "schedules.loadError" on screen
+ * (that is how the untranslated errors and the legal links of the footer
+ * of the login got in). This test walks the code and fails when a literal
+ * key does not exist in the messages.
  */
 vi.stubGlobal(
   "defineI18nConfig",
   (factory: () => unknown) => factory(),
 );
 
-// El import es dinámico a propósito: `i18n.config.ts` llama al
-// auto-import de Nuxt `defineI18nConfig` al evaluarse, así que el stub
-// del global tiene que estar puesto ANTES de que el módulo corra. Un
-// import estático se hoistearía por encima del stub y el módulo
-// fallaría con ReferenceError.
+// The import is dynamic on purpose: `i18n.config.ts` calls the auto-import
+// of Nuxt `defineI18nConfig` when it is evaluated, so the stub of the
+// global has to be in place BEFORE the module runs. A static import would
+// be hoisted above the stub and the module would fail with
+// ReferenceError.
 const config = (await import("../../i18n/i18n.config")).default as {
   messages: { es: Record<string, unknown> };
 };
@@ -74,5 +74,32 @@ describe("claves i18n", () => {
       .filter(([key]) => resolve(config.messages.es, key) === undefined)
       .map(([key, file]) => `${key} (${file})`);
     expect(missing).toEqual([]);
+  });
+});
+
+/**
+ * The reading line of a settings tab (R-09).
+ *
+ * The label of the tab is the eyebrow of the page and the panel that opens
+ * carries its own title: the two say different things, and so do the two
+ * subtitles. "Perfil" opens with "Información personal"; the appearance
+ * tab opens with a title of its own.
+ */
+describe("la línea de lectura de las pestañas de ajustes", () => {
+  const messages = config.messages.es as Record<string, Record<string, string>>;
+
+  test("la pestaña y su panel no dicen lo mismo", () => {
+    expect(messages.config!.tabs!.apariencia).not.toBe(
+      messages.config!.appearance!.title,
+    );
+    expect(messages.config!.tabs!.perfil).not.toBe(
+      messages.config!.profile!.title,
+    );
+  });
+
+  test("los dos subtítulos de la pestaña de apariencia dicen cosas distintas", () => {
+    expect(messages.config!.tabs!.aparienciaSubtitle).not.toBe(
+      messages.config!.appearance!.subtitle,
+    );
   });
 });

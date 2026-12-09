@@ -27,17 +27,17 @@ export interface UpdateProjectDependencies {
 const RATE_PATTERN = /^\d+(\.\d{1,4})?$/;
 
 /**
- * Caso de uso: actualizar parcialmente un proyecto.
+ * The use case: update a project partially.
  *
- * Sólo se escriben los campos provistos: `undefined` deja el campo como
- * está y `null` lo vacía. Los dos estados son distintos y el repositorio
- * los distingue con `!== undefined`.
+ * Only the fields that are provided are written: `undefined` leaves the
+ * field as it is and `null` empties it. The two states are different and
+ * the repository tells them apart with `!== undefined`.
  *
- * La clave no se puede cambiar (es el prefijo del identificador de las
- * tareas del proyecto, D-v5-6), y por eso no forma parte del input.
+ * The key cannot change (it is the prefix of the task identifier of the
+ * project, D-v5-6), and that is why it is not part of the input.
  *
- * Si el proyecto no existe, fue borrado o es de otro usuario, el
- * repositorio no actualiza ninguna fila: eso se traduce a `ProjectNotFound`.
+ * If the project does not exist, was deleted or belongs to another user,
+ * the repository updates no row: that becomes a `ProjectNotFound`.
  */
 export class UpdateProject {
   constructor(private readonly deps: UpdateProjectDependencies) {}

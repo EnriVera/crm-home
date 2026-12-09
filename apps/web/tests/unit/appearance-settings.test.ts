@@ -129,7 +129,7 @@ const MESSAGES: Record<string, string> = {
   "config.tabs.appsSubtitle": "Los módulos",
   "config.tabs.monedas": "Monedas",
   "config.tabs.monedasSubtitle": "Las monedas",
-  "config.appearance.title": "Apariencia",
+  "config.appearance.title": "Tema y paletas",
   "config.appearance.subtitle": "Elegí cómo querés ver la interfaz",
   "config.appearance.themeLabel": "Tema",
   "config.appearance.paletteLabel": "Paleta",
@@ -436,6 +436,98 @@ describe("ajustes › apariencia", () => {
 
     expect(screen.getByTestId("config-perfil")).toBeDefined();
     expect(screen.queryByTestId("config-appearance")).toBeNull();
+  });
+
+  it("el grupo del tema se maneja con las flechas y tiene un solo tabulador", async () => {
+    render(ConfigView);
+
+    // One tab stop per group: the checked radio is the one that takes the
+    // focus, the others are out of the tab order (the ARIA radio group
+    // pattern, R-32).
+    expect(screen.getByTestId("config-theme-system").getAttribute("tabindex")).toBe(
+      "0",
+    );
+    expect(screen.getByTestId("config-theme-light").getAttribute("tabindex")).toBe(
+      "-1",
+    );
+    expect(screen.getByTestId("config-theme-dark").getAttribute("tabindex")).toBe(
+      "-1",
+    );
+  });
+
+  it("la flecha derecha mueve la selección del tema y el foco con ella", async () => {
+    render(ConfigView);
+
+    await fireEvent.keyDown(screen.getByTestId("config-theme-system"), {
+      key: "ArrowRight",
+    });
+
+    // "system" is the last one: the arrow wraps to the first.
+    await waitFor(() =>
+      expect(screen.getByTestId("config-theme-light").getAttribute("aria-checked")).toBe(
+        "true",
+      ),
+    );
+    expect(screen.getByTestId("config-theme-light").getAttribute("tabindex")).toBe("0");
+    expect(document.activeElement).toBe(screen.getByTestId("config-theme-light"));
+  });
+
+  it("la flecha izquierda mueve la selección del tema para atrás", async () => {
+    render(ConfigView);
+
+    await fireEvent.keyDown(screen.getByTestId("config-theme-system"), {
+      key: "ArrowLeft",
+    });
+
+    await waitFor(() =>
+      expect(screen.getByTestId("config-theme-dark").getAttribute("aria-checked")).toBe(
+        "true",
+      ),
+    );
+  });
+
+  it("Inicio y Fin llevan al primer y al último radio del grupo", async () => {
+    render(ConfigView);
+
+    await fireEvent.keyDown(screen.getByTestId("config-theme-system"), {
+      key: "End",
+    });
+    await waitFor(() =>
+      expect(screen.getByTestId("config-theme-system").getAttribute("aria-checked")).toBe(
+        "true",
+      ),
+    );
+
+    await fireEvent.keyDown(screen.getByTestId("config-theme-system"), {
+      key: "Home",
+    });
+    await waitFor(() =>
+      expect(screen.getByTestId("config-theme-light").getAttribute("aria-checked")).toBe(
+        "true",
+      ),
+    );
+  });
+
+  it("el grupo de paletas se maneja con las flechas y tiene un solo tabulador", async () => {
+    render(ConfigView);
+
+    expect(screen.getByTestId("config-palette-neutro").getAttribute("tabindex")).toBe(
+      "0",
+    );
+    expect(screen.getByTestId("config-palette-nord").getAttribute("tabindex")).toBe(
+      "-1",
+    );
+
+    await fireEvent.keyDown(screen.getByTestId("config-palette-neutro"), {
+      key: "ArrowRight",
+    });
+
+    await waitFor(() =>
+      expect(screen.getByTestId("config-palette-nord").getAttribute("aria-checked")).toBe(
+        "true",
+      ),
+    );
+    expect(document.activeElement).toBe(screen.getByTestId("config-palette-nord"));
   });
 });
 

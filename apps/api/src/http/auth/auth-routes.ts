@@ -21,17 +21,17 @@ import {
 } from "./cookie";
 
 /**
- * Procedures oRPC del contexto auth.
+ * The oRPC procedures of the `auth` context.
  *
- * Antes eran handlers `H3Event` (`createRequestOtpHandler` y compañía) que
- * el router invocaba a mano. Ahora son procedures oRPC: el servidor
- * (`apps/api/src/http/rpc-server.ts`) las implementa contra el contract
- * (`packages/contract/src/auth/contracts.ts`) y el input llega validado por
- * el schema del contract.
+ * They used to be `H3Event` handlers (`createRequestOtpHandler` and
+ * company) that the router called by hand. They are oRPC procedures now:
+ * the server (`apps/api/src/http/rpc-server.ts`) implements them against
+ * the contract (`packages/contract/src/auth/contracts.ts`) and the input
+ * arrives validated by the schema of the contract.
  *
- * Lo que el handler H3Event hacía con el `H3Event` — leer la cookie de
- * sesión, setearla, borrarla — viaja ahora en el contexto oRPC: la cookie
- * entrante en `context.cookies` y el `Set-Cookie` saliente en
+ * What the H3Event handler did with the `H3Event` (read the session cookie,
+ * set it, delete it) travels in the oRPC context now: the incoming cookie
+ * in `context.cookies` and the outgoing `Set-Cookie` in
  * `context.resHeaders`.
  */
 export interface AuthRouteDependencies {
@@ -44,23 +44,23 @@ export interface AuthRouteDependencies {
 }
 
 /**
- * Lo que una procedure de auth necesita del contexto: la cookie de sesión
- * entrante y los headers de la respuesta (para el `Set-Cookie`).
+ * What an auth procedure needs from the context: the incoming session
+ * cookie and the headers of the response (for the `Set-Cookie`).
  */
 export type AuthProcedureContext = Pick<RpcContext, "cookies" | "resHeaders">;
 
-/** Opciones que oRPC le pasa a la procedure. */
+/** The options that oRPC passes to the procedure. */
 interface AuthHandlerOptions<TInput> {
   input: TInput;
   context: AuthProcedureContext;
 }
 
 /**
- * Error de sesión ausente o inválida.
+ * The error of a missing or invalid session.
  *
- * El code y el status están declarados en el contract
- * (`packages/contract/src/auth/contracts.ts`): oRPC valida los errores que
- * la procedure lanza contra ese mapa.
+ * The code and the status are declared in the contract
+ * (`packages/contract/src/auth/contracts.ts`): oRPC validates the errors
+ * that the procedure throws against that map.
  */
 function unauthorizedError(): ORPCError<string, unknown> {
   return new ORPCError("UNAUTHORIZED", {
@@ -70,15 +70,16 @@ function unauthorizedError(): ORPCError<string, unknown> {
   });
 }
 
-/** Token de sesión de la cookie, si el request la trajo. */
+/** The session token of the cookie, if the request brought it. */
 function readSessionToken(context: AuthProcedureContext): string | undefined {
   return context.cookies[SESSION_COOKIE_NAME];
 }
 
 /**
- * El tema del usuario viene del dominio como `string` (el dominio no
- * depende del contract), pero la base lo restringe a los tres valores del
- * enum con un CHECK (`user_theme IN ('light','dark','system')`).
+ * The theme of the user comes from the domain as a `string` (the domain
+ * does not depend on the contract), but the database restricts it to the
+ * three values of the enum with a CHECK
+ * (`user_theme IN ('light','dark','system')`).
  */
 function asThemeSetting(value: string): ThemeSetting {
   return value as ThemeSetting;
@@ -103,7 +104,7 @@ export function createAuthProcedures(deps: AuthRouteDependencies) {
         );
       }
 
-      // El token de sesión NO viaja en el body: va en la cookie httpOnly.
+      // The session token does NOT travel in the body: it goes in the httpOnly cookie.
       return { verdict: result.verdict };
     },
 
@@ -130,7 +131,7 @@ export function createAuthProcedures(deps: AuthRouteDependencies) {
         throw unauthorizedError();
       }
 
-      // La sesión se renueva cerca de expirar: se vuelve a mandar la cookie.
+      // The session is renewed close to expiring: the cookie is sent again.
       if (result.renewed) {
         context.resHeaders.append(
           "set-cookie",

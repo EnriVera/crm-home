@@ -6,29 +6,29 @@ import type { Database } from "./database";
 import { down, up } from "./migrations/010c_task_type_nullable";
 
 /**
- * Migración `010c_task_type_nullable` — `task.task_type_id` deja de ser
- * NOT NULL (PRD-v5 §12.1-3: "el contrato lo acepta nulo, el spec decía
- * NOT NULL. Decisión v5: nullable").
+ * Migration `010c_task_type_nullable`: `task.task_type_id` stops being
+ * NOT NULL (PRD-v5 §12.1-3: "the contract accepts it as null, the spec said
+ * NOT NULL. v5 decision: nullable").
  *
- * Lo que se prueba acá es el COMPORTAMIENTO observable de la base:
- *   1. una task SIN tipo se puede insertar (la columna acepta NULL),
- *   2. una task CON tipo se sigue pudiendo insertar (nada se rompió),
- *   3. `up` hace la columna nullable y `down` la vuelve NOT NULL.
+ * What is tested here is the observable BEHAVIOUR of the database:
+ *   1. a task WITHOUT type can be inserted (the column accepts NULL),
+ *   2. a task WITH type can still be inserted (nothing broke),
+ *   3. `up` makes the column nullable and `down` makes it NOT NULL again.
  *
- * La columna conserva su nombre (`task_type_id`, sin el prefijo de la
- * tabla): PRD-v4 §13 documenta nombres que no existen y PRD-v5 §12.1-1
- * dice que el esquema real del código manda. Esta migración sólo suelta
- * el NOT NULL; no renombra nada.
+ * The column keeps its name (`task_type_id`, without the prefix of the
+ * table): PRD-v4 §13 documents names that do not exist and PRD-v5 §12.1-1
+ * says the real schema of the code wins. This migration only drops the
+ * NOT NULL; it renames nothing.
  */
 
 /**
- * Señal interna para abortar la transacción de una prueba: Kysely hace
- * rollback cuando el callback lanza, y commit cuando termina bien.
+ * The internal signal to abort the transaction of a test: Kysely does a
+ * rollback when the callback throws, and a commit when it ends well.
  */
 class RollbackTransaction extends Error {}
 
 describeIntegration(
-  "migración 010c: `task_type_id` es nullable (integration)",
+  "migration 010c: `task_type_id` is nullable (integration)",
   () => {
     let db: Database;
 
@@ -67,11 +67,11 @@ describeIntegration(
     }
 
     /**
-     * Corre el callback en una transacción que se ABORTA (rollback).
+     * Runs the callback in a transaction that is ABORTED (rollback).
      *
-     * La migración se prueba sobre una base que ya la tiene aplicada: sin
-     * el rollback, el `down` de una prueba dejaría el esquema de la base
-     * de test en el estado viejo y rompería las demás suites.
+     * The migration is tested over a database that already has it applied:
+     * without the rollback, the `down` of a test would leave the schema of
+     * the test database in the old state and would break the other suites.
      */
     async function inRolledBackTransaction(
       fn: (trx: Transaction<unknown>) => Promise<void>,
@@ -87,7 +87,7 @@ describeIntegration(
       }
     }
 
-    test("una task SIN tipo se puede insertar", async () => {
+    test("a task WITHOUT type can be inserted", async () => {
       const userId = await seedUser();
       const stateId = await seedState(userId);
       const taskId = crypto.randomUUID();
@@ -103,7 +103,7 @@ describeIntegration(
       expect(stored.rows[0]?.task_type_id).toBeNull();
     });
 
-    test("una task CON tipo se sigue pudiendo insertar", async () => {
+    test("a task WITH type can still be inserted", async () => {
       const userId = await seedUser();
       const stateId = await seedState(userId);
       const typeId = await seedType(userId);
@@ -141,7 +141,7 @@ describeIntegration(
       return result.rows[0]?.is_nullable ?? "";
     }
 
-    test("`up` suelta el NOT NULL y `down` lo vuelve a poner", async () => {
+    test("`up` drops the NOT NULL and `down` puts it back", async () => {
       await inRolledBackTransaction(async (trx) => {
         const userId = crypto.randomUUID();
         await sql`INSERT INTO "user" (user_id, user_email, user_name)
@@ -152,12 +152,13 @@ describeIntegration(
         await sql`INSERT INTO task_state (tast_id, tast_user_id, tast_name, tast_order)
                   VALUES (${stateId}, ${userId}, 'Pendiente', 998)`.execute(trx);
 
-        // El `down` primero: la base de test ya tiene la migración
-        // aplicada, así que el NOT NULL hay que volver a ponerlo a mano.
+        // The `down` first: the test database already has the migration
+        // applied, so the NOT NULL has to be put back by hand.
         await down(trx);
         expect(await typeColumnNullability(trx)).toBe("NO");
 
-        // El `up` la vuelve nullable: la task sin tipo entra.
+        // The `up` makes it nullable again: the task without type goes
+        // in.
         await up(trx);
         expect(await typeColumnNullability(trx)).toBe("YES");
         const taskId = crypto.randomUUID();
@@ -172,7 +173,7 @@ describeIntegration(
       });
     });
 
-    test("`down` deja la columna NOT NULL (la task sin tipo no sobrevive)", async () => {
+    test("`down` leaves the column NOT NULL (the task without type does not survive)", async () => {
       await inRolledBackTransaction(async (trx) => {
         const userId = crypto.randomUUID();
         await sql`INSERT INTO "user" (user_id, user_email, user_name)
@@ -190,13 +191,14 @@ describeIntegration(
 
         await down(trx);
 
-        // La task sin tipo ya no existe (el esquema viejo no la admite).
+        // The task without type does not exist any more (the old schema
+        // does not admit it).
         const remaining = await sql<{ count: string }>`
           SELECT count(*)::text AS count FROM task WHERE task_id = ${taskId}
         `.execute(trx);
         expect(Number(remaining.rows[0]?.count)).toBe(0);
 
-        // Y la columna vuelve a ser NOT NULL.
+        // And the column is NOT NULL again.
         await expect(
           sql`INSERT INTO task (task_id, task_user_id, task_title, task_type_id, task_tast_id)
                 VALUES (${crypto.randomUUID()}, ${userId}, 'Sin tipo', NULL, ${stateId})`.execute(

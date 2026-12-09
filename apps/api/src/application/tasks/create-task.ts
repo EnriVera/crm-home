@@ -18,7 +18,7 @@ export interface CreateTaskInput {
   typeId: string | null;
   categoryId?: string | null;
   stateId: string;
-  /** Vencimiento (TIMESTAMPTZ). `null`/undefined = la task no vence. */
+  /** The deadline (TIMESTAMPTZ). `null`/undefined = the task has no deadline. */
   dueDate?: Date | null;
 }
 
@@ -30,15 +30,10 @@ export interface CreateTaskDependencies {
 }
 
 /**
- * Caso de uso: crear una task al FINAL de la columna destino.
+ * The use case: create a task at the END of the destination column.
  *
- * Pasos:
- * 1. Validar que `stateId` existe.
- * 2. Calcular `kanbanOrder` = appendOrder(columna) (max + KANBAN_DEFAULT_STEP).
- * 3. Construir `TaskRow` con id (idGenerator) y timestamps (clock).
- * 4. Insertar.
- *
- * Si la columna está vacía, el orden inicial = `KANBAN_DEFAULT_STEP` (1024).
+ * The order is `appendOrder(column)` (max + KANBAN_DEFAULT_STEP) and, when
+ * the column is empty, the first order is `KANBAN_DEFAULT_STEP` (1024).
  */
 export class CreateTask {
   constructor(private readonly deps: CreateTaskDependencies) {}
@@ -65,7 +60,7 @@ export class CreateTask {
     const now = this.deps.clock.now();
     // A task without a type has no category: the category belongs to a
     // type (`categories.cate_type_id`), so a category without its type is
-    // not representable. The category is dropped instead of rejected —
+    // not representable. The category is dropped instead of rejected:
     // quick capture must not fail over a field the user did not choose.
     const typeId = input.typeId ?? null;
     const categoryId = typeId === null ? null : input.categoryId ?? null;

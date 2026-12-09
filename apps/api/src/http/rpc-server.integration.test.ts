@@ -5,28 +5,28 @@ import { resolveTestDatabaseUrl } from "../infrastructure/kysely/test-db";
 import { describeIntegration, openTestDatabase } from "../infrastructure/kysely/test-db.helper";
 
 /**
- * Transporte del contexto `auth` sobre el servidor oRPC.
+ * The transport of the `auth` context over the oRPC server.
  *
- * Lo que prueba esta suite (y por qué importa):
+ * What this suite proves (and why it matters):
  *
- * 1. Las seis procedures de auth responden en el mismo path, con el mismo
- *    input y el mismo output que antes de que existiera el servidor oRPC
- *    (S3: el transporte cambia, el contrato de wire no).
- * 2. `auth.session` se sirve por GET. oRPC rechaza con 405 los GET a
- *    procedures que no declaran `method: "GET"`, así que el contract tiene
- *    que declararlo — si no, el guard de sesión del frontend nunca levanta.
- * 3. El login manda la cookie de sesión en el header `Set-Cookie`. Es lo
- *    que más fácil se rompe en silencio: si la cookie no viaja, todo queda
- *    verde hasta que un humano intenta loguearse.
- * 4. Un path que no existe responde 404 en texto plano, no un envelope
- *    oRPC.
- * 5. Los namespaces que todavía no se movieron al servidor oRPC (T2b)
- *    siguen respondiendo por la tabla de dispatch: los dos caminos
- *    conviven.
+ * 1. The six procedures of auth answer on the same path, with the same
+ *    input and the same output as before the oRPC server existed
+ *    (S3: the transport changes, the wire contract does not).
+ * 2. `auth.session` is served with GET. oRPC rejects with 405 the GETs to
+ *    procedures that do not declare `method: "GET"`, so the contract has
+ *    to declare it, otherwise the session guard of the frontend never
+ *    lifts.
+ * 3. The login sends the session cookie in the `Set-Cookie` header. It is
+ *    the easiest thing to break in silence: without the cookie everything
+ *    stays green until a human tries to log in.
+ * 4. A path that does not exist answers 404 in plain text, not an oRPC
+ *    envelope.
+ * 5. The namespaces that did not move to the oRPC server yet (T2b) still
+ *    answer through the dispatch table: both paths live together.
  */
 
-// El código que genera el OTP en los tests: el mismo que usa la suite de
-// auth (`apps/api/src/http/auth.integration.test.ts`).
+// The code that generates the OTP in the tests: the same one the suite of
+// auth uses (`apps/api/src/http/auth.integration.test.ts`).
 const OTP_CODE = "041283";
 
 const databaseUrl = resolveTestDatabaseUrl();
@@ -37,7 +37,7 @@ const fixedOtpGenerator = {
   },
 };
 
-/** Body del envelope oRPC: el cliente manda `{ json: input }`. */
+/** Body of the oRPC envelope: the client sends `{ json: input }`. */
 function rpcBody(input: unknown): string {
   return JSON.stringify({ json: input });
 }
@@ -47,7 +47,7 @@ interface SessionCookie {
   readonly token: string;
 }
 
-/** Saca la cookie `crm_session` del header `Set-Cookie` de la respuesta. */
+/** Takes the `crm_session` cookie out of the `Set-Cookie` header of the response. */
 function readSessionCookie(response: Response): SessionCookie {
   const setCookie = response.headers.get("set-cookie") ?? "";
   const match = /crm_session=([^;]*)/.exec(setCookie);
@@ -57,7 +57,7 @@ function readSessionCookie(response: Response): SessionCookie {
   return { header: `crm_session=${match[1]}`, token: match[1] ?? "" };
 }
 
-describeIntegration("servidor oRPC: contexto auth (integration)", () => {
+describeIntegration("oRPC server: auth context (integration)", () => {
   let handler: ReturnType<typeof createAppFetch>;
 
   beforeAll(() => {
@@ -76,7 +76,7 @@ describeIntegration("servidor oRPC: contexto auth (integration)", () => {
     await db.destroy();
   });
 
-  /** Login completo: pide el OTP, lo verifica y devuelve la cookie. */
+  /** Full login: it asks for the OTP, verifies it and returns the cookie. */
   async function login(email: string): Promise<SessionCookie> {
     const otpResponse = await handler(
       new Request("http://localhost/rpc/auth/requestOtp", {
@@ -99,7 +99,7 @@ describeIntegration("servidor oRPC: contexto auth (integration)", () => {
     return readSessionCookie(verifyResponse);
   }
 
-  test("requestOtp responde 200 con { json: { ok: true } }", async () => {
+  test("requestOtp answers 200 with { json: { ok: true } }", async () => {
     const email = `orpc-request-${Date.now()}@example.com`;
     const response = await handler(
       new Request("http://localhost/rpc/auth/requestOtp", {
@@ -114,7 +114,7 @@ describeIntegration("servidor oRPC: contexto auth (integration)", () => {
     expect(body.json.ok).toBe(true);
   });
 
-  test("verifyOtp responde 200 con { json: { verdict } }", async () => {
+  test("verifyOtp answers 200 with { json: { verdict } }", async () => {
     const email = `orpc-verify-${Date.now()}@example.com`;
 
     const otpResponse = await handler(
@@ -139,7 +139,7 @@ describeIntegration("servidor oRPC: contexto auth (integration)", () => {
     expect(body.json.verdict).toBe("valid");
   });
 
-  test("session responde 200 con el usuario de la cookie", async () => {
+  test("session answers 200 with the user of the cookie", async () => {
     const email = `orpc-session-${Date.now()}@example.com`;
     const cookie = await login(email);
 
@@ -159,7 +159,7 @@ describeIntegration("servidor oRPC: contexto auth (integration)", () => {
     expect(typeof body.json.user.id).toBe("string");
   });
 
-  test("session por GET responde 200 (no 405)", async () => {
+  test("session with GET answers 200 (not 405)", async () => {
     const email = `orpc-session-get-${Date.now()}@example.com`;
     const cookie = await login(email);
 
@@ -177,7 +177,7 @@ describeIntegration("servidor oRPC: contexto auth (integration)", () => {
     expect(body.json.user.email).toBe(email);
   });
 
-  test("session sin cookie responde 401", async () => {
+  test("session without cookie answers 401", async () => {
     const response = await handler(
       new Request("http://localhost/rpc/auth/session", {
         method: "GET",
@@ -187,7 +187,7 @@ describeIntegration("servidor oRPC: contexto auth (integration)", () => {
     expect(response.status).toBe(401);
   });
 
-  test("logout responde 200 y expira la cookie", async () => {
+  test("logout answers 200 and expires the cookie", async () => {
     const email = `orpc-logout-${Date.now()}@example.com`;
     const cookie = await login(email);
 
@@ -208,7 +208,7 @@ describeIntegration("servidor oRPC: contexto auth (integration)", () => {
     expect(setCookie).toContain("Max-Age=0");
   });
 
-  test("updateTheme responde 200 con el usuario", async () => {
+  test("updateTheme answers 200 with the user", async () => {
     const email = `orpc-theme-${Date.now()}@example.com`;
     const cookie = await login(email);
 
@@ -228,7 +228,7 @@ describeIntegration("servidor oRPC: contexto auth (integration)", () => {
     expect(body.json.user.userTheme).toBe("dark");
   });
 
-  test("updateProfile responde 200 con el perfil editado", async () => {
+  test("updateProfile answers 200 with the edited profile", async () => {
     const email = `orpc-profile-${Date.now()}@example.com`;
     const cookie = await login(email);
 
@@ -249,7 +249,7 @@ describeIntegration("servidor oRPC: contexto auth (integration)", () => {
     expect(body.json.studio).toBe("Estudio Norte");
   });
 
-  test("el login manda la cookie de sesión en Set-Cookie", async () => {
+  test("the login sends the session cookie in Set-Cookie", async () => {
     const email = `orpc-cookie-${Date.now()}@example.com`;
 
     const otpResponse = await handler(
@@ -278,7 +278,7 @@ describeIntegration("servidor oRPC: contexto auth (integration)", () => {
     expect(setCookie).toMatch(/Max-Age=2592000/);
   });
 
-  test("un path desconocido responde 404 en texto plano", async () => {
+  test("an unknown path answers 404 in plain text", async () => {
     const response = await handler(
       new Request("http://localhost/rpc/auth/noExiste", {
         method: "POST",
@@ -288,11 +288,11 @@ describeIntegration("servidor oRPC: contexto auth (integration)", () => {
     );
 
     expect(response.status).toBe(404);
-    // Texto plano, no un envelope oRPC (`{ defined, code, status, message }`).
+    // Plain text, not an oRPC envelope (`{ defined, code, status, message }`).
     expect(await response.text()).toBe("Not Found");
   });
 
-  test("un input inválido responde 400 con el envelope de error de la API", async () => {
+  test("an invalid input answers 400 with the error envelope of the API", async () => {
     const response = await handler(
       new Request("http://localhost/rpc/auth/requestOtp", {
         method: "POST",
@@ -314,10 +314,10 @@ describeIntegration("servidor oRPC: contexto auth (integration)", () => {
     expect(typeof body.message).toBe("string");
   });
 
-  test("un path de auth lo sirve el servidor oRPC, no la tabla de dispatch", async () => {
-    // `auth.logout` es una procedure POST: el servidor oRPC responde 405
-    // (el `StrictGetMethodPlugin` rechaza el GET), mientras que la tabla de
-    // dispatch —que no conoce el método— contestaba 404.
+  test("an auth path is served by the oRPC server, not by the dispatch table", async () => {
+    // `auth.logout` is a POST procedure: the oRPC server answers 405
+    // (the `StrictGetMethodPlugin` refuses the GET), while the dispatch
+    // table, which knows no method, answered 404.
     const response = await handler(
       new Request("http://localhost/rpc/auth/logout", {
         method: "GET",
@@ -329,9 +329,9 @@ describeIntegration("servidor oRPC: contexto auth (integration)", () => {
     expect(body.code).toBe("METHOD_NOT_SUPPORTED");
   });
 
-  test("los namespaces legacy siguen respondiendo por la tabla de dispatch", async () => {
-    // `tasks.list` todavía no está en el servidor oRPC: lo sirve el
-    // dispatch manual, que rechaza el request sin sesión con un 401.
+  test("the legacy namespaces still answer through the dispatch table", async () => {
+    // `tasks.list` is not in the oRPC server yet: the manual dispatch
+    // serves it, and it refuses the request without session with a 401.
     const response = await handler(
       new Request("http://localhost/rpc/tasks/list", {
         method: "POST",

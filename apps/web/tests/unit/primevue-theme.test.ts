@@ -146,11 +146,12 @@ describe("PrimeVue theme preset (S6, S7)", () => {
   });
 
   it("deja el color de los tokens del producto en tokens.css", () => {
-    // `transparent` es la única alternativa admitida, y no es una escapatoria:
-    // significa que ese borde no existe (DESIGN.md §4 separa con espacio,
-    // fondo y sombra, no con una línea de 1 px). Un borde que no se dibuja no
-    // tiene color que seguir al tema ni a la paleta. Cualquier otro valor
-    // literal sigue prohibido, y el test de abajo lo confirma.
+    // `transparent` is the only admitted alternative, and it is not an
+    // escape hatch: it means that the border does not exist (DESIGN.md §4
+    // separates with space, background and shadow, not with a 1 px line).
+    // A border that is not drawn has no colour to follow the theme or the
+    // palette. Any other literal value stays forbidden, and the test below
+    // confirms it.
     for (const [path, value] of Object.entries(colourTokens)) {
       expect(value, path).toMatch(/^(?:var\(--[a-z0-9-]+\)|transparent)$/);
     }
@@ -181,11 +182,11 @@ describe("PrimeVue component tier (T3b)", () => {
       expect(section?.detailColor, severity).toBe("var(--text-secondary)");
       expect(section?.shadow, severity).toBe("var(--shadow-lg)");
     }
-    // La severidad es el color del resumen (DESIGN.md §2.1).
+    // The severity is the colour of the summary (DESIGN.md §2.1).
     expect(preset.components?.toast?.success?.color).toBe("var(--primary-text)");
     expect(preset.components?.toast?.warn?.color).toBe("var(--warning)");
     expect(preset.components?.toast?.error?.color).toBe("var(--error)");
-    // Sin hairline alrededor del toast (DESIGN.md §4).
+    // No hairline around the toast (DESIGN.md §4).
     expect(preset.components?.toast?.root?.borderWidth).toBe("0");
   });
 
@@ -214,6 +215,30 @@ describe("PrimeVue component tier (T3b)", () => {
       "var(--text-primary)",
     );
   });
+
+  /**
+   * The record of the toast (R-31).
+   *
+   * The tier of the preset is the one a PrimeVue Toast needs, and the app
+   * mounts the Toaster of vue-sonner: the comment says so, so nobody reads
+   * the preset as the fix of the toast the user sees.
+   */
+  it("dice que su toast es el de PrimeVue y no el que ve la persona", () => {
+    const source = readFileSync(
+      resolve(process.cwd(), "app/shared/vendor/primevue/preset.ts"),
+      "utf8",
+    );
+
+    expect(source).toContain("PrimeVue Toast");
+    expect(source).toContain("vue-sonner");
+
+    // The vendor README repeats no claim of its own.
+    const readme = readFileSync(
+      resolve(process.cwd(), "app/shared/vendor/README.md"),
+      "utf8",
+    );
+    expect(readme).toContain("vue-sonner");
+  });
 });
 
 describe("PrimeVue pass-through (T3b)", () => {
@@ -225,19 +250,19 @@ describe("PrimeVue pass-through (T3b)", () => {
     const radius = (position: string) =>
       passThrough.drawer.root({ instance: { position } }).style.borderRadius;
 
-    // El drawer se pega a un borde de la pantalla: solo se redondean las
-    // esquinas del lado abierto (DESIGN.md §4).
+    // The drawer sticks to an edge of the screen: only the corners of the
+    // open side are rounded (DESIGN.md §4).
     expect(radius("left")).toBe("0 var(--radius-xl) var(--radius-xl) 0");
     expect(radius("right")).toBe("var(--radius-xl) 0 0 var(--radius-xl)");
     expect(radius("full")).toBe("0");
   });
 
   it("el pass-through llega al componente por el mecanismo de PrimeVue", () => {
-    // Lo que importa no es el objeto, es que PrimeVue lo aplique: la tabla
-    // se monta con el pass-through global del plugin — el mismo que el
-    // módulo instala con `importPT` — y tiene que salir con el radio puesto,
-    // sin que el barril envuelva nada. El plugin hace falta para montarla en
-    // un test; la app nunca lo importa.
+    // What matters is not the object, it is that PrimeVue applies it: the
+    // table is mounted with the global pass-through of the plugin, the same
+    // one the module installs with `importPT`, and it has to come out with
+    // the radius, without the barrel wrapping anything. The plugin is
+    // needed to mount it in a test; the app never imports it.
     const wrapper = mount(primevue.DataTable, {
       props: { value: [{ nombre: "Alfa" }] },
       slots: {
@@ -254,9 +279,10 @@ describe("PrimeVue pass-through (T3b)", () => {
   });
 
   it("la configuración carga el pass-through como módulo, no como valor", () => {
-    // `importPT` lo importa el plugin del módulo; si viajara por
-    // `runtimeConfig.public` la función del drawer se perdería al
-    // serializarse (la misma razón por la que el tema usa `importTheme`).
+    // `importPT` is imported by the plugin of the module; if it travelled
+    // through `runtimeConfig.public` the function of the drawer would be
+    // lost when it is serialised (the same reason the theme uses
+    // `importTheme`).
     const nuxtConfig = readFileSync(
       resolve(process.cwd(), "nuxt.config.ts"),
       "utf8",

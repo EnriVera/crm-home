@@ -8,7 +8,8 @@ import { useThemeStore } from "~/stores/theme";
  * background step separate it from the content below).
  *
  * The button on the left collapses the sidebar, which the `[` shortcut does
- * too.
+ * too. Its name is the action it does (WCAG 4.1.2), not the region it
+ * lives in.
  */
 defineProps<{ section: string }>();
 
@@ -31,8 +32,12 @@ function toggleTheme() {
       class="hidden size-8 shrink-0 place-items-center rounded-md text-text-secondary transition-colors hover:bg-hover hover:text-text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus md:grid"
       aria-controls="app-sidebar"
       :aria-expanded="!sidebar.collapsed"
-      :aria-label="t('shell.sidebar')"
-      :title="t('shell.sidebar')"
+      :aria-label="
+        sidebar.collapsed ? t('shell.sidebarExpand') : t('shell.sidebarCollapse')
+      "
+      :title="
+        sidebar.collapsed ? t('shell.sidebarExpand') : t('shell.sidebarCollapse')
+      "
       data-testid="sidebar-toggle"
       @click="sidebar.toggleCollapsed()"
     >
@@ -46,9 +51,12 @@ function toggleTheme() {
     </p>
 
     <div class="ml-auto flex items-center gap-2">
+      <!-- The drawn button is 32 px (the icon button of DESIGN.md §4) and
+           the transparent layer around it is the touch target of 44 px
+           (R-03): the bar is 44 px tall, so the target fills its height. -->
       <button
         type="button"
-        class="grid size-8 place-items-center rounded-md text-text-secondary transition-colors hover:bg-hover hover:text-text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
+        class="relative grid size-8 place-items-center rounded-md text-text-secondary transition-colors hover:bg-hover hover:text-text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus after:absolute after:inset-[-6px] after:content-['']"
         :aria-label="theme.isDark ? t('shell.themeToLight') : t('shell.themeToDark')"
         data-testid="topbar-theme"
         @click="toggleTheme"

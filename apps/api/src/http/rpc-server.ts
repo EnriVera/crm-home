@@ -58,38 +58,31 @@ import { mapDomainErrorToStatus } from "./error-mapping";
 import type { RpcContext } from "./rpc-context";
 
 /**
- * Servidor oRPC de la API.
+ * The oRPC server of the API.
  *
- * Por qué existe (y por qué antes no había uno):
- * El router servía las procedures con una tabla de dispatch escrita a mano
- * (`apps/api/src/http/router.ts`). La causa de que `RPCHandler` no matcheara
- * —siete rounds de intento— está diagnosticada y reproducida en L6 del
- * `odd/tasks/prd-v5-backend-foundation.md`: el path de la request es la
- * estructura del router (`/rpc/auth/session`), y el prefijo `/rpc` va en
- * `handle()`, NO en el constructor del handler.
+ * The server is built from the contract (`rootContract`), not from a list
+ * of paths: a procedure that is not in the contract cannot be served, and a
+ * contract that nobody serves is dead code.
  *
- * El servidor se arma desde el contract (`rootContract`), no desde una
- * lista de paths: una procedure que no está en el contract no se puede
- * servir, y un contract que nadie sirve es código muerto.
+ * The prefix goes in `handle()`, NOT in the constructor of the handler:
+ * the path of the request is the structure of the router
+ * (`/rpc/auth/session`), which is why `RPCHandler` did not match (L6 of
+ * `odd/tasks/prd-v5-backend-foundation.md`).
  *
- * Los doce namespaces (`auth`, `tasks`, `clients`, `incomes`, `expenses`,
+ * The twelve namespaces (`auth`, `tasks`, `clients`, `incomes`, `expenses`,
  * `accounts`, `transfers`, `schedules`, `config`, `types`, `categories`,
- * `time`) los sirve este servidor (T2b). `projects` se suma con T5a, el
- * primero de los namespaces nuevos de PRD-v5 §12.3. Lo que NO entra acá
- * son los dos endpoints legacy de tasks y el health: su wire no es oRPC y
- * siguen servidos a mano por el router.
+ * `time`) are served here, and `projects` joins them (T5a, the first of the
+ * new namespaces of PRD-v5 §12.3). The two legacy task endpoints and the
+ * health are NOT in here: their wire is not oRPC and the router still
+ * serves them by hand.
  *
- * `schedules` son las reglas recurrentes de cobro y `time` es el timer
- * (S4: una palabra, un significado).
+ * `schedules` are the recurring billing rules and `time` is the timer
+ * (S4: one word, one meaning).
  */
-
-/** Prefijo con el que se monta el servidor oRPC. */
 export const RPC_PREFIX = "/rpc";
 
 /**
- * Dependencias del servidor oRPC.
- *
- * Son las de los doce contextos: cada namespace aporta sus casos de uso.
+ * The dependencies of the server: each namespace brings its use cases.
  */
 export type RpcServerDependencies = AuthRouteDependencies &
   TasksRouteDependencies &
@@ -107,28 +100,28 @@ export type RpcServerDependencies = AuthRouteDependencies &
 
 export interface RpcServer {
   /**
-   * Responde la request si su path matchea una procedure del contract.
+   * Answers the request if its path matches a procedure of the contract.
    *
-   * Devuelve `null` cuando no matchea: el router sigue con los endpoints
-   * legacy que quedan fuera del contract (`tasks/types-for-form`,
-   * `tasks/categories-by-type` y `health`) y, si tampoco matchean, con el
-   * 404 en texto plano.
+   * It returns `null` when it does not match: the router goes on with the
+   * legacy endpoints that are outside the contract (`tasks/types-for-form`,
+   * `tasks/categories-by-type` and `health`) and, if those do not match
+   * either, with the 404 in plain text.
    */
   handle(request: Request, context: RpcContext): Promise<Response | null>;
 }
 
 /**
- * Traduce un error de procedure al envelope de error de la API.
+ * Translates a procedure error into the error envelope of the API.
  *
- * La API ya tenía un contrato de errores (`mapDomainErrorToStatus`): un
- * `code` discriminado, un status y un mensaje. Se conserva tal cual para
- * que el frontend y las suites de integración no cambien.
+ * The API already had an error contract (`mapDomainErrorToStatus`): a
+ * discriminated `code`, a status and a message. It is kept as it is so the
+ * frontend and the integration suites do not change.
  */
 function toApiError(error: unknown): ORPCError<string, unknown> {
   if (error instanceof ORPCError) {
-    // El framework valida el input y tira BAD_REQUEST. La API llama
-    // VALIDATION_ERROR a ese error (es lo que esperaba el cliente desde
-    // antes del servidor oRPC).
+    // The framework validates the input and throws BAD_REQUEST. The API
+    // calls that error VALIDATION_ERROR (it is what the client expected
+    // before the oRPC server).
     if (error.code === "BAD_REQUEST") {
       return new ORPCError("VALIDATION_ERROR", {
         status: 400,
@@ -136,8 +129,9 @@ function toApiError(error: unknown): ORPCError<string, unknown> {
         message: "Validation failed",
       });
     }
-    // Error interno del framework (por ejemplo, la validación de output):
-    // el mensaje puede traer detalle interno, así que no se filtra.
+    // Internal error of the framework (the validation of the output, for
+    // example): the message can carry internal detail, so it is not
+    // leaked.
     if (error.code === "INTERNAL_SERVER_ERROR") {
       return new ORPCError("INTERNAL_SERVER_ERROR", {
         status: 500,
@@ -148,9 +142,9 @@ function toApiError(error: unknown): ORPCError<string, unknown> {
     return error;
   }
 
-  // Body malformado: el input ni siquiera se pudo parsear. Es un error
-  // del cliente (400), no una falla del servidor — antes de T2b lo era
-  // también (el handler de h3 respondía 400 VALIDATION_ERROR).
+  // Malformed body: the input could not even be parsed. It is an error of
+  // the client (400), not a failure of the server (before T2b it was one
+  // too: the h3 handler answered 400 VALIDATION_ERROR).
   if (error instanceof SyntaxError) {
     return new ORPCError("VALIDATION_ERROR", {
       status: 400,
@@ -159,7 +153,7 @@ function toApiError(error: unknown): ORPCError<string, unknown> {
     });
   }
 
-  // Errores de dominio: el mismo mapa que usaban los handlers H3.
+  // Domain errors: the same map the H3 handlers used.
   const { status, body } = mapDomainErrorToStatus(error);
   return new ORPCError(body.code, {
     status,
@@ -169,26 +163,27 @@ function toApiError(error: unknown): ORPCError<string, unknown> {
 }
 
 /**
- * Tipos del plugin de error, derivados de los que expone el handler: el
- * `init` de un plugin recibe las opciones del handler y puede registrar
- * interceptors de request.
+ * The types of the error plugin, derived from the ones the handler exposes:
+ * the `init` of a plugin receives the options of the handler and can
+ * register request interceptors.
  */
 type RpcHandlerPlugin = NonNullable<
   RPCHandlerOptions<RpcContext>["plugins"]
 >[number];
 
 /**
- * Plugin que arma la response de error.
+ * The plugin that builds the error response.
  *
- * El codec de oRPC (`StandardRPCCodec`) anida el error bajo `json`, que es
- * lo que espera el cliente de `@orpc/client`. La API, en cambio, siempre
- * mandó el error plano (`{ defined, code, status, message }`) y así lo leen
- * el frontend y las suites de integración: este plugin lo arma plano, en el
- * borde, sin cambiar el contrato de errores.
+ * The codec of oRPC (`StandardRPCCodec`) nests the error under `json`, which
+ * is what the client of `@orpc/client` expects. The API always sent the
+ * error flat (`{ defined, code, status, message }`) and that is how the
+ * frontend and the integration suites read it: this plugin builds it flat,
+ * at the edge, without changing the error contract.
  *
- * Es un interceptor de request (no de root): el `ResponseHeadersPlugin` es
- * de root, así que mergea los headers del contexto —el `Set-Cookie` de la
- * sesión— a la response que salga, sea de éxito o de error.
+ * It is a request interceptor (not a root one): the `ResponseHeadersPlugin`
+ * is a root one, so it merges the headers of the context (the `Set-Cookie`
+ * of the session) into the response that leaves, be it a success or an
+ * error.
  */
 const apiErrorEnvelopePlugin: RpcHandlerPlugin = {
   init(options) {
@@ -212,11 +207,12 @@ const apiErrorEnvelopePlugin: RpcHandlerPlugin = {
 };
 
 /**
- * Construye el servidor oRPC de la API.
+ * Builds the oRPC server of the API.
  *
- * El router se arma con `implement(rootContract)`: las procedures se
- * implementan contra el contract, así que el input se valida con el schema
- * del contract y el output se valida contra el mismo schema.
+ * The router is built with `implement(rootContract)`: the procedures are
+ * implemented against the contract, so the input is validated with the
+ * schema of the contract and the output is validated against the same
+ * schema.
  */
 export function createRpcServer(deps: RpcServerDependencies): RpcServer {
   const impl = implement(rootContract).$context<RpcContext>();

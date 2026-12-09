@@ -125,7 +125,7 @@ if (missing.length > 0 || extra.length > 0) {
 }
 
 const file = `/**
- * The vendored Keyline Icons subset — GENERATED FILE, do not edit by hand.
+ * The vendored Keyline Icons subset: GENERATED FILE, do not edit by hand.
  *
  * Source: ${SOURCE_PACKAGE} (MIT). Regenerate it with \`bun run vendor:icons\`
  * (app/shared/vendor/icons/vendor-keyline-icons.mjs).

@@ -143,11 +143,14 @@ onUnmounted(stopResendTimer);
 
     <!-- The only primary action of the screen (DESIGN.md §6). While it is
          disabled the button drops to the neutral fill, because a faded green
-         with its white label would not pass the contrast of DESIGN.md §2.4. -->
+         with its white label would not pass the contrast of DESIGN.md §2.4.
+         The drawn height is the 32 px of a normal button and the touch
+         target reaches 44 px (R-03). -->
     <button
       type="button"
       :disabled="!canVerify"
-      class="mt-6 h-8 w-full rounded-md bg-primary text-sm font-semibold text-primary-foreground transition duration-100 ease-out hover:bg-primary-hover active:scale-[0.97] disabled:cursor-not-allowed disabled:bg-fill disabled:text-text-secondary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
+      class="relative mt-6 h-8 w-full rounded-md bg-primary text-sm font-semibold text-primary-foreground transition duration-100 ease-out hover:bg-primary-hover active:scale-[0.97] disabled:cursor-not-allowed disabled:bg-fill disabled:text-text-secondary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus after:absolute after:inset-y-[-6px] after:left-0 after:right-0 after:content-['']"
+      data-testid="verify-code"
       @click="onVerify"
     >
       {{ t('auth.verify') }}
@@ -193,6 +196,23 @@ onUnmounted(stopResendTimer);
   font-size: var(--text-base);
   font-weight: 600;
   letter-spacing: 0;
+}
+
+/*
+ * The cells are the touch target of the code (R-03). Six cells of 32 px
+ * with an 8 px gap cannot carry a 44 px wide target without overlapping
+ * each other, so on the small screens they are drawn at 44 px and the gap
+ * shrinks to 4 px. The desktop keeps the 32 px of DESIGN.md §4.
+ */
+@media (max-width: 767px) {
+  .auth-otp :deep(div) {
+    gap: 4px;
+  }
+
+  .auth-otp :deep(input) {
+    width: 44px;
+    height: 44px;
+  }
 }
 
 .auth-otp :deep(input:focus-visible) {

@@ -11,10 +11,10 @@ export interface GetProjectDependencies {
 }
 
 /**
- * Caso de uso: leer un proyecto por id.
+ * The use case: read a project by id.
  *
- * Devuelve `null` si el proyecto no existe, fue borrado o es de otro
- * usuario (el repositorio filtra siempre por usuario).
+ * It returns `null` if the project does not exist, was deleted or belongs
+ * to another user (the repository always filters by user).
  */
 export class GetProject {
   constructor(private readonly deps: GetProjectDependencies) {}

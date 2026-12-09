@@ -32,23 +32,18 @@ export interface CreateProjectDependencies {
 const RATE_PATTERN = /^\d+(\.\d{1,4})?$/;
 
 /**
- * Caso de uso: crear un proyecto.
+ * The use case: create a project.
  *
- * Pasos:
- * 1. Validar el input (el contrato ya lo hace, pero un caller directo —un
- *    seeder, un job— puede saltárselo).
- * 2. Normalizar la clave (trim + mayúsculas) y comprobar el formato de
- *    PRD-v5 §8.1: 2 a 5 letras mayúsculas.
- * 3. Comprobar que la clave esté libre entre los proyectos del usuario. La
- *    unicidad la impone el índice `uq_project_user_key`; esta comprobación
- *    existe para poder responder 409 con un mensaje claro en lugar de
- *    dejar que la base rechace el INSERT.
- * 4. Insertar al final de la lista del usuario (`order` = último + 1).
+ * The validation of the contract is repeated here (defence in depth: a
+ * direct caller, a seeder or a job, can skip it), the key is normalised
+ * (trim and uppercase) and checked against PRD-v5 §8.1, and the uniqueness
+ * is checked before the insert so the conflict can be answered with a 409
+ * instead of letting the database refuse the INSERT.
  *
- * La clave no se puede cambiar después (es el prefijo del identificador de
- * las tareas del proyecto, D-v5-6), y la tarifa que se guarda es la del
- * proyecto: la tarifa efectiva se resuelve por cascada y se copia a la
- * entrada de tiempo cuando se cierra (D-v5-8).
+ * The key cannot change afterwards (it is the prefix of the task identifier
+ * of the project, D-v5-6), and the rate that is stored is the one of the
+ * project: the effective rate is resolved by cascade and is copied to the
+ * time entry when it closes (D-v5-8).
  */
 export class CreateProject {
   constructor(private readonly deps: CreateProjectDependencies) {}

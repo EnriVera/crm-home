@@ -1,51 +1,53 @@
 import { sql, type Kysely } from "kysely";
 
 /**
- * Migración `007_types_multi_module` — type_module TEXT → type_modules TEXT[].
+ * Migration `007_types_multi_module`: type_module TEXT becomes
+ * type_modules TEXT[].
  *
- * Razón: un `type` puede pertenecer a N módulos a la vez (ej. "Diseño" usable
- * tanto en el form de tareas como en el de ingresos). Si la lista está
- * vacía, el type aplica a TODOS los módulos (semántica "all modules").
+ * The reason: a `type` can belong to N modules at once (for example
+ * "Diseño" usable in the form of tasks and in the one of incomes). When the
+ * list is empty the type applies to EVERY module (the all-modules
+ * semantics).
  *
- * Cambios:
+ * The changes:
  *   1. ADD COLUMN type_modules TEXT[] NOT NULL DEFAULT '{}'
- *   2. Backfill: para cada row existente, type_modules = CASE WHEN
- *      LOWER(type_module) IN (set_cerrado) THEN [LOWER(type_module)]
- *      ELSE '{}' END. Legacy data con módulos fuera del set (ej.
- *      "Clients" del seed anterior a D-SA9) cae al array vacío
- *      (all-modules) en vez de fallar el CHECK.
- *   3. CHECK constraint: cada elemento del array pertenece al set
- *      cerrado, o el array es '{}' (all-modules).
+ *   2. Backfill: for every existing row, type_modules = CASE WHEN
+ *      LOWER(type_module) IN (closed set) THEN [LOWER(type_module)]
+ *      ELSE '{}' END. Legacy data with a module outside the set (the
+ *      "Clients" of the seed before D-SA9) falls to the empty array
+ *      (all-modules) instead of breaking the CHECK.
+ *   3. CHECK constraint: every element of the array belongs to the closed
+ *      set, or the array is '{}' (all-modules).
  *   4. DROP COLUMN type_module
  *
- * Nota sobre el backfill:
- *   - El down (revert) recrea `type_module` con el primer elemento
- *     del array. Si el array está vacío, queda NULL (no hay
- *     "all modules" en el modelo viejo).
- *   - LOWER() normaliza mayúsculas (el set cerrado es lowercase).
+ * A note on the backfill:
+ *   - The down (the revert) recreates `type_module` with the first element
+ *     of the array. When the array is empty it stays NULL (the old model
+ *     has no "all modules").
+ *   - LOWER() normalises the case (the closed set is lowercase).
  *
- * Nota posterior (S4): el set cerrado de esta migración usaba
- * `schedules` para el TIMER. La migración `010b_type_modules_time`
- * renombra ese módulo a `time` y actualiza las filas: el set vigente es
- * `{tasks, incomes, expenses, time}`. Esta migración no se toca —ya corrió
- * en todas las bases— y la 010b es la que deja el esquema en su estado
- * actual.
+ * A later note (S4): the closed set of this migration used `schedules` for
+ * the TIMER. The migration `010b_type_modules_time` renames that module to
+ * `time` and updates the rows: the set in force is
+ * `{tasks, incomes, expenses, time}`. This migration is not touched (it
+ * already ran on every database) and the 010b is the one that leaves the
+ * schema in its current state.
  */
 const TYPE_MODULES_CLOSED_SET = ["tasks", "incomes", "expenses", "schedules"];
 
 export async function up(db: Kysely<unknown>): Promise<void> {
- // 1. Nueva columna con default vacío (types nuevos = "all modules" por default).
+ // 1. New column with an empty default (new types are "all modules" by default).
  await sql`
     ALTER TABLE types
       ADD COLUMN type_modules TEXT[] NOT NULL DEFAULT '{}'::TEXT[]
   `.execute(db);
 
- // 2. Backfill desde type_module (existe desde migration 001).
- //    - Si el valor lowercase ∈ set cerrado, persistir como [modulo].
- //    - Si NO (legacy data con módulos como "Tasks" o "Clients" del
- //      seed anterior a D-SA9), mapear a '{}' (all-modules). Esto
- //      permite que el CHECK constraint acepte el row sin perderlo.
- //    - LOWER() normaliza mayúsculas (el set cerrado es lowercase).
+ // 2. Backfill from type_module (it exists since migration 001).
+ //    - If the lowercase value is in the closed set, store it as [module].
+ //    - If it is not (legacy data with modules like "Tasks" or "Clients"
+ //      of the seed before D-SA9), map it to '{}' (all-modules). That
+ //      lets the CHECK constraint accept the row without losing it.
+ //    - LOWER() normalises the case (the closed set is lowercase).
  await sql`
     UPDATE types
       SET type_modules = CASE
@@ -56,9 +58,9 @@ export async function up(db: Kysely<unknown>): Promise<void> {
       WHERE type_module IS NOT NULL
   `.execute(db);
 
- // 3. CHECK constraint: cada elemento del array ∈ set cerrado, o array vacío.
- //    El array vacío '{}' queda fuera del CHECK (all-modules es semántica
- //    válida, no es un módulo específico).
+ // 3. CHECK constraint: every element of the array is in the closed set,
+ //    or the array is empty. The empty array '{}' stays outside the CHECK
+ //    (all-modules is a valid semantics, it is not a specific module).
  await sql`
     ALTER TABLE types
       ADD CONSTRAINT type_modules_in_closed_set
@@ -68,13 +70,14 @@ export async function up(db: Kysely<unknown>): Promise<void> {
       )
   `.execute(db);
 
- // 4. Drop la columna vieja.
+ // 4. Drop the old column.
  await sql`ALTER TABLE types DROP COLUMN type_module`.execute(db);
 }
 
 export async function down(db: Kysely<unknown>): Promise<void> {
- // Revert: recrear type_module con el primer elemento del array.
- // Si el array está vacío, queda NULL (no hay "all modules" en el modelo viejo).
+ // Revert: recreate type_module with the first element of the array.
+ // When the array is empty it stays NULL (the old model has no "all
+ // modules").
  await sql`
     ALTER TABLE types
       ADD COLUMN type_module TEXT

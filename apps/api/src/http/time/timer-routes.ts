@@ -15,12 +15,12 @@ import type { ProcedureOptions } from "../rpc-context";
 import { requireUserId } from "../request-user";
 
 /**
- * Procedures oRPC del TIMER de /time (PRD-v4 §8.5).
+ * The oRPC procedures of the TIMER of /time (PRD-v4 §8.5).
  *
- * El namespace `time` es el timer (barra, historial y gráfica). El
- * namespace `schedules` es otro contexto —las reglas recurrentes de
- * cobro— y vive en `../schedules/schedules-routes.ts` (S4: una palabra,
- * un significado).
+ * The namespace `time` is the timer (bar, history and chart). The
+ * namespace `schedules` is another context (the recurring billing rules)
+ * and it lives in `../schedules/schedules-routes.ts` (S4: one word, one
+ * meaning).
  */
 
 export interface TimerRouteDependencies {
@@ -36,8 +36,8 @@ type StopTimerInput = z.infer<typeof stopTimerInputSchema>;
 type HeartbeatTimerInput = z.infer<typeof heartbeatTimerInputSchema>;
 type ListTimerRunsInput = z.infer<typeof listTimerRunsInputSchema>;
 
-// Los schemas de entrada vienen del contrato (`@crm/contract`): la
-// API no re-declara lo que el contrato ya define.
+// The input schemas come from the contract (`@crm/contract`): the API does
+// not re-declare what the contract already defines.
 
 function mapTimerRunToContract(row: TimerRunRow) {
   return {

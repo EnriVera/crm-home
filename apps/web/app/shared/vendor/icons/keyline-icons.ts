@@ -1,5 +1,5 @@
 /**
- * The vendored Keyline Icons subset — GENERATED FILE, do not edit by hand.
+ * The vendored Keyline Icons subset: GENERATED FILE, do not edit by hand.
  *
  * Source: @iconify-json/keyline-icons (MIT). Regenerate it with `bun run vendor:icons`
  * (app/shared/vendor/icons/vendor-keyline-icons.mjs).

@@ -19,7 +19,9 @@ export default defineI18nConfig(() => ({
         config: "Configuración",
       },
       shell: {
-        sidebar: "Panel lateral",
+        navLabel: "Navegación principal",
+        sidebarCollapse: "Contraer el panel lateral",
+        sidebarExpand: "Expandir el panel lateral",
         sidebarResize: "Redimensionar el panel lateral",
         themeToLight: "Usar tema claro",
         themeToDark: "Usar tema oscuro",
@@ -134,7 +136,7 @@ export default defineI18nConfig(() => ({
           perfil: "Perfil",
           perfilSubtitle: "Tu perfil y tu sesión",
           apariencia: "Apariencia",
-          aparienciaSubtitle: "El tema y las paletas de la interfaz",
+          aparienciaSubtitle: "Cómo se ve tu estudio en la app",
           estados: "Estados de tarea",
           estadosSubtitle: "Estados de las columnas del tablero de tareas",
           tipos: "Tipos",
@@ -162,7 +164,7 @@ export default defineI18nConfig(() => ({
           saveError: "No pudimos guardar tus datos. Probá de nuevo.",
         },
         appearance: {
-          title: "Apariencia",
+          title: "Tema y paletas",
           subtitle: "Elegí cómo querés ver la interfaz",
           themeLabel: "Tema",
           paletteLabel: "Paleta",

@@ -12,15 +12,15 @@ export interface RemoveProjectDependencies {
 }
 
 /**
- * Caso de uso: borrar un proyecto (soft-delete).
+ * The use case: delete a project (soft-delete).
  *
- * A diferencia de `archive`, acá el proyecto sale de la tabla para toda
- * lectura: el repositorio setea `proj_deleted_at`. Es la misma convención
- * que el resto de las entidades del repositorio.
+ * Unlike `archive`, here the project leaves the table for every read: the
+ * repository sets `proj_deleted_at`. It is the same convention as the rest
+ * of the entities of the repository.
  *
- * Una consecuencia del índice `uq_project_user_key` (PRD-v5 §12.2), que
- * sólo cubre los proyectos no borrados: al borrar un proyecto su clave
- * queda libre y otro proyecto puede usarla.
+ * One consequence of the index `uq_project_user_key` (PRD-v5 §12.2), which
+ * only covers the projects that are not deleted: when a project is deleted
+ * its key is free and another project can use it.
  */
 export class RemoveProject {
   constructor(private readonly deps: RemoveProjectDependencies) {}

@@ -1,50 +1,50 @@
 import type { H3Event } from "h3";
 
 /**
- * El contexto oRPC de la API.
+ * The oRPC context of the API.
  *
- * Antes este módulo era el *bridge* entre el protocolo oRPC y los handlers
- * `H3Event`: materializaba un evento híbrido (`buildH3EventFromBase`),
- * invocaba el handler y normalizaba su respuesta (`invokeH3HandlerAndParse`).
- * Todo eso murió con la tabla de dispatch manual de `router.ts` (T2b): los
- * doce namespaces los sirve el servidor oRPC (`rpc-server.ts`), y una
- * procedure oRPC recibe su input como argumento — no necesita un `H3Event`.
+ * This module used to be the *bridge* between the oRPC protocol and the
+ * `H3Event` handlers: it materialised a hybrid event
+ * (`buildH3EventFromBase`), called the handler and normalised its response
+ * (`invokeH3HandlerAndParse`). All of that died with the manual dispatch
+ * table of `router.ts` (T2b): the twelve namespaces are served by the oRPC
+ * server (`rpc-server.ts`), and an oRPC procedure takes its input as an
+ * argument, it does not need an `H3Event`.
  *
- * Lo que queda es el contexto: lo que el request trae (headers, cookies) y
- * lo que la respuesta lleva (los `Set-Cookie`).
+ * What is left is the context: what the request carries (headers, cookies)
+ * and what the response carries (the `Set-Cookie`).
  *
- * El nombre del archivo acompaña lo que hace: `rpc-context.ts` (antes
- * `orpc-bridge.ts`, que ya no bridgea nada).
+ * The name of the file follows what it does: `rpc-context.ts` (before it was
+ * `orpc-bridge.ts`, which no longer bridges anything).
  */
-
-/** Lo que una procedure oRPC recibe como contexto. */
 export interface RpcContext {
-  /** Headers del request original (lowercase keys). */
+  /** The headers of the original request (lowercase keys). */
   readonly reqHeaders: Record<string, string>;
-  /** Cookies del request original parseadas (clave → valor). */
+  /** The cookies of the original request, parsed (key to value). */
   readonly cookies: Record<string, string>;
   /**
-   * Headers de la respuesta. Acá viaja el `Set-Cookie` de la sesión: una
-   * procedure no devuelve headers, los escribe en el contexto y el
-   * `ResponseHeadersPlugin` los merges a la response final.
+   * The headers of the response. The `Set-Cookie` of the session travels
+   * here: a procedure does not return headers, it writes them in the
+   * context and the `ResponseHeadersPlugin` merges them into the final
+   * response.
    */
   readonly resHeaders: Headers;
   /**
-   * El `userId` del request, resuelto desde la cookie de sesión.
+   * The `userId` of the request, resolved from the session cookie.
    *
-   * Es lazy a propósito: los procedures de `auth` leen la cookie ellos
-   * mismos (y no necesitan un lookup a la base), y una request que no
-   * matchea ninguna procedure no lo paga. La resolución se memoiza para
-   * que una request no pegue a la base dos veces.
+   * It is lazy on purpose: the procedures of `auth` read the cookie
+   * themselves (and they need no lookup in the database), and a request
+   * that matches no procedure does not pay for it. The resolution is
+   * memoised so a request does not hit the database twice.
    *
-   * `null` = no hay cookie de sesión, o la sesión no es válida.
+   * `null` = there is no session cookie, or the session is not valid.
    */
   resolveUserId(): Promise<string | null>;
 }
 
 /**
- * Las opciones que oRPC le pasa a una procedure: el input ya validado por
- * el schema del contract y el contexto de la request.
+ * The options that oRPC passes to a procedure: the input already validated
+ * by the schema of the contract and the context of the request.
  */
 export interface ProcedureOptions<TInput> {
   input: TInput;
@@ -52,10 +52,10 @@ export interface ProcedureOptions<TInput> {
 }
 
 /**
- * Arma el contexto oRPC de una request de h3.
+ * Builds the oRPC context of a request of h3.
  *
- * `resolveUserId` es el callback que sabe leer la sesión (lo inyecta el
- * router, que tiene el caso de uso `GetSession`).
+ * `resolveUserId` is the callback that knows how to read the session (the
+ * router injects it, and the router holds the `GetSession` use case).
  */
 export function createRpcContext(
   event: H3Event,
@@ -75,7 +75,7 @@ export function createRpcContext(
 }
 
 /**
- * Extrae los headers del H3Event base en un objeto lowercase-keyed.
+ * Extracts the headers of the base H3Event into a lowercase-keyed object.
  */
 export function extractHeadersFromH3Event(
   event: H3Event,
@@ -92,7 +92,7 @@ export function extractHeadersFromH3Event(
 }
 
 /**
- * Parsea el header `cookie` del H3Event base en un objeto clave→valor.
+ * Parses the `cookie` header of the base H3Event into a key to value object.
  */
 export function extractCookiesFromH3Event(
   event: H3Event,

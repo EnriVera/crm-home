@@ -16,8 +16,8 @@ import type { ProcedureOptions } from "../rpc-context";
 import { requireUserId } from "../request-user";
 
 /**
- * Procedures oRPC del contexto `schedules` (las reglas recurrentes de
- * cobro — NO el timer, que vive bajo `timers`).
+ * The oRPC procedures of the `schedules` context (the recurring billing
+ * rules, NOT the timer, which lives under `timers`).
  */
 
 export interface SchedulesRouteDependencies {
@@ -34,10 +34,10 @@ type RemoveScheduleInput = z.infer<typeof removeScheduleInputSchema>;
 type GetScheduleInput = z.infer<typeof getScheduleInputSchema>;
 
 /**
- * `sche_next_run_date` es una columna DATE: el driver de Postgres la
- * devuelve como `Date` (aunque el tipo del dominio dice `string`). El
- * contrato lo declara como string — el wire de antes era un ISO string —
- * así que se normaliza acá para que el output siga siendo el de siempre.
+ * `sche_next_run_date` is a DATE column: the driver of Postgres returns it
+ * as a `Date` (although the type of the domain says `string`). The
+ * contract declares it as a string (the wire of before was an ISO
+ * string), so it is normalised here for the output to stay the same.
  */
 function toWireDate(value: unknown): string {
   return value instanceof Date ? value.toISOString() : String(value);

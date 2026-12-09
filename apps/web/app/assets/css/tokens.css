@@ -1,5 +1,5 @@
 /*
- * DESIGN.md §2 — the single source of truth for colour, elevation and shape.
+ * DESIGN.md §2: the single source of truth for colour, elevation and shape.
  *
  * Rules of the file (DESIGN.md §2, §4, §5):
  *  - Every colour is a semantic token declared here; no component hardcodes one.
@@ -23,7 +23,7 @@
    A derived token used to be `color-mix(in oklch, var(--background),
    var(--mix-black) 3%)`: the anchor carried the hue and the browsers did not
    agree on what to do with it. A hue of `0` with chroma `0` is a real 0° and
-   gets interpolated, which rotated every derived token toward yellow — the
+   gets interpolated, which rotated every derived token toward yellow: the
    dark `--primary-hover` resolved to hue 116.67° instead of 149.57°, measured
    in Chromium (611c827). A hue of `none` is powerless but not portable: the
    `zone` of the Tokyo palette painted reddish (`[227, 220, 222]` instead of
@@ -32,11 +32,11 @@
 
    The relative colour syntax states the intent instead of interpolating
    anything: `oklch(from var(--background) calc(l - 0.03) c h)` is the same
-   colour — same hue, same chroma — with a step of lightness. Both browsers
+   colour (same hue, same chroma) with a step of lightness. Both browsers
    resolve it to the same value. */
 
 /* ---------------------------------------------------------------------------
- * Neutro — the default palette (DESIGN.md §2.1).
+ * Neutro: the default palette (DESIGN.md §2.1).
  * Without `data-palette` the app is Neutro.
  * ------------------------------------------------------------------------- */
 :root,
@@ -183,7 +183,7 @@
 }
 
 /* ---------------------------------------------------------------------------
- * Neutro — dark mode (DESIGN.md §2.1).
+ * Neutro: dark mode (DESIGN.md §2.1).
  * ------------------------------------------------------------------------- */
 :root.dark,
 :root[data-palette="neutro"].dark {
@@ -203,7 +203,7 @@
      land on the §2.1 values (zone 0.205, fill 0.29, hover 0.25) and the
      `primary-hover` is the primary with a 26 % of white (it was 22 %: the
      Solarized palette needed a lighter `primary-text` to reach 4.5:1 on
-     `selected`) — L 0.7948, C 0.1421, H 149.57 ≈ #4ade80. */
+     `selected`): L 0.7948, C 0.1421, H 149.57 ≈ #4ade80. */
   --zone: oklch(from var(--background) calc(l + 0.02) c h);
   --fill: oklch(from var(--surface) calc(l + 0.045) c h);
   --hover: oklch(from var(--surface) calc(l + 0.005) c h);

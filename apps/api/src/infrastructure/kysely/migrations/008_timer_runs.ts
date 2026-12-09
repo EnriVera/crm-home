@@ -1,31 +1,33 @@
 import { sql, type Kysely } from "kysely";
 
 /**
- * Migración `008_timer_runs` — módulo /time (el TIMER de PRD-v4 §8.5).
+ * Migration `008_timer_runs`: the module /time (the TIMER of PRD-v4 §8.5).
  *
- * El módulo `schedules` que ya existe (migración 006) es OTRO cosa: reglas
- * recurrentes de cobro (nombre + monto + cuenta + frecuencia). El timer del
- * PRD no tenía ninguna tabla, así que va en su propia.
+ * The module `schedules` that already exists (migration 006) is ANOTHER
+ * thing: the recurring billing rules (name + amount + account +
+ * frequency). The timer of the PRD had no table at all, so it goes in its
+ * own.
  *
- * (El módulo del timer se llama `/time` desde S4: antes esta cabecera
- * decía `/schedules`, que era el nombre del módulo `schedules` de la
- * migración 006.)
+ * (The module of the timer is called `/time` since S4: this header used to
+ * say `/schedules`, which was the name of the module `schedules` of
+ * migration 006.)
  *
- * Schema:
- * - Prefijo `timr_` (4 letras), como el resto de las tablas.
- * - Un registro por corrida del timer: `start`, `end` (NULL = corriendo),
- *   `duration_seconds` (calculada al cerrar) y `last_heartbeat`.
- * - `origin`: 'manual' | 'resumed' (PRD-v2 §11: una corrida reanudada).
- * - Los links (task / cliente / tipo / categoría) son opcionales: un timer
- *   libre se guarda sin ninguno (criterio de PRD-v2 §8.4).
- * - Esos links NO son FK: la migración 002 dropea y recrea `task`, `client`,
- *   `types` y `categories`, y una FK hacia ellas haría fallar ese test (y
- *   dejaría la tabla timer_run colgando). El borrado de las filas es
- *   lógico en todo el dominio, así que la integridad referencial la
- *   garantiza la aplicación. La FK a `user` sí se mantiene.
+ * The schema:
+ * - The prefix `timr_` (4 letters), like the rest of the tables.
+ * - One record per run of the timer: `start`, `end` (NULL = running),
+ *   `duration_seconds` (computed when it closes) and `last_heartbeat`.
+ * - `origin`: 'manual' or 'resumed' (PRD-v2 §11: a resumed run).
+ * - The links (task / client / type / category) are optional: a free timer
+ *   is stored without any of them (the criterion of PRD-v2 §8.4).
+ * - Those links are NOT foreign keys: migration 002 drops and recreates
+ *   `task`, `client`, `types` and `categories`, and a foreign key to them
+ *   would break that test (and leave the timer_run table hanging). The
+ *   deletion of the rows is logical all over the domain, so the
+ *   referential integrity is the application's job. The foreign key to
+ *   `user` does stay.
  *
- * El "un timer abierto" es un índice parcial: a lo sumo una fila con
- * `timr_end IS NULL` por usuario.
+ * The "one open timer" is a partial index: at most one row with
+ * `timr_end IS NULL` per user.
  */
 export async function up(db: Kysely<unknown>): Promise<void> {
   await sql`

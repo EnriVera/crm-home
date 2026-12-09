@@ -45,7 +45,9 @@ const highlights = ["brand.task", "brand.timer", "brand.finance"];
           </ul>
         </section>
 
-        <section class="mx-auto w-full max-w-sm rounded-xl bg-surface p-8 shadow-md">
+        <section
+          class="mx-auto w-full max-w-sm rounded-[var(--radius-lg)] bg-surface p-8 shadow-md"
+        >
           <RouterView />
         </section>
       </div>

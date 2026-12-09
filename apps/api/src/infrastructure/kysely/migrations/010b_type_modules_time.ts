@@ -1,77 +1,78 @@
 import { sql, type Kysely } from "kysely";
 
 /**
- * Migración `010b_type_modules_time` — el módulo del TIMER en el set
- * cerrado de `types.type_modules` pasa de `schedules` a `time` (S4: una
- * palabra, un significado).
+ * Migration `010b_type_modules_time`: the module of the TIMER in the closed
+ * set of `types.type_modules` goes from `schedules` to `time` (S4: one
+ * word, one meaning).
  *
- * Por qué:
- * - `schedules` en la base significaba el TIMER (el tipo "Evento" que
- *   siembra el usuario lo lleva), mientras `schedules` en el wire y en el
- *   frontend son las reglas recurrentes de cobro. La misma palabra, dos
- *   significados.
- * - `time` es el namespace del timer en todas las capas (el wire es
- *   `/rpc/time/*` y la pantalla es `/time`), así que el módulo de la base
- *   tiene que llamarse igual.
+ * The reason:
+ * - `schedules` in the database meant the TIMER (the type "Evento" the
+ *   user seeds carries), while `schedules` on the wire and in the frontend
+ *   are the recurring billing rules. The same word, two meanings.
+ * - `time` is the namespace of the timer in every layer (the wire is
+ *   `/rpc/time/*` and the screen is `/time`), so the module of the
+ *   database has to be called the same.
  *
- * Cambios:
- *   1. Se suelta la constraint `type_modules_in_closed_set` (la que
- *      acepta `schedules`).
- *   2. Backfill: toda fila que llevaba `schedules` pasa a llevar `time`.
- *   3. Se vuelve a poner la constraint, ahora con el set cerrado
+ * The changes:
+ *   1. The constraint `type_modules_in_closed_set` (the one that accepts
+ *      `schedules`) is dropped.
+ *   2. Backfill: every row that carried `schedules` carries `time` now.
+ *   3. The constraint is added again, now with the closed set
  *      `{tasks, incomes, expenses, time}`.
  *
- * Qué pasa con las filas:
- * - La que llevaba `schedules` (el tipo "Evento" del seed y los tipos que
- *   el usuario haya creado para el timer) queda con `time`: el mismo
- *   dato, con el nombre del módulo que corresponde.
- * - La que NO llevaba `schedules` (un tipo de tareas, de ingresos o de
- *   gastos; o un tipo sin módulos, que significa "aplica a todos") queda
- *   EXACTAMENTE como estaba: la migración no la toca.
- * - No se borra ni se crea ninguna fila: el cambio es de nombre de módulo.
+ * What happens to the rows:
+ * - The one that carried `schedules` (the "Evento" type of the seed and
+ *   the types the user may have created for the timer) ends with `time`:
+ *   the same data, with the name of the module that belongs to it.
+ * - The one that did NOT carry `schedules` (a type of tasks, of incomes
+ *   or of expenses, or a type without modules, which means "applies to
+ *   all") stays EXACTLY as it was: the migration does not touch it.
+ * - No row is deleted and no row is created: the change is the name of the
+ *   module.
  *
- * `schedules` deja de ser un módulo válido: las reglas recurrentes de
- * cobro todavía no tienen tipos, así que no hay un módulo que las
- * represente (cuando lo tengan, el set cerrado vuelve a crecer).
+ * `schedules` stops being a valid module: the recurring billing rules
+ * have no types yet, so there is no module that represents them (when
+ * they have them, the closed set grows again).
  *
- * Es **idempotente**: `DROP CONSTRAINT IF EXISTS` + el backfill (que es un
- * `array_replace`: la segunda vuelta no encuentra nada que cambiar) +
- * `ADD CONSTRAINT`. Se puede correr dos veces sobre la misma base sin
- * efecto.
+ * It is **idempotent**: `DROP CONSTRAINT IF EXISTS` plus the backfill
+ * (which is an `array_replace`: the second round finds nothing to change)
+ * plus `ADD CONSTRAINT`. It can run twice over the same database with no
+ * effect.
  *
- * El `down` devuelve todo: la constraint vuelve a aceptar `schedules` y
- * las filas que llevan `time` vuelven a llevar `schedules`.
+ * The `down` gives everything back: the constraint accepts `schedules`
+ * again and the rows that carry `time` carry `schedules` again.
  */
 
 /**
- * El set cerrado de módulos, en cada estado.
+ * The closed set of modules, in each state.
  *
- * El de "up" es el vigente: `time` es el timer. El de "down" es el
- * anterior a esta migración: `schedules` era el timer.
+ * The one of "up" is the one in force: `time` is the timer. The one of
+ * "down" is the one before this migration: `schedules` was the timer.
  */
 const TYPE_MODULES_UP = ["tasks", "incomes", "expenses", "time"];
 const TYPE_MODULES_DOWN = ["tasks", "incomes", "expenses", "schedules"];
 
-/** La constraint que define el set cerrado (mismo nombre que en la 007). */
+/** The constraint that defines the closed set (the same name as in the 007). */
 const CONSTRAINT_NAME = "type_modules_in_closed_set";
 
 export async function up(db: Kysely<unknown>): Promise<void> {
-  // 1. La constraint vieja (la que acepta `schedules`) estorba: `time`
-  //    todavía no es un módulo válido y el backfill no podría escribirlo.
+  // 1. The old constraint (the one that accepts `schedules`) is in the
+  //    way: `time` is not a valid module yet and the backfill could not
+  //    write it.
   await sql`ALTER TABLE types DROP CONSTRAINT IF EXISTS ${sql.id(CONSTRAINT_NAME)}`.execute(
     db,
   );
 
-  // 2. Backfill: `schedules` → `time`. `array_replace` cambia el
-  //    elemento y deja el resto del array como estaba (un type con
-  //    `['schedules','tasks']` queda `['time','tasks']`).
+  // 2. Backfill: `schedules` becomes `time`. `array_replace` changes the
+  //    element and leaves the rest of the array as it was (a type with
+  //    `['schedules','tasks']` ends with `['time','tasks']`).
   await sql`
     UPDATE types
       SET type_modules = array_replace(type_modules, 'schedules', 'time')
       WHERE 'schedules' = ANY(type_modules)
   `.execute(db);
 
-  // 3. La constraint nueva: el set cerrado con `time`.
+  // 3. The new constraint: the closed set with `time`.
   await sql`
     ALTER TABLE types
       ADD CONSTRAINT ${sql.id(CONSTRAINT_NAME)}
@@ -83,9 +84,9 @@ export async function up(db: Kysely<unknown>): Promise<void> {
 }
 
 export async function down(db: Kysely<unknown>): Promise<void> {
-  // El camino inverso: primero se suelta la constraint (para poder
-  // escribir `schedules`), después se renombra y al final se vuelve a
-  // poner la constraint vieja.
+  // The way back: first the constraint is dropped (to be able to write
+  // `schedules`), then the rename happens and at the end the old
+  // constraint is added again.
   await sql`ALTER TABLE types DROP CONSTRAINT IF EXISTS ${sql.id(CONSTRAINT_NAME)}`.execute(
     db,
   );

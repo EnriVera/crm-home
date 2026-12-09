@@ -24,7 +24,7 @@ export interface UserTable {
  user_email: string;
  user_name: string;
  user_theme: string;
- /** Estudio del usuario (perfil editable). NULL = sin definir. */
+ /** The studio of the user (editable profile). NULL = not defined. */
  user_studio: string | null;
  user_sino_emailverificado: number;
  user_accepted_terms_at: Date | null;
@@ -70,7 +70,7 @@ export interface TaskStateTable {
  tast_user_id: string;
  tast_name: string;
  tast_order: number;
- /** Token de color del design system (data-blue…data-gray). NULL = sin definir. */
+ /** The colour token of the design system (data-blue to data-gray). NULL = not defined. */
  tast_color: string | null;
  tast_created_at: Generated<Date>;
  tast_deleted_at: Date | null;
@@ -83,7 +83,7 @@ export interface AccountsTable {
  acco_icon: string | null;
  acco_color: string | null;
  acco_curr_id: string;
- acco_initial_amount: string; // NUMERIC(19,4) llega como string de pg driver
+ acco_initial_amount: string; // NUMERIC(19,4) arrives as a string from the pg driver
  acco_created_at: Generated<Date>;
  acco_deleted_at: Date | null;
 }
@@ -93,13 +93,13 @@ export interface TypesTable {
  type_user_id: string;
  type_name: string;
  /**
-  * Array de módulos a los que pertenece el type. Vacío `{}` = "aplica a
-  * todos los módulos" (semántica all-modules). Cada elemento ∈
-  * `{tasks, incomes, expenses, time}` enforced por CHECK en
-  * migration 007 y renombrado en la 010b (`schedules` → `time`).
+  * The array of modules the type belongs to. Empty `{}` means "applies to
+  * every module" (the all-modules semantics). Every element is in
+  * `{tasks, incomes, expenses, time}`, enforced by the CHECK of migration
+  * 007 and renamed in the 010b (`schedules` becomes `time`).
   */
  type_modules: string[];
- /** Token de color del design system (data-blue…data-gray). NULL = sin definir. */
+ /** The colour token of the design system (data-blue to data-gray). NULL = not defined. */
  type_color: string | null;
  type_created_at: Generated<Date>;
  type_deleted_at: Date | null;
@@ -110,7 +110,7 @@ export interface CategoriesTable {
  cate_user_id: string;
  cate_name: string;
  cate_type_id: string;
- /** Token de color del design system (data-blue…data-gray). NULL = sin definir. */
+ /** The colour token of the design system (data-blue to data-gray). NULL = not defined. */
  cate_color: string | null;
  cate_created_at: Generated<Date>;
  cate_deleted_at: Date | null;
@@ -138,15 +138,15 @@ export interface ProjectTable {
  proj_clie_id: string | null;
  /** planned | active | paused | completed | canceled. */
  proj_status: string;
- /** pg devuelve las columnas DATE como Date. */
+ /** pg returns the DATE columns as Date. */
  proj_start_date: Date | null;
  proj_target_date: Date | null;
  proj_color: string | null;
  proj_icon: string | null;
- /** NUMERIC(19,4) llega como string de pg driver. */
+ /** NUMERIC(19,4) arrives as a string from the pg driver. */
  proj_hourly_rate: string | null;
  proj_order: number;
- /** The counter of the task identifiers: DEFAULT 1, lo consume la unidad de tareas. */
+ /** The counter of the task identifiers: DEFAULT 1, the unit of tasks consumes it. */
  proj_next_number: Generated<number>;
  proj_created_at: Generated<Date>;
  proj_updated_at: Generated<Date>;
@@ -157,11 +157,11 @@ export interface IncomeTable {
  inco_id: string;
  inco_user_id: string;
  inco_acco_id: string;
- inco_amount: string; // NUMERIC(19,4) llega como string de pg driver
+ inco_amount: string; // NUMERIC(19,4) arrives as a string from the pg driver
  inco_currency_id: string;
  inco_description: string | null;
  inco_category: string | null;
- inco_date: Date; // pg devuelve las columnas DATE como Date
+ inco_date: Date; // pg returns the DATE columns as Date
  inco_created_at: Generated<Date>;
  inco_updated_at: Generated<Date>;
  inco_deleted_at: Date | null;
@@ -175,7 +175,7 @@ export interface ExpenseTable {
  expe_currency_id: string;
  expe_description: string | null;
  expe_category: string | null;
- expe_date: Date; // pg devuelve las columnas DATE como Date
+ expe_date: Date; // pg returns the DATE columns as Date
  expe_receipt_url: string | null;
  expe_created_at: Generated<Date>;
  expe_updated_at: Generated<Date>;
@@ -190,7 +190,7 @@ export interface TransferTable {
  tran_amount: string;
  tran_currency_id: string;
  tran_description: string | null;
- tran_date: Date; // pg devuelve las columnas DATE como Date
+ tran_date: Date; // pg returns the DATE columns as Date
  tran_created_at: Generated<Date>;
  tran_deleted_at: Date | null;
 }
@@ -247,13 +247,13 @@ export interface TaskTable {
  task_clie_id: string | null;
  /**
   * The type of the task. NULL = the task has no type (PRD-v5 §12.1-3:
-  * the type is optional — quick capture must not be blocked by it).
+  * the type is optional, quick capture must not be blocked by it).
   */
  task_type_id: string | null;
  task_cate_id: string | null;
  task_tast_id: string;
  task_kanban_order: number;
- /** Vencimiento (TIMESTAMPTZ). NULL = la task no vence. */
+ /** The deadline (TIMESTAMPTZ). NULL = the task has no deadline. */
  task_due_date: Date | null;
  task_created_at: Generated<Date>;
  task_updated_at: Generated<Date>;
@@ -305,8 +305,8 @@ export interface DatabaseSchema {
 
 export type Database = Kysely<DatabaseSchema>;
 
-// Adapter kysely (D4): lazy por construcción — NO se instancia en el
-// arranque; el composition root lo invoca bajo demanda.
+// The kysely adapter (D4): lazy by construction, it is NOT instantiated at
+// startup; the composition root calls it on demand.
 export function createDatabase(
  url: string = process.env.DATABASE_URL ?? "",
 ): Database {

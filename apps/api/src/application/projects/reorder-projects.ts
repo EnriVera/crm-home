@@ -15,19 +15,18 @@ export interface ReorderProjectsDependencies {
 }
 
 /**
- * Caso de uso: reordenar los proyectos del usuario.
+ * The use case: reorder the projects of the user.
  *
- * A diferencia del reorder de las columnas del kanban, acá el reorden es
- * parcial: el usuario mueve un proyecto entre los que ve y el resto queda
- * como estaba. Por eso no se exige que el set de ids cubra todos los
- * proyectos.
+ * Unlike the reorder of the kanban columns, the reorder here is partial:
+ * the user moves a project among the ones they see and the rest stays as it
+ * was. That is why the set of ids does not have to cover every project.
  *
- * Los ids que no pertenecen al usuario (o que no existen) se rechazan antes
- * de escribir: un reorden parcial que se aplicara a medias dejaría la
- * lista en un estado que el usuario no pidió.
+ * The ids that do not belong to the user (or that do not exist) are
+ * rejected before writing: a partial reorder that was applied halfway
+ * would leave the list in a state the user did not ask for.
  *
- * La escritura corre dentro de una transacción: o se escriben todos los
- * órdenes o ninguno.
+ * The write runs inside a transaction: either every order is written or
+ * none.
  */
 export class ReorderProjects {
   constructor(private readonly deps: ReorderProjectsDependencies) {}

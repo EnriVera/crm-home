@@ -13,13 +13,13 @@ export interface UpdateTaskDependencies {
 }
 
 /**
- * Caso de uso: actualizar campos provistos en `patch` sobre una task existente.
- * Valida ownership por userId.
+ * The use case: update the fields given in `patch` over an existing task.
+ * It validates the ownership by userId.
  *
- * Regla de dominio: una task sin tipo no tiene categoría (la categoría
- * pertenece a un tipo). Por eso, cuando el patch quita el tipo, la
- * categoría se limpia con él — si no, la task quedaría con una categoría
- * de un tipo que ya no tiene.
+ * The rule of the domain: a task without type has no category (the
+ * category belongs to a type). That is why, when the patch removes the
+ * type, the category is cleared with it, otherwise the task would end with
+ * a category of a type it does not have any more.
  */
 export class UpdateTask {
   constructor(private readonly deps: UpdateTaskDependencies) {}

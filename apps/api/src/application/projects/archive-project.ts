@@ -12,16 +12,16 @@ export interface ArchiveProjectDependencies {
 }
 
 /**
- * Caso de uso: archivar un proyecto.
+ * The use case: archive a project.
  *
- * Archivar NO borra nada: el proyecto, sus tareas y el historial de sus
- * identificadores siguen ahí. Lo que cambia es el estado, que pasa a
- * `canceled` — el único estado de PRD-v5 §8.1 que significa "este proyecto
- * ya no está en juego" sin afirmar que el objetivo se haya cumplido (eso es
- * `completed`, y lo declara el usuario con `update`).
+ * Archiving deletes nothing: the project, its tasks and the history of its
+ * identifiers are still there. What changes is the status, which becomes
+ * `canceled`, the only status of PRD-v5 §8.1 that means "this project is
+ * not in play any more" without claiming that the goal was met (that is
+ * `completed`, and the user declares it with `update`).
  *
- * El estado es reversible: `update` con `proj_status` vuelve a poner el
- * proyecto en `active`.
+ * The status is reversible: `update` with `proj_status` puts the project
+ * back in `active`.
  */
 export class ArchiveProject {
   constructor(private readonly deps: ArchiveProjectDependencies) {}

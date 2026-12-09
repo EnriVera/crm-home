@@ -13,7 +13,7 @@ export interface ListProjectsDependencies {
 }
 
 /**
- * Caso de uso: listar los proyectos del usuario.
+ * The use case: list the projects of the user.
  *
  * The list is ordered by the manual order (`proj_order`), which is what the
  * `reorder` procedure writes. The search matches the name and the key, so

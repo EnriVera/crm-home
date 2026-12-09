@@ -14,15 +14,13 @@ import EditDrawer from "~/ui/organisms/edit-drawer.vue";
  * "Nueva tarea" / "Editar tarea" (PRD-v4 §9.2 lateral-derecho-tareas,
  * I-05 decision).
  *
- * The drawer edits exactly what the create/update API persists:
- * title (required), description (rich text), client (optional),
- * type (optional — PRD-v5 §12.1-3 made the type nullable so quick
- * capture is not blocked by it), the category cascade — Categoría stays
- * disabled until a type is picked (PRD-v2 §8.3 acceptance), loaded per
- * type via the legacy categories-by-type endpoint — and the due date.
+ * The drawer edits exactly what the create/update API persists: title
+ * (required), description (rich text), client (optional), type (optional
+ * and nullable since PRD-v5 §12.1-3), the category cascade (loaded per type
+ * through the legacy categories-by-type endpoint) and the due date.
  *
  * NOT in this drawer, per I-05: "Estado inicial" (tasks are always born
- * Pendiente — the kanban column "+" places them via task_tast_id) and
+ * Pendiente, placed by the kanban column "+" through task_tast_id) and
  * Attachments (Phase 2).
  */
 const props = defineProps<{
@@ -206,18 +204,16 @@ function onSubmit() {
           <label for="task-category" class="mb-1.5 block text-sm font-medium text-text">
             {{ t("tasks.drawer.category") }}
           </label>
-          <!--
-            Without a type there are no categories to offer (they come
-            from the type), so the select stays disabled. It does NOT
-            block the save any more: the task is saved without a
-            category (PRD-v5 §12.1-3).
-          -->
+          <!-- The categories come from the type, so without one there is
+               nothing to choose and the save is not blocked
+               (PRD-v5 §12.1-3). -->
           <select
             id="task-category"
             v-model="categoryId"
             class="h-10 w-full rounded-[var(--radius-sm)] border border-border bg-surface px-3 text-sm text-text outline-none transition-colors focus:border-accent disabled:cursor-not-allowed disabled:opacity-60"
             :disabled="!typeId"
             :title="!typeId ? t('tasks.drawer.categoryNeedsType') : undefined"
+            :aria-describedby="!typeId ? 'task-category-hint' : undefined"
             data-testid="task-category"
           >
             <option :value="null">{{ t("tasks.drawer.noCategory") }}</option>
@@ -229,6 +225,17 @@ function onSubmit() {
               {{ category.name }}
             </option>
           </select>
+          <!-- The state is perceivable and not only a tooltip: the title
+               attribute is not announced and does not exist on touch
+               (R-27). -->
+          <p
+            v-if="!typeId"
+            id="task-category-hint"
+            class="mt-1.5 text-xs text-text-2"
+            data-testid="task-category-hint"
+          >
+            {{ t("tasks.drawer.categoryNeedsType") }}
+          </p>
         </div>
       </div>
 

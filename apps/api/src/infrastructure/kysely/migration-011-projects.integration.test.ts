@@ -6,7 +6,7 @@ import type { Database } from "./database";
 import { down, up } from "./migrations/011_projects";
 
 /**
- * Migration `011_projects` — the table `project` (PRD-v5 §12.2).
+ * Migration `011_projects`: the table `project` (PRD-v5 §12.2).
  *
  * What is asserted here is the schema the repository's conventions demand
  * (S6), because the PRD wrote the table with the conventions of another
@@ -21,7 +21,7 @@ import { down, up } from "./migrations/011_projects";
 /** Signal to abort a transaction: Kysely rolls back when the callback throws. */
 class RollbackTransaction extends Error {}
 
-describeIntegration("migración 011: la tabla `project` (integration)", () => {
+describeIntegration("migration 011: the table `project` (integration)", () => {
   let db: Database;
 
   beforeAll(async () => {

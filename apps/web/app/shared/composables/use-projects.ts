@@ -27,8 +27,8 @@ import {
  * declares `status=active|paused|completed|all` for the route, and `all`
  * is the absence of a filter (the API answers every project, the `planned`
  * ones and the `canceled` ones included). The filter defaults to `all`, so
- * nothing is hidden by default and a project archived by `archive` — whose
- * status becomes `canceled` (L22) — stays visible.
+ * nothing is hidden by default and a project archived by `archive` (whose
+ * status becomes `canceled`, L22) stays visible.
  *
  * The list is filtered SERVER-side: the contract's `list` takes the status
  * and the search, and the search matches the name and the key, so a
