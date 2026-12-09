@@ -9,7 +9,12 @@ import type {
   EmailSendingRetry,
 } from "../../domain/ports/email-sending-repository";
 import { EmailSendError } from "./email-send-error";
-import { drainEmailSending } from "./drain-email-sending";
+import {
+  DEFAULT_CHUNK_SIZE,
+  DEFAULT_CONCURRENCY,
+  DEFAULT_LEASE_MS,
+  drainEmailSending,
+} from "./drain-email-sending";
 
 /**
  * Tests unitarios del drenador. Usa fakes de repositorio, sender y clock; no
@@ -326,8 +331,8 @@ describe("drainEmailSending", () => {
     });
 
     expect(repo.claimCalls).toHaveLength(2);
-    expect(repo.claimCalls[0]?.limit).toBe(20);
-    expect(repo.claimCalls[0]?.leaseMs).toBe(60_000);
+    expect(repo.claimCalls[0]?.limit).toBe(10);
+    expect(repo.claimCalls[0]?.leaseMs).toBe(120_000);
     expect(sender.sent[0]).toEqual({
       from: "auth@crmhome.app",
       to: "user@example.com",
@@ -556,11 +561,11 @@ describe("drainEmailSending", () => {
 
     expect(result.processed).toBe(25);
     expect(result.sent).toBe(25);
-    // Dos lotes con filas y un reclamo final vacío: el drenador sigue
+    // Tres lotes con filas y un reclamo final vacío: el drenador sigue
     // hasta que no queda nada reclamable.
-    expect(repo.claimCalls).toHaveLength(3);
-    expect(repo.claimCalls[0]?.limit).toBe(20);
-    expect(repo.claimCalls[1]?.limit).toBe(20);
+    expect(repo.claimCalls).toHaveLength(4);
+    expect(repo.claimCalls[0]?.limit).toBe(10);
+    expect(repo.claimCalls[1]?.limit).toBe(10);
     // Cada fila se cierra por separado.
     expect(repo.sentBatches).toHaveLength(25);
     expect(repo.sentBatches.every((batch) => batch.length === 1)).toBe(true);
@@ -777,5 +782,19 @@ describe("drainEmailSending", () => {
     // La fila que seguía en vuelo cuando venció el lease la pierde: hace
     // falta un lease que dure más que un envío (o renovar el lease).
     expect(repo.statusOf("slow")).toBe("pending");
+  });
+});
+
+describe("los defaults del drenador", () => {
+  // Lo que tarda el adapter SES en agotar sus timeouts: 5 s de conexión más
+  // 10 s de request. Si eso cambia, esta cota cambia con ello.
+  const WORST_CASE_SEND_MS = 15_000;
+
+  test("el lease por defecto aguanta el peor caso de un lote entero", () => {
+    const waves = Math.ceil(DEFAULT_CHUNK_SIZE / DEFAULT_CONCURRENCY);
+
+    expect(DEFAULT_LEASE_MS).toBeGreaterThanOrEqual(
+      2 * waves * WORST_CASE_SEND_MS,
+    );
   });
 });

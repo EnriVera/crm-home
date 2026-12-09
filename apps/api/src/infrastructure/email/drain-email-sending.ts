@@ -61,9 +61,12 @@ export interface DrainEmailSendingDeps {
 }
 
 const DEFAULT_LIMIT = 100;
-const DEFAULT_CHUNK_SIZE = 20;
-const DEFAULT_LEASE_MS = 60_000;
-const DEFAULT_CONCURRENCY = 5;
+// El lease tiene que aguantar el peor caso de un lote entero: olas × lo que
+// tarda el adapter en agotar sus timeouts. Con 10 filas y concurrencia 5 son
+// 2 olas de 15 s, y 120 s de lease dejan un margen de 4×.
+export const DEFAULT_CHUNK_SIZE = 10;
+export const DEFAULT_LEASE_MS = 120_000;
+export const DEFAULT_CONCURRENCY = 5;
 const DEFAULT_MAX_ATTEMPTS = 5;
 const DEFAULT_BACKOFF_BASE_MS = 30_000;
 const DEFAULT_BACKOFF_MAX_MS = 15 * 60_000;
