@@ -138,21 +138,35 @@ established by running it, not by reading about it.
    needs a medium or high risk review". The slice of the last commit (one
    documentation file, tier `low`, `non_executable_only`) reviewed and closed
    **approved** with no lenses at all.
-3. **The capture of a high-risk lens result does not reach the provider.** The
-   auth slice (tier `high`, one lens, `review-risk`) starts and reaches state
-   `reviewing`, but every capture is refused: `capture-route-registration-
-   rejected` / `selector-mismatch`, and the group answers "Provider
-   collectBinding collides with a different registered route". Tried with the
-   exact provider-issued binding: as an object, as the serialized string, with
-   the run acknowledgement, as a group of one, and `advance`. The lineage is
-   bound to the linked worktree, and the candidate view lives in the main
-   clone's `.git/gentle-ai/candidate-views/`; the low-risk slice that closed
-   approved ran in the **main worktree**. The correlation is one observation,
-   not a proof: the next high-risk slice should be reviewed from the main
-   worktree to tell a tier problem from a worktree problem.
+3. **The capture of a lens result never reaches the provider — at all.** Two
+   independent lineages, each with its own fresh binding, each in a different
+   worktree, each never attempted before: the auth slice (tier `high`, lens
+   `review-risk`) and the optional-task-type slice (tier `medium`, lens
+   `review-reliability`). Both start, both reach state `reviewing`, and both
+   refuse the capture with `capture-route-registration-rejected` /
+   `selector-mismatch`; the group answers "Provider collectBinding collides
+   with a different registered route". Tried with the exact provider-issued
+   binding: as an object, as the serialized string, with the run
+   acknowledgement, as a group of one, and `advance`.
 
-No capture was recorded, so nothing was approved, no finding was admitted and
-no lens ever ran. The auth lineage stays open in state `reviewing`.
+   The pattern that separates the working case from the failing one is **not**
+   the tier and **not** the worktree: the only review that completed is the
+   documentation slice, which the provider closed **without any lens**
+   (`selected_lenses: []`, `lenses_required: false`, tier `low`,
+   `non_executable_only`). Every candidate that needs a lens run fails at the
+   capture. The capture route is what materializes the lens model run, and it
+   is the route that is not registered.
+
+   No capture was recorded in any lineage, so no lens ever ran, nothing was
+   approved, no finding was admitted and no correction was requested. Both
+   lineages stay open in state `reviewing`, each bound to its worktree.
+
+   What does work, and is worth keeping: `inspect` with an explicit `baseRef`
+   reduces the candidate to the slice, and a `start` that **omits** the lenses
+   lets the provider choose them from the tier (medium → `review-reliability`,
+   high → `review-risk`). Passing lenses yourself is only valid when the
+   provider asks for them, and the rejection for that arrives masked as
+   `lenses-invalid`.
 
 L27 (native review, blocked in the provider): the capture of the reviewer
 result never reaches the provider. Every supported continuation was tried with
