@@ -113,6 +113,41 @@ design decisions.
 
 ## Log
 
+L25 (native review, the accumulated range cannot be reviewed): the RDD switch
+is on and the worktree held an unreviewed candidate, so the native review was
+started for the range `fe4b0ce..HEAD`. It **did not start**: the provider
+answered `lens_context_budget_exceeded` — "the candidate's complete reviewer
+evidence exceeds the native context budget, so no review authority was
+created; review this change as smaller candidates that each fit under it".
+The first two attempts reported it as `lenses-invalid` and only the third
+revealed the real cause.
+
+No authority was created (`lineage_created: false`, `mutation_outcome:
+not_started`), so there is nothing to abandon or repair, and the provider says
+that retrying this exact candidate cannot succeed. The continuation it offers
+is a **new sequence over smaller candidates**, each under the budget.
+
+The candidate was `fe4b0ce..HEAD`: 218 paths, and — measured with
+`git diff --numstat` — **13,364 insertions of code in 176 files plus 3,066
+insertions and 2,381 deletions of generated `graphify-out/` artifacts in 42
+files**. The generated files are a quarter of the insertions and are noise for
+a reviewer; they were committed only in `bcaf5c9` (the graph rebuild that T5b
+carried), whose real code is 970 insertions in 10 files.
+
+The work-unit commits are the natural slices, and their real sizes (without the
+generated files) are: `121eca9` projects backend 2,464/30 · `222ee30` the whole
+API on oRPC 1,744+2,758/29 · `d32ae9a` Apariencia 1,021/8 · `bcaf5c9` projects
+web 970/10 · `c9ea087` optional type 902/23 · `2798e67` auth on oRPC 892/10 ·
+`fe4b0ce` tokens 782/12 · `5c22eaa` Keyline icons 767/7 · `d7517a6` the shell
+662/6 · `265ca29` PrimeVue wiring 614/8 · `864b4e0` the AA fix 610/8 ·
+`3512225` the rename 567/60 · `f90cb38` the component tier 318/4. The largest
+single unit is 2,464 insertions.
+
+This is the same conclusion L9 of the UI foundation recorded before the
+provider enforced it: the accumulated branch is not a reviewable unit, and the
+delivery shape — how the branch is cut into reviewable slices — is the owner's
+decision.
+
 L24 (T5b evidence): commit `bcaf5c9`. The client segment `["projects",
 procedure]`, the adapter and the composable. `apps/web` 293 pass (270 before +
 23 new), `apps/api` 436 pass / 2 skip / 0 fail (untouched), `lint`, `typecheck`
