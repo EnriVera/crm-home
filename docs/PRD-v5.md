@@ -453,14 +453,27 @@ Objetivo: volver a una vista ya visitada no hace un request bloqueante ni vuelve
 
 ## 12. Backend (apps/api)
 
+> **Estado de §12.1 y §12.2** (implementado, `odd/tasks/prd-v5-backend-foundation.md`):
+> §12.1 está hecho (los cuatro puntos), §12.2 tiene `011_projects` y las
+> migraciones `010b` (módulos) y `010c` (tipo de tarea opcional) que §12.1
+> requería y §12.2 no listaba. `012` a `019` siguen pendientes.
+> El servidor oRPC volvió a existir (§12.3): el contrato es la fuente del cable
+> y la tabla de despacho manual se borró.
+
 ### 12.1 Saneamiento previo (deuda detectada entre PRD-v4 y el código)
 
 1. PRD-v4 §13 documenta columnas que no existen (`tast_title` vs. `tast_name`, etc.). **El esquema real del código manda**; este PRD usa los nombres reales y PRD-v4 §13 queda obsoleto.
-2. `schedule` en el código son reglas financieras recurrentes; el timer es `timer_run`. v5 renombra el concepto en el contrato: namespace `time/*` para el tiempo, `schedules/*` queda para finanzas recurrentes.
-3. `task_type_id`: el contrato lo acepta nulo, el spec decía NOT NULL. **Decisión v5: nullable.** Con proyectos y etiquetas, exigir tipo frena la captura rápida.
-4. El drawer de tarea muestra vencimiento contra PRD-v4 §17. **Decisión v5: el vencimiento queda visible** (Linear lo tiene; hay filtros que lo usan).
+2. `schedule` en el código son reglas financieras recurrentes; el timer es `timer_run`. v5 renombra el concepto en el contrato: namespace `time/*` para el tiempo, `schedules/*` queda para finanzas recurrentes. **HECHO**: una palabra, un significado, en todas las capas — el cable, la base (el set cerrado de módulos y sus filas), el frontend, las rutas y el i18n. Las reglas recurrentes conservan `/rpc/schedules/*` y quedan sin ruta web hasta que tengan pantalla.
+3. `task_type_id`: el contrato lo acepta nulo, el spec decía NOT NULL. **Decisión v5: nullable.** Con proyectos y etiquetas, exigir tipo frena la captura rápida. **HECHO**: la columna, la API, el dominio y el drawer. `null` explícito limpia el tipo y "ausente" lo deja como está; una tarea sin tipo no tiene categoría, porque las categorías cuelgan del tipo.
+4. El drawer de tarea muestra vencimiento contra PRD-v4 §17. **Decisión v5: el vencimiento queda visible** (Linear lo tiene; hay filtros que los usan). **Ya estaba implementado.**
 
 ### 12.2 Migraciones (aditivas, numeración a partir de `011`)
+
+> **Las convenciones del repositorio le ganan a las de este PRD.** Toda columna
+> lleva el prefijo de su tabla, **los timestamps incluidos** (`proj_created_at`,
+> no `created_at`), y el dinero es `NUMERIC(19,4)` leído como string, nunca
+> `NUMERIC(12,2)`. Las tablas de join prefijan los dos lados. Cada migración
+> lleva su `down`, es idempotente y usa `sql` crudo.
 
 Prefijos de columna siguiendo la convención existente.
 
