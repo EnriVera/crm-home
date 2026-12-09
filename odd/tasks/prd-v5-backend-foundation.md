@@ -130,14 +130,21 @@ changes or is empty, and so do `CreateTask` and `UpdateTask`, so no layer can
 produce a task with a category and no type. The API does **not** reject the
 combination: quick capture must not fail over a field the user did not choose.
 
-L19 (T4, open debt): `apps/web/i18n/i18n.config.ts:370` still labels the
-"no type" option `Elegí un tipo` (it now means "sin tipo"), `:371` still says
-"Creá un tipo primero para poder guardar tareas" — which the change just made
-false — and `:372` (`typeRequired`) is unused. The update path still reads
-`task_cate_id`/`task_clie_id` with `?? undefined`, so a null for the category
-or the client means "leave it alone"; only the type was made clearable, as
-scoped. The `down` of the migration is destructive (it deletes the typeless
-tasks), the same convention as the `down` of `002_tasks`.
+L19 (T4, open debt): the update path still reads `task_cate_id`/`task_clie_id`
+with `?? undefined`, so a null for the category or the client means "leave it
+alone"; only the type was made clearable, as scoped. The `down` of the
+migration is destructive (it deletes the typeless tasks), the same convention
+as the `down` of `002_tasks`.
+
+L20 (T4, the copy that had to change): the select's first option carried
+"Elegí un tipo" while its value was null — it read as a prompt to choose, not
+as a choice to leave the task untyped — and the hint said "Creá un tipo
+primero para poder guardar tareas", which the optional type just made false.
+Commit `2c7886f`: the option says "Sin tipo", the hint says the task saves
+without a type and simply has no category, and the dead "choose a type to
+save" message went with the guard that used it. The owner's antislop mode for
+this session is **after** (session override), so no filter was applied while
+writing: the audit of the whole surface runs at the end of the work.
 
 L16 (T3, verification and what it left): an independent verifier confirmed the
 data migration is safe — the new set is the old one minus `schedules` plus
