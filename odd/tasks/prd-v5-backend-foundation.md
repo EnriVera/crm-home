@@ -87,7 +87,7 @@ composable → view), with its integration test written the way
 | T2b | S1, S2, S3 | worker | 222ee30 |
 | T3 | S4 | worker | 3512225, 011172f |
 | T4 | S5 | worker | c9ea087 |
-| T5a | S6, S7 | worker | |
+| T5a | S6, S7 | worker | 121eca9 |
 | T5b | S7 | worker | |
 
 T1 — Diagnose the seven rounds: why `RPCHandler` answered "could not match" for
@@ -112,6 +112,42 @@ has no entry for it, so a view would be a separate unit with its own route and
 design decisions.
 
 ## Log
+
+L21 (T5a evidence): commit `121eca9`. The table `project` with `proj_` columns,
+`proj_hourly_rate NUMERIC(19,4)`, the partial unique index on
+`(proj_user_id, proj_key)` and the soft delete; the contract namespace with
+the seven procedures of §12.3 and its `.errors()` map; the seven use cases,
+the port, the adapter and the procedures. `apps/api` 436 pass / 2 skip / 0
+fail, `apps/web` 270, `lint`, `typecheck` and the build at exit 0, and
+`information_schema` on the development database confirms the prefixed columns,
+the NUMERIC(19,4) and the three partial indexes.
+
+Two surfaces were authorized mid-task: `composition-root.ts` (it builds the
+dependencies, so without it the procedures are never assembled and
+`/rpc/projects/*` answers 404) and `error-mapping.ts`. The second one was
+authorized **against** the worker's alternative: `STATUS_BY_CODE` is an
+allow-list, so a project code outside it would be treated as a server failure
+— `PROJECT_NOT_FOUND` would answer 500 instead of 404 and `PROJECT_KEY_TAKEN`
+500 instead of 409. The eleven other namespaces throw domain errors and rely
+on that map; a twelfth with its own path is a trap.
+
+L22 (T5a, the decisions the PRD left open): **archive sets `canceled`** — the
+closed set is `planned, active, paused, completed, canceled`, and canceled is
+the only value that says "not in play" without asserting the goal was met;
+`completed` stays for what the user declares through `update`. It is one
+string in `archive-project.ts` and one in the contract's enum, so the owner can
+flip it. The key is normalised to uppercase, two to five letters, and is
+**immutable after creation** (the contract is strict): moving it would break
+the identifiers already handed out. `remove` soft-deletes, and because the
+unique index is partial that frees the key — with the consequence that
+reusing a freed key restarts the project's numbering, which D-v5-6 forbids
+("the number is never reused"); that resolution belongs to `012`/`014`
+(`task_key_alias`).
+
+L23 (T5a, what T5b inherits): PRD-v5 §7 gives the web route the filter
+`status=active|paused|completed|all`, which does not name `canceled` nor
+`planned` — with `all` covering them. A project archived by T5a is therefore
+reachable only under `all`, and T5b owns that decision.
 
 L17 (T4 evidence): commit `c9ea087`. The column drops its NOT NULL
 (`010c_task_type_nullable`, so it runs after the `010b` of the rename and
