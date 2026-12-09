@@ -86,7 +86,7 @@ composable → view), with its integration test written the way
 | T2a | S1, S2, S3 | worker | 2798e67 |
 | T2b | S1, S2, S3 | worker | 222ee30 |
 | T3 | S4 | worker | 3512225, 011172f |
-| T4 | S5 | worker | |
+| T4 | S5 | worker | c9ea087 |
 | T5 | S6, S7 | worker | |
 
 T1 — Diagnose the seven rounds: why `RPCHandler` answered "could not match" for
@@ -105,6 +105,39 @@ T4 — `task_type_id` nullable across database, API, domain and drawer.
 T5 — `011_projects`: migration, contract, routes and the frontend slice.
 
 ## Log
+
+L17 (T4 evidence): commit `c9ea087`. The column drops its NOT NULL
+(`010c_task_type_nullable`, so it runs after the `010b` of the rename and
+before `011_projects`), the API stops answering "task_type_id is required", the
+update tells `null` (clear) from absent (leave alone), the domain types are
+nullable and the repository always writes the column. `apps/api` 406 pass / 2
+skip / 0 fail, `apps/web` 270, `lint`, `typecheck` and the build at exit 0, and
+`information_schema` reports `task.task_type_id` as nullable on the
+development database.
+
+Three files had to be changed outside the unit's surfaces, and the parent
+ratified them after reading the diffs: `apps/api/src/domain/types.ts` (the
+domain types live there, one level above the port that only re-exports them —
+without it the domain cannot represent a typeless task), `apps/web/app/ui/
+views/tasks.vue` (the screen still refused a typeless task and would have
+shown an error for one the API had just allowed) and
+`apps/web/app/shared/composables/use-tasks.ts` (the composable's `add()`
+declared `typeId: string` and could not pass the null the view now sends).
+
+L18 (T4, the category rule): a task without a type has no category — the
+categories hang from the type. The drawer clears the category when the type
+changes or is empty, and so do `CreateTask` and `UpdateTask`, so no layer can
+produce a task with a category and no type. The API does **not** reject the
+combination: quick capture must not fail over a field the user did not choose.
+
+L19 (T4, open debt): `apps/web/i18n/i18n.config.ts:370` still labels the
+"no type" option `Elegí un tipo` (it now means "sin tipo"), `:371` still says
+"Creá un tipo primero para poder guardar tareas" — which the change just made
+false — and `:372` (`typeRequired`) is unused. The update path still reads
+`task_cate_id`/`task_clie_id` with `?? undefined`, so a null for the category
+or the client means "leave it alone"; only the type was made clearable, as
+scoped. The `down` of the migration is destructive (it deletes the typeless
+tasks), the same convention as the `down` of `002_tasks`.
 
 L16 (T3, verification and what it left): an independent verifier confirmed the
 data migration is safe — the new set is the old one minus `schedules` plus
