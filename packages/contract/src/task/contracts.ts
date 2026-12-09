@@ -1,5 +1,5 @@
 /**
- * Task bounded context — request/response zod schemas.
+ * Task bounded context: request/response zod schemas.
  *
  * `@crm/contract` is the single source of truth for these schemas: the
  * API and the frontend import them from here. The wire format uses the
@@ -31,21 +31,22 @@ export const taskStateTitleSchema = z
 export const tastOrderSchema = z.number().int().min(0);
 
 /**
- * Vencimiento de una tarea: un instante o `null` (sin fecha).
+ * The deadline of a task: an instant or `null` (no date).
  *
- * El orden de las ramas importa y NO es negociable: `z.coerce.date()`
- * absorbe el `null` (hace `new Date(null)`, que es el epoch) y la rama
- * `z.null()` nunca llega a evaluarse. Con `z.union([z.coerce.date(),
- * z.null()])`, mandar `null` para quitar el vencimiento devolvía
- * `1970-01-01T00:00:00.000Z` — la tarea quedaba con fecha y, en el
- * frontend, vencida. `z.coerce.date().nullable()` distingue los dos
- * casos: `null` sigue siendo `null`, y una fecha ISO se convierte igual.
+ * The order of the branches matters and is NOT negotiable:
+ * `z.coerce.date()` swallows the `null` (it makes `new Date(null)`, which
+ * is the epoch) and the `z.null()` branch never gets evaluated. With
+ * `z.union([z.coerce.date(), z.null()])`, sending `null` to remove the
+ * deadline returned `1970-01-01T00:00:00.000Z`: the task kept a date and,
+ * in the frontend, it was overdue. `z.coerce.date().nullable()` tells the
+ * two cases apart: `null` stays `null`, and an ISO date is converted the
+ * same way.
  */
 export const taskDueDateSchema = z.coerce.date().nullable();
 
 /**
- * Color de dato — token del design system (PRD-v4 §11.3), NO un hex.
- * El frontend lo resuelve a `var(--color-data-*)`.
+ * The data colour: a token of the design system (PRD-v4 §11.3), NOT a hex.
+ * The frontend resolves it to `var(--color-data-*)`.
  */
 export const dataColorSchema = z.enum([
    "data-blue",
@@ -60,7 +61,7 @@ export const dataColorSchema = z.enum([
 export type DataColor = z.infer<typeof dataColorSchema>;
 
 /* ============================================================== */
-/*  Entity (read-side) schemas — wire format (snake_case)          */
+/*  Entity (read-side) schemas: wire format (snake_case)            */
 /* ============================================================== */
 
 export const taskSchema = z.object({
@@ -168,13 +169,13 @@ export const moveTaskInputSchema = z.object({
    next_task_id: uuidSchema.optional(),
 });
 /**
- * `move` devuelve el acknowledges, NO la task movida.
+ * `move` returns the acknowledgement, NOT the moved task.
  *
- * El handler histórico (`createMoveTaskHandler`) respondía `{ok: true}` y
- * el contrato declaraba `taskSchema`: como el contrato nunca se sirvió,
- * nadie notó la contradicción. El wire manda: la API devuelve `{ok: true}`
- * y así se sigue devolviendo (S3 — el transporte cambia, el contrato de
- * wire no).
+ * The historical handler (`createMoveTaskHandler`) answered `{ok: true}`
+ * and the contract declared `taskSchema`: since the contract was never
+ * served, nobody noticed the contradiction. The wire rules: the API
+ * returns `{ok: true}` and it keeps returning it (S3: the transport
+ * changes, the wire contract does not).
  */
 export const moveTaskOutputSchema = z.object({ ok: z.literal(true) });
 
@@ -190,10 +191,10 @@ export const listTaskStatesOutputSchema = z.array(taskStateSchema);
 export const createTaskStateInputSchema = z.object({
    tast_name: taskStateTitleSchema,
    /**
-    * El orden NO lo decide el cliente: `CreateTaskState` lo calcula
-    * (`max + 1`, la columna nueva va al final del kanban). El handler
-    * histórico lo ignoraba en silencio mientras el contrato lo pedía —
-    * el contrato dice ahora lo que la API hace.
+    * The order is NOT decided by the client: `CreateTaskState` computes it
+    * (`max + 1`, the new column goes to the end of the kanban). The
+    * historical handler ignored it in silence while the contract asked for
+    * it; the contract now says what the API does.
     */
    tast_order: tastOrderSchema.optional(),
    tast_color: dataColorSchema.nullable().optional(),
@@ -242,14 +243,14 @@ export const listCategoriesByTypeOutputSchema = z.array(categoryForFormSchema);
 /* ============================================================== */
 
 /**
- * Errores del contexto tasks.
+ * The errors of the tasks context.
  *
- * El mapa vive en el contract porque oRPC lo usa para validar los errores
- * que la procedure lanza: un error con `defined: true` cuyo `code` no está
- * declarado acá (o cuyo status no coincide) vuelve al cliente como
- * `defined: false` (L9).
+ * The map lives in the contract because oRPC uses it to validate the
+ * errors the procedure throws: an error with `defined: true` whose `code`
+ * is not declared here (or whose status does not match) comes back to the
+ * client as `defined: false` (L9).
  *
- * Los status son los que mapea `mapDomainErrorToStatus`
+ * The statuses are the ones `mapDomainErrorToStatus` maps
  * (`apps/api/src/http/error-mapping.ts`).
  */
 export const tasksErrors = {

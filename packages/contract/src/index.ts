@@ -1,5 +1,5 @@
 /**
- * @crm/contract — single source of truth for every entity, request, and
+ * @crm/contract: single source of truth for every entity, request, and
  * response shape shared between apps/api (backend) and apps/web (the Nuxt
  * frontend), plus any future client.
  *
@@ -33,48 +33,49 @@ export * as Auth from "./auth";
 export * as Config from "./config";
 export * as Finance from "./finance";
 export * as Shared from "./shared";
-/** El namespace `time`: el TIMER (barra, historial y gráfica). */
+/** The namespace `time`: the TIMER (bar, history and chart). */
 export * as Time from "./time";
 /**
- * Los schemas del timer también salen planos desde la raíz.
+ * The schemas of the timer also come out flat from the root.
  *
- * El mapa de `exports` del paquete (`packages/contract/package.json`) no
- * puede ganar la entrada `./time` en esta unidad (el archivo está fuera
- * de las superficies permitidas), así que `@crm/contract/time` no
- * resuelve: la API importa los schemas del timer desde la raíz.
+ * The map of `exports` of the package (`packages/contract/package.json`)
+ * cannot win the entry `./time` in this unit (the file is outside the
+ * allowed surfaces), so `@crm/contract/time` does not resolve: the API
+ * imports the schemas of the timer from the root.
  */
 export * from "./time/timer-contracts.js";
 
 /**
- * Contract raíz del servidor oRPC.
+ * The root contract of the oRPC server.
  *
- * Sus claves son los segmentos que el frontend ya manda
+ * Its keys are the segments the frontend already sends
  * (`apps/web/app/shared/vendor/orpc/client.ts`): `auth`, `tasks`,
  * `clients`, `incomes`, `expenses`, `accounts`, `transfers`, `schedules`,
- * `config`, `types`, `categories`, `time`. `projects` se suma con la
- * tabla `project` (T5a): el frontend todavía no la manda (su mitad web es
- * T5b), pero el namespace tiene que estar declarado acá para que el
- * servidor pueda servirlo.
+ * `config`, `types`, `categories`, `time`. `projects` joins with the
+ * table `project` (T5a): the frontend does not send it yet (its web half is
+ * T5b), but the namespace has to be declared here for the server to be
+ * able to serve it.
  *
- * Una palabra, un significado (S4): `schedules` son las reglas
- * recurrentes de cobro y `time` es el timer.
+ * One word, one meaning (S4): `schedules` are the recurring billing rules
+ * and `time` is the timer.
  *
- * La estructura ES la ruta: oRPC matchea por las propiedades del router
- * (`/rpc/auth/session`), no por metadata del contract. El prefijo `/rpc`
- * va en `handle()`, no en el constructor del handler (L6, T1).
+ * The structure IS the route: oRPC matches by the properties of the router
+ * (`/rpc/auth/session`), not by metadata of the contract. The prefix
+ * `/rpc` goes in `handle()`, not in the constructor of the handler
+ * (L6, T1).
  *
- * Las doce claves están servidas por el servidor oRPC (T2b): el servidor
- * se arma con `implement(rootContract)`, así que una procedure que no esté
- * acá no se puede servir y un contract que nadie sirve es código muerto.
+ * The twelve keys are served by the oRPC server (T2b): the server is built
+ * with `implement(rootContract)`, so a procedure that is not here cannot be
+ * served and a contract that nobody serves is dead code.
  *
- * Dos endpoints quedan fuera del contract a propósito (vive en el router,
- * `apps/api/src/http/router.ts`): `tasks/types-for-form` y
- * `tasks/categories-by-type`. Su wire NO es oRPC — devuelven un array JSON
- * pelado y leen el input del QUERY STRING, no del body — y el frontend los
- * consume con un `fetch` crudo
- * (`apps/web/app/shared/vendor/orpc/client.ts:742`). Moverlos al servidor
- * oRPC les cambiaría el wire (el envelope `{json: …}`) y rompería el
- * frontend, que no se toca en esta unidad.
+ * Two endpoints stay outside the contract on purpose (they live in the
+ * router, `apps/api/src/http/router.ts`): `tasks/types-for-form` and
+ * `tasks/categories-by-type`. Their wire is NOT oRPC: they return a plain
+ * JSON array and read the input from the QUERY STRING, not from the body,
+ * and the frontend consumes them with a raw `fetch`
+ * (`apps/web/app/shared/vendor/orpc/client.ts:742`). Moving them to the
+ * oRPC server would change their wire (the `{json: ...}` envelope) and
+ * would break the frontend, which this unit does not touch.
  */
 export const rootContract = oc.router({
   auth: authContract,

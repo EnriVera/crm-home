@@ -1,5 +1,5 @@
 /**
- * Type (config/types) bounded context — request/response zod schemas.
+ * Type (config/types) bounded context: request/response zod schemas.
  *
  * `@crm/contract` is the single source of truth for these schemas. The
  * Type entity lives in `./index.js` (the `Type` zod schema). The wire
@@ -10,12 +10,12 @@ import { z } from "zod";
 import { uuidSchema } from "../shared/identifiers/index.js";
 
 /**
- * Los módulos que puede llevar un type.
+ * The modules a type can carry.
  *
- * `time` es el módulo del TIMER (S4: una palabra, un significado). Antes
- * se llamaba `schedules` —que es el namespace de las reglas recurrentes de
- * cobro, que todavía no tienen tipos— y la migración 010b renombró las
- * filas que lo llevaban.
+ * `time` is the module of the TIMER (S4: one word, one meaning). Before it
+ * was called `schedules`, which is the namespace of the recurring billing
+ * rules (they have no types yet), and the migration 010b renamed the rows
+ * that carried it.
  */
 export const TYPE_MODULE_NAMES = [
  "tasks",
@@ -30,8 +30,8 @@ export const typeModuleNameSchema = z.enum(TYPE_MODULE_NAMES);
 export const typeModulesSchema = z.array(typeModuleNameSchema);
 
 /**
- * Color de dato — token del design system (PRD-v4 §11.3), NO un hex.
- * El frontend lo resuelve a `var(--color-data-*)`.
+ * The data colour: a token of the design system (PRD-v4 §11.3), NOT a hex.
+ * The frontend resolves it to `var(--color-data-*)`.
  */
 export const typeDataColorSchema = z.enum([
  "data-blue",
@@ -95,9 +95,9 @@ export const typesContract = oc
   create: oc.input(createTypeInputSchema).output(typeSchema),
   update: oc.input(updateTypeInputSchema).output(typeSchema),
   /**
-   * `remove` devuelve el type BORRADO (no un `{ok: true}`): es el wire que
-   * tenía el handler histórico y el que espera el frontend
-   * (`removeType` mapea la respuesta a un `TaskType`).
+   * `remove` returns the DELETED type (not a `{ok: true}`): it is the wire
+   * the historical handler had and the one the frontend expects
+   * (`removeType` maps the response to a `TaskType`).
    */
   remove: oc.input(removeTypeInputSchema).output(typeSchema),
  });

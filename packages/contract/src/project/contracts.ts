@@ -1,5 +1,5 @@
 /**
- * Project bounded context — request/response zod schemas.
+ * Project bounded context: request/response zod schemas.
  *
  * `@crm/contract` is the single source of truth for these schemas: the API
  * and the frontend import them from here. The wire format uses the `proj_*`
@@ -73,7 +73,7 @@ export const projectDateSchema = calendarDateSchema("project date");
 
 /**
  * The hourly rate of a project: a decimal string, `null` when the project
- * has no rate of its own (PRD-v5 §8.1, "tarifa por hora opcional").
+ * has no rate of its own (PRD-v5 §8.1, "optional hourly rate").
  *
  * The rate is a NUMERIC(19,4) read as a string, never a number: a float
  * cannot hold 4 decimals and 15 integer digits exactly

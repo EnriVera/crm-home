@@ -1,13 +1,13 @@
 /**
- * Timer bounded context (el /time del PRD-v4 §8.5) — schemas de
- * request/response.
+ * Timer bounded context (the /time of PRD-v4 §8.5): request/response
+ * schemas.
  *
- * El namespace `time` es el TIMER: barra de timer, historial y gráfica.
- * El namespace `schedules` es OTRO contexto — las reglas recurrentes de
- * cobro (`../schedule/contracts.ts`) — y no se mezcla con éste (S4: una
- * palabra, un significado).
+ * The namespace `time` is the TIMER: the timer bar, the history and the
+ * chart. The namespace `schedules` is ANOTHER context (the recurring
+ * billing rules, `../schedule/contracts.ts`) and it is not mixed with this
+ * one (S4: one word, one meaning).
  *
- * Wire en snake_case (`timer_*`), el dominio en camelCase.
+ * The wire is snake_case (`timer_*`), the domain is camelCase.
  */
 import { oc } from "@orpc/contract";
 import { z } from "zod";
@@ -38,16 +38,16 @@ export const startTimerInputSchema = z.object({
    timer_client_id: uuidSchema.nullable().default(null),
    timer_type_id: uuidSchema.nullable().default(null),
    timer_category_id: uuidSchema.nullable().default(null),
-   /** 'resumed' cuando se reinicia una corrida del historial. */
+   /** 'resumed' when a run of the history is started again. */
    timer_origin: z.enum(["manual", "resumed"]).default("manual"),
 });
 
 export const stopTimerInputSchema = z.object({ timer_id: uuidSchema });
 
 /**
- * El latido lleva solo el id de la corrida: el instante lo decide el
- * servidor. Si el cliente declarara el reloj, podría alterar su propio
- * abandono por 12 hs y el momento de cierre de su corrida.
+ * The heartbeat carries only the id of the run: the server decides the
+ * instant. If the client declared the clock, it could alter its own
+ * abandonment by 12 hours and the moment its run closes.
  */
 export const heartbeatTimerInputSchema = z.object({
    timer_id: uuidSchema,
