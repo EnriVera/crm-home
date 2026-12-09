@@ -1,6 +1,7 @@
 import { sql } from "kysely";
 import type {
   ClaimBatchOptions,
+  EmailDeliveryOutcome,
   EmailSending,
   EmailSendingClose,
   EmailSendingRepository,
@@ -239,6 +240,26 @@ export class KyselyEmailSendingRepository implements EmailSendingRepository {
     `.execute(db);
 
     return result.rows.length;
+  }
+
+  /**
+   * Anota lo que reportó el proveedor en la fila cuya referencia es
+   * `providerRef`. Solo escribe `emse_delivery`: el estado de la cola no se
+   * toca, así que una demora del proveedor no manda la fila a `pending`.
+   *
+   * Una referencia que no existe no actualiza nada y no es un error: el
+   * evento puede haber llegado de un envío que no es de esta cola.
+   */
+  async recordDeliveryOutcome(
+    outcome: EmailDeliveryOutcome,
+    trx?: Transaction,
+  ): Promise<void> {
+    const db = this.resolve(trx);
+    await sql`
+      UPDATE email_sending
+         SET emse_delivery = ${outcome.delivery}
+       WHERE emse_provider_ref = ${outcome.providerRef}
+    `.execute(db);
   }
 
   private resolve(trx?: Transaction): Database {

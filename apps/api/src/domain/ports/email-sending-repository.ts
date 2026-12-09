@@ -84,6 +84,16 @@ export interface EmailSendingRetry extends EmailSendingClose {
   nextAttemptAt: Date;
 }
 
+/**
+ * Lo que reportó el proveedor sobre UN envío, buscado por su referencia.
+ */
+export interface EmailDeliveryOutcome {
+  /** La referencia del proveedor de la fila (el `MessageId` de SES). */
+  providerRef: string;
+  /** Lo que reportó: delivered, delayed, undeliverable, complaint, failed. */
+  delivery: string;
+}
+
 export interface EmailSendingRepository {
   create(message: EmailSending, trx?: Transaction): Promise<void>;
   /**
@@ -120,4 +130,16 @@ export interface EmailSendingRepository {
    * devolvió.
    */
   releaseExpiredLeases(trx?: Transaction): Promise<number>;
+  /**
+   * Anota en `emse_delivery` lo que reportó el proveedor, en la fila cuya
+   * referencia es `providerRef`. No toca el estado de la cola: una demora del
+   * proveedor no devuelve la fila a `pending`.
+   *
+   * Opcional a propósito: los fakes de la cola no implementan el evento de
+   * entrega. Una referencia que no existe se ignora, no es un error.
+   */
+  recordDeliveryOutcome?(
+    outcome: EmailDeliveryOutcome,
+    trx?: Transaction,
+  ): Promise<void>;
 }

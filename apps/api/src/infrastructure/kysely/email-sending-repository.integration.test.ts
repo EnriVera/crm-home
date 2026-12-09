@@ -27,6 +27,7 @@ interface RowState {
   emse_provider_ref: string | null;
   emse_sent_at: Date | null;
   emse_next_attempt_at: Date | null;
+  emse_delivery: string | null;
 }
 
 describeIntegration(
@@ -96,7 +97,7 @@ describeIntegration(
       const result = await sql<RowState>`
         SELECT emse_status, emse_lease_until, emse_attempts, emse_kind,
                emse_priority, emse_text, emse_provider_ref, emse_sent_at,
-               emse_next_attempt_at
+               emse_next_attempt_at, emse_delivery
           FROM email_sending
          WHERE emse_id = ${id}
       `.execute(db);
@@ -244,12 +245,17 @@ describeIntegration(
       const low = await seedRow({
         loginId,
         priority: 10,
-        createdAt: new Date(base + 2_000),
+        createdAt: new Date(base + 3_000),
       });
       const lowOlder = await seedRow({
         loginId,
         priority: 10,
         createdAt: new Date(base + 1_000),
+      });
+      const middle = await seedRow({
+        loginId,
+        priority: 10,
+        createdAt: new Date(base + 2_000),
       });
       const high = await seedRow({
         loginId,
@@ -257,13 +263,25 @@ describeIntegration(
         createdAt: new Date(base),
       });
 
-      const claimed = await repository.claimBatch({ limit: 10, leaseMs: 60_000 });
+      // El ORDEN BY decide QUIÉN se reclama cuando el límite corta: las dos
+      // más viejas de prioridad 10 ganan a la de prioridad 200, que es más
+      // vieja. El orden en que Postgres DEVUELVE las filas no está
+      // garantizado (el `RETURNING` del UPDATE no hereda el orden del CTE),
+      // así que se compara el conjunto.
+      const claimed = await repository.claimBatch({ limit: 2, leaseMs: 60_000 });
 
-      expect(claimed.map((message) => message.id)).toEqual([
-        lowOlder,
-        low,
-        high,
-      ]);
+      expect(claimed.map((message) => message.id).sort()).toEqual(
+        [lowOlder, middle].sort(),
+      );
+
+      // Las dos que quedaron libres se reclaman después.
+      const all = await new KyselyEmailSendingRepository(db).claimBatch({
+        limit: 10,
+        leaseMs: 60_000,
+      });
+      expect(all.map((message) => message.id).sort()).toEqual(
+        [low, high].sort(),
+      );
     });
 
     test("the claim honours the limit", async () => {
@@ -406,6 +424,45 @@ describeIntegration(
       expect(row.emse_kind).toBe("tasks");
       expect(row.emse_priority).toBe(5);
       expect(row.emse_text).toBe("Tus tareas de hoy");
+    });
+
+    test("la referencia del proveedor llega a la fila y el evento la encuentra", async () => {
+      const loginId = await seedLogin();
+      const id = await seedRow({ loginId });
+
+      const claimed = await repository.claimBatch({ limit: 5, leaseMs: 60_000 });
+      await repository.markSentBatch([
+        {
+          id: claimed[0]!.id,
+          leaseUntil: claimed[0]!.leaseUntil!,
+          providerRef: "ses-message-1",
+        },
+      ]);
+
+      expect((await readRow(id)).emse_provider_ref).toBe("ses-message-1");
+
+      await repository.recordDeliveryOutcome({
+        providerRef: "ses-message-1",
+        delivery: "delivered",
+      });
+
+      const row = await readRow(id);
+      expect(row.emse_delivery).toBe("delivered");
+      // Lo que reportó el proveedor NO es el estado de nuestra cola: una
+      // demora no devuelve la fila a `pending`.
+      expect(row.emse_status).toBe("sent");
+    });
+
+    test("una referencia que no existe se ignora, no es un error", async () => {
+      const loginId = await seedLogin();
+      const id = await seedRow({ loginId });
+
+      await repository.recordDeliveryOutcome({
+        providerRef: "referencia-que-no-existe",
+        delivery: "bounced",
+      });
+
+      expect((await readRow(id)).emse_delivery).toBeNull();
     });
 
     test("PRESERVE: el reclamo sigue viendo solo las filas que se pueden reclamar", async () => {
