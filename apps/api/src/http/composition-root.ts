@@ -497,14 +497,23 @@ export function createCompositionRoot(
     app.all("/rpc/**", (event) => rpcHandler(event));
 
     // El endpoint público que recibe los eventos que SES publica: solo
-    // registra lo que reportó el proveedor.
-    app.post(
-      "/webhooks/ses",
-      createSesEventsHandler({
-        recorder: emailSendingRepository,
-        expectedTopicArn: env.SES_EVENTS_TOPIC_ARN,
-      }),
-    );
+    // registra lo que reportó el proveedor. Sin topic configurado no se
+    // monta: con la firma como único guardia, cualquier topic firmado por
+    // AWS valdría.
+    const eventsTopicArn = env.SES_EVENTS_TOPIC_ARN?.trim();
+    if (eventsTopicArn) {
+      app.post(
+        "/webhooks/ses",
+        createSesEventsHandler({
+          recorder: emailSendingRepository,
+          expectedTopicArn: eventsTopicArn,
+        }),
+      );
+    } else {
+      console.warn(
+        "[webhooks/ses] el endpoint no se monta: falta SES_EVENTS_TOPIC_ARN",
+      );
+    }
 
     // El barrido periódico: libera los leases vencidos y recupera lo que el
     // camino rápido no vio. Dispara una vez al boot.

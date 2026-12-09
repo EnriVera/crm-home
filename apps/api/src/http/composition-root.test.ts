@@ -365,7 +365,47 @@ describeIntegration("encolado del email (integration)", () => {
 });
 
 describeIntegration("el endpoint de eventos de SES (integration)", () => {
+  const TOPIC_ARN = "arn:aws:sns:us-east-1:123456789012:ses";
+
+  function envelopeFor(): Record<string, unknown> {
+    return {
+      Type: "Notification",
+      MessageId: "sns-1",
+      TopicArn: TOPIC_ARN,
+      Timestamp: "2026-01-01T00:00:00.000Z",
+      Message: JSON.stringify({
+        eventType: "Delivery",
+        mail: { messageId: "referencia-que-no-existe" },
+      }),
+      SignatureVersion: "1",
+      Signature: "Zm9ybmdl",
+      SigningCertURL:
+        "https://sns.us-east-1.amazonaws.com/SimpleNotificationService.pem",
+    };
+  }
+
   test("el endpoint está montado y un sobre sin firma válida no cambia nada", async () => {
+    const root = createCompositionRoot({
+      NODE_ENV: "test",
+      TEST_DATABASE_URL: process.env.TEST_DATABASE_URL,
+      SES_EVENTS_TOPIC_ARN: TOPIC_ARN,
+    });
+
+    try {
+      const response = await root.app.fetch(
+        new Request("http://localhost/webhooks/ses", {
+          method: "POST",
+          body: JSON.stringify(envelopeFor()),
+        }),
+      );
+
+      expect(response.status).toBe(403);
+    } finally {
+      await root.close();
+    }
+  });
+
+  test("sin SES_EVENTS_TOPIC_ARN el endpoint no se monta", async () => {
     const root = createCompositionRoot({
       NODE_ENV: "test",
       TEST_DATABASE_URL: process.env.TEST_DATABASE_URL,
@@ -375,24 +415,11 @@ describeIntegration("el endpoint de eventos de SES (integration)", () => {
       const response = await root.app.fetch(
         new Request("http://localhost/webhooks/ses", {
           method: "POST",
-          body: JSON.stringify({
-            Type: "Notification",
-            MessageId: "sns-1",
-            TopicArn: "arn:aws:sns:us-east-1:123456789012:ses",
-            Timestamp: "2026-01-01T00:00:00.000Z",
-            Message: JSON.stringify({
-              eventType: "Delivery",
-              mail: { messageId: "referencia-que-no-existe" },
-            }),
-            SignatureVersion: "1",
-            Signature: "Zm9ybmdl",
-            SigningCertURL:
-              "https://sns.us-east-1.amazonaws.com/SimpleNotificationService.pem",
-          }),
+          body: JSON.stringify(envelopeFor()),
         }),
       );
 
-      expect(response.status).toBe(403);
+      expect(response.status).toBe(404);
     } finally {
       await root.close();
     }

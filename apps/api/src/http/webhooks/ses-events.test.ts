@@ -64,18 +64,23 @@ function sesEvent(eventType: string, messageId = "ses-message-1") {
 
 interface Recorder {
   outcomes: Array<{ providerRef: string; delivery: string }>;
+  /** Cuántas veces se pidió anotar el evento. */
+  calls: number;
   recordDeliveryOutcome(outcome: {
     providerRef: string;
     delivery: string;
-  }): Promise<void>;
+  }): Promise<boolean>;
 }
 
-function makeRecorder(): Recorder {
+function makeRecorder(matched = true): Recorder {
   const outcomes: Array<{ providerRef: string; delivery: string }> = [];
   return {
     outcomes,
+    calls: 0,
     async recordDeliveryOutcome(outcome) {
+      this.calls += 1;
       outcomes.push(outcome);
+      return matched;
     },
   };
 }
@@ -88,9 +93,14 @@ interface Harness {
 }
 
 function makeHarness(
-  options: { envelope?: SnsEnvelope; expectedTopicArn?: string } = {},
+  options: {
+    envelope?: SnsEnvelope;
+    expectedTopicArn?: string;
+    /** Si la fila del evento existe o no. */
+    matched?: boolean;
+  } = {},
 ): Harness {
-  const recorder = makeRecorder();
+  const recorder = makeRecorder(options.matched ?? true);
   const logs: Harness["logs"] = [];
   const visited: string[] = [];
   const app = new H3();
@@ -107,7 +117,7 @@ function makeHarness(
         visited.push(url);
         return { ok: true, status: 200 };
       },
-      expectedTopicArn: options.expectedTopicArn,
+      expectedTopicArn: options.expectedTopicArn ?? TOPIC_ARN,
     }),
   );
   return { app, recorder, logs, visited };
@@ -147,6 +157,41 @@ describe("el endpoint de eventos de SES", () => {
 
     expect(response.status).toBe(403);
     expect(harness.recorder.outcomes).toEqual([]);
+  });
+
+  test("sin topic configurado el endpoint no acepta nada", async () => {
+    const harness = makeHarness({ expectedTopicArn: "" });
+
+    const response = await post(harness, envelopeFor());
+
+    expect(response.status).toBe(403);
+    expect(harness.recorder.outcomes).toEqual([]);
+  });
+
+  test("un evento que no encuentra su fila responde 5xx y no se marca como visto", async () => {
+    const harness = makeHarness({ matched: false });
+    const envelope = envelopeFor({ Message: sesEvent("Delivery") });
+
+    const first = await post(harness, envelope);
+    const second = await post(harness, envelope);
+
+    // 5xx: SNS reintenta y el evento no se pierde.
+    expect(first.status).toBe(503);
+    expect(second.status).toBe(503);
+    // No se marca como visto: el reintento vuelve a intentarlo.
+    expect(harness.recorder.calls).toBe(2);
+  });
+
+  test("un evento que encuentra su fila se anota una sola vez", async () => {
+    const harness = makeHarness({ matched: true });
+    const envelope = envelopeFor({ Message: sesEvent("Delivery") });
+
+    const first = await post(harness, envelope);
+    const second = await post(harness, envelope);
+
+    expect(first.status).toBe(200);
+    expect(second.status).toBe(200);
+    expect(harness.recorder.calls).toBe(1);
   });
 
   test("una suscripción confirmada responde 200 y visita el SubscribeURL", async () => {

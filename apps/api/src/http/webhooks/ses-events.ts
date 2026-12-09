@@ -95,8 +95,13 @@ export function createDeliveryDedupe(
 }
 
 export interface SesEventsHandlerDeps {
-  /** Anota el resultado del proveedor en la fila. */
-  recorder: { recordDeliveryOutcome(outcome: EmailDeliveryOutcome): Promise<void> };
+  /**
+   * Anota el resultado del proveedor en la fila. Devuelve si encontró la
+   * fila: si no, el evento todavía no se puede anotar y hay que reintentarlo.
+   */
+  recorder: {
+    recordDeliveryOutcome(outcome: EmailDeliveryOutcome): Promise<boolean>;
+  };
   /** Solo recibe ids y clasificaciones: nunca `to`, `subject` ni `body`. */
   logger?: {
     warn: (message: string, context?: Record<string, unknown>) => void;
@@ -106,8 +111,8 @@ export interface SesEventsHandlerDeps {
   resolveCertificate?: (url: string) => Promise<string>;
   /** Visita una URL (la confirmación de la suscripción). */
   fetchUrl?: (url: string) => Promise<{ ok: boolean; status: number }>;
-  /** Si está configurado, solo se acepta este topic. */
-  expectedTopicArn?: string;
+  /** El único topic cuyos eventos se aceptan. */
+  expectedTopicArn: string;
   /** La memoria de eventos repetidos. */
   dedupe?: DeliveryDedupe;
 }
@@ -123,7 +128,7 @@ export function createSesEventsHandler(
     const envelope = parseSnsEnvelope(raw);
     if (!envelope) return new Response("Bad Request", { status: 400 });
 
-    if (deps.expectedTopicArn && envelope.TopicArn !== deps.expectedTopicArn) {
+    if (envelope.TopicArn !== deps.expectedTopicArn) {
       logger.warn("[webhooks/ses] sobre de otro topic; se ignora");
       return new Response("Forbidden", { status: 403 });
     }
@@ -157,7 +162,18 @@ export function createSesEventsHandler(
     ].join("|");
     if (dedupe.has(key)) return new Response("OK", { status: 200 });
 
-    await deps.recorder.recordDeliveryOutcome({ providerRef, delivery });
+    const matched = await deps.recorder.recordDeliveryOutcome({
+      providerRef,
+      delivery,
+    });
+    if (!matched) {
+      // La fila todavía no tiene la referencia del proveedor: el evento se
+      // reintenta, no se pierde.
+      logger.warn("[webhooks/ses] el evento no encontró su fila; se reintenta", {
+        providerRef,
+      });
+      return new Response("Service Unavailable", { status: 503 });
+    }
     dedupe.mark(key);
     return new Response("OK", { status: 200 });
   });

@@ -441,10 +441,11 @@ describeIntegration(
 
       expect((await readRow(id)).emse_provider_ref).toBe("ses-message-1");
 
-      await repository.recordDeliveryOutcome({
+      const matched = await repository.recordDeliveryOutcome({
         providerRef: "ses-message-1",
         delivery: "delivered",
       });
+      expect(matched).toBe(true);
 
       const row = await readRow(id);
       expect(row.emse_delivery).toBe("delivered");
@@ -453,15 +454,16 @@ describeIntegration(
       expect(row.emse_status).toBe("sent");
     });
 
-    test("una referencia que no existe se ignora, no es un error", async () => {
+    test("una referencia que no existe se ignora y se avisa que no se encontró", async () => {
       const loginId = await seedLogin();
       const id = await seedRow({ loginId });
 
-      await repository.recordDeliveryOutcome({
+      const matched = await repository.recordDeliveryOutcome({
         providerRef: "referencia-que-no-existe",
         delivery: "bounced",
       });
 
+      expect(matched).toBe(false);
       expect((await readRow(id)).emse_delivery).toBeNull();
     });
 

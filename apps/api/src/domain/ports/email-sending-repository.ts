@@ -135,11 +135,15 @@ export interface EmailSendingRepository {
    * referencia es `providerRef`. No toca el estado de la cola: una demora del
    * proveedor no devuelve la fila a `pending`.
    *
+   * Devuelve si encontró la fila. Si no la encontró, el evento todavía no se
+   * puede anotar y el que llama tiene que reintentarlo: la referencia del
+   * proveedor puede recién escribirse en la fila.
+   *
    * Opcional a propósito: los fakes de la cola no implementan el evento de
-   * entrega. Una referencia que no existe se ignora, no es un error.
+   * entrega.
    */
   recordDeliveryOutcome?(
     outcome: EmailDeliveryOutcome,
     trx?: Transaction,
-  ): Promise<void>;
+  ): Promise<boolean>;
 }
