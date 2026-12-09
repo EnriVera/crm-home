@@ -88,7 +88,7 @@ composable → view), with its integration test written the way
 | T3 | S4 | worker | 3512225, 011172f |
 | T4 | S5 | worker | c9ea087 |
 | T5a | S6, S7 | worker | 121eca9 |
-| T5b | S7 | worker | |
+| T5b | S7 | worker | bcaf5c9 |
 
 T1 — Diagnose the seven rounds: why `RPCHandler` answered "could not match" for
 correct paths. Read-only, with evidence. Its verdict decides T2's shape.
@@ -112,6 +112,30 @@ has no entry for it, so a view would be a separate unit with its own route and
 design decisions.
 
 ## Log
+
+L24 (T5b evidence): commit `bcaf5c9`. The client segment `["projects",
+procedure]`, the adapter and the composable. `apps/web` 293 pass (270 before +
+23 new), `apps/api` 436 pass / 2 skip / 0 fail (untouched), `lint`, `typecheck`
+and the build at exit 0. The wire types come from the contract, not from a
+second declaration, so the client cannot drift; the update input has no
+`proj_key` because the contract is strict; the rate stays a decimal string
+end to end (a float holds neither four decimals nor fifteen integer digits
+exactly).
+
+**L23 decided**: the composable offers exactly the four filter values §7
+declares for the route — `all`, `active`, `paused`, `completed` — and `all` is
+**the absence of a status** on the wire, not a fifth status. So `planned` and
+`canceled` are reachable under `all` and under nothing else, and `all` is the
+default so nothing is hidden by default. The reasoning: the route's typed
+query params are the composable's contract, and a fifth value would be one the
+route does not accept — widening it is a change of §7, not of the composable.
+
+The parent added the `projects.loadError` key the composable's error state
+references (it had no message, and the i18n gate only scans `t("…")` literals,
+so nothing failed — a screen would have shown the raw key) and ran
+`graphify update .`, which the workers had skipped because `graphify-out/` is
+outside their surfaces and the repository's AGENTS.md asks for it after
+changing code.
 
 L21 (T5a evidence): commit `121eca9`. The table `project` with `proj_` columns,
 `proj_hourly_rate NUMERIC(19,4)`, the partial unique index on
