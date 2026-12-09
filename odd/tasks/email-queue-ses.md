@@ -203,6 +203,34 @@ process, kick after commit, a single drain in flight, the transaction in
 `requestOtp`, and the removal of the nitro `scheduledTasks` duplicate). The
 old T4, T5 and T6 shift to T5, T6 and T7.
 
+L18 (independent verification of T2, 2026-12-09): the verifier ran baseline and
+candidate in a scratch clone — candidate `463 pass, 2 skip, 0 fail`, both
+typechecks clean — and confirmed the claim's atomicity (10 concurrent claimers,
+10 unique rows), the migration's additivity (`emse_status` still `text NOT NULL
+DEFAULT 'pending'`, no CHECK) and the index (`EXPLAIN` uses
+`idx_email_sending_claim`, no Sort). It also found the lease lifecycle
+defective, and those corrections are assigned to **T3**, which owns the
+repository and the port:
+- **B1**: `markSentBatch` / `markFailedBatch` have no ownership guard, so a
+  worker that lost its lease can close a row another worker now holds, and
+  `markFailedBatch` can flip an already `sent` row to `failed`. The re-check
+  `AND e.emse_status = 'pending'` in the claim is decoration: the CTE's
+  `FOR UPDATE SKIP LOCKED` already holds the row lock for the whole statement.
+- **B2**: `create()` can write `processing` with no lease, and
+  `releaseExpiredLeases` requires `emse_lease_until IS NOT NULL`, so the row is
+  stuck for ever.
+- **B3**: nothing writes `emse_next_attempt_at`, so a retry policy has no API.
+- **A1**: the lease is `NOW() + leaseMs` and `NOW()` is the transaction start,
+  so a claim inside a long transaction can commit an already expired lease.
+- **A3**: one `providerRef` per batch gives two rows the same provider
+  reference.
+- **A4** (advisory): `create` and `findPending` now need migration 012, so the
+  migration must run before the app. **A5** (advisory): until the old drain is
+  replaced, the unlocked `findPending` can hand a row to it that the claim
+  worker has just claimed; T4 removes that path.
+The verifier also left five regression tests (lease invariants) that run
+1 pass / 4 fail against `fed3c20`; T3 adds them and records that RED.
+
 L17 (native review, 2026-12-09, not completed): `gentle_review assess` on
 `c7a8bcd..fed3c20` returned high risk (executable change plus the concurrency
 escalation), so `reviewDue` is true. The lineage `review-9b4a85467c8be8bd` was
