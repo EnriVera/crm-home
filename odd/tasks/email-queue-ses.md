@@ -79,7 +79,7 @@ a production-access request or a quota assumption.
 | T5b | S4, S7 | writer, after T5 | `fix(api): pin the signing certificate and stop losing events` — done, `4138071` |
 | T5c | S4, S7 | writer, after T5 | `fix(api): make the SES transport reach SES` — done, `7287fa7` |
 | T5d | S1, S3, S7 | writer, after T5 | `fix(api): close each row as soon as it is sent` — done, `a183def`, plus the sizing `b4d005f` |
-| T6 | S5, S6 | writer, after T4 | `feat(email): one template per kind, policy per kind` |
+| T6 | S5, S6 | writer, after T4 | `feat(email): one template per kind, policy per kind` — done: `ed803e3` (package) and `55601d5` (API) |
 | T7 | S2, S7 | writer, after T4 | `feat(api): purge sent email rows and report queue age` |
 
 ## Log
@@ -377,6 +377,34 @@ hand-written number. What remains is advisory and recorded: the `SubscribeURL`
 fetch has no timeout and follows redirects (low risk, inside a verified
 envelope), and a 503 for a row that never gets a provider reference retries
 until SNS's policy ends.
+
+L26 (T6 done, 2026-12-09, two commits): `packages/email` exposes a registry of
+pure renderers keyed by kind with one shared layout, the OTP template moved into
+it with its HTML byte-identical (the snapshot did not move) and a tasks template
+next to it (`ed803e3`); the renderer port became a lookup by kind that fails
+loudly on an unknown kind, a policy table per kind is applied when the row is
+enqueued, a generic `EnqueueEmail` is what `RequestOtp` calls inside its
+transaction, and the row finally carries the plain-text alternative, which the
+drain hands to the sender (`55601d5`). Full suite `591 pass, 2 skip, 0 fail`;
+typecheck clean; the package builds and its 11 tests pass; the first commit was
+verified in isolation (the API typechecks with the new package and the old
+adapter). Three things the document got wrong or left open:
+- **The per-kind attempt budget is declared but not enforced.** The row has no
+  field and the table no column, and enforcing it in the worker would make the
+  worker learn kinds, which S6 forbids. It needs a column plus a port field, or
+  an explicit decision. **T7**.
+- **A generic enqueue is not free of the login.** `emse_login_id` is `NOT NULL`
+  with an FK to `login`, so `EnqueueEmail` takes a `loginId` and a kind that is
+  not tied to a login (tasks) cannot be enqueued yet. No caller needs it today,
+  so the schema decision waits.
+- **L8's text alternative was a decision, not a fact.** `emse_text` existed and
+  nothing wrote it; it is written now and the sender receives a real
+  `text/plain` part.
+The tasks template is registered and tested but never sent: no endpoint, no
+notification feature, nothing enqueues kind `tasks`. `packages/email/dist` is
+gitignored, so it must be rebuilt before `apps/api` runs, and the hand-written
+`dist/index.d.ts` (`scripts/write-types.ts`) must stay in sync with the
+exports.
 
 L17 (native review, 2026-12-09, not completed): `gentle_review assess` on
 `c7a8bcd..fed3c20` returned high risk (executable change plus the concurrency
