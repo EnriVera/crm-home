@@ -76,7 +76,7 @@ a production-access request or a quota assumption.
 | T3 | S1, S2, S3, S7 | writer, after T1 and T2 | `feat(api): drain the queue through the claim` — done, `9c43e32` |
 | T4 | S1, S2, S7 | writer, after T3 | `feat(api): dispatch on demand and keep one drain in flight` — done, `c1bd98b` |
 | T5 | S4, S7 | writer, after T2 and T4 | `feat(api): send through SES and record its events` — done in four slices: `7923f3d`, `3d0ef99`, `abcadcb`, `53e52d9` |
-| T5b | S4, S7 | writer, after T5 | `fix(api): do not drop an event that arrives before the row is closed` |
+| T5b | S4, S7 | writer, after T5 | `fix(api): pin the signing certificate and stop losing events` — done, `4138071` |
 | T5c | S4, S7 | writer, after T5 | `fix(api): make the SES transport reach SES` |
 | T5d | S1, S3, S7 | writer, after T5 | `fix(api): close each row as soon as it is sent` |
 | T6 | S5, S6 | writer, after T4 | `feat(email): one template per kind, policy per kind` |
@@ -326,6 +326,20 @@ never written, so the text alternative decided in L8 does not exist (T6); the
 console sender logs `to`, `subject` and `body`, which predates this feature;
 `getProcessRoot()` opens a pool at import time and the plugin ignores the
 uninstall it returns (later cleanup).
+
+L23 (T5b done, commit `4138071`): the signing certificate host is pinned to
+`sns.<region>.amazonaws.com` over HTTPS, with no credentials in the URL and no
+port other than 443; an unmatched event answers 503 and is **not** marked as
+seen, so SNS retries it; the endpoint is not mounted without
+`SES_EVENTS_TOPIC_ARN`; the certificate fetch no longer follows redirects and
+has a timeout, a size cap and a bounded cache; `Subject` is signed by presence.
+Verified in isolation (temporary worktree at `HEAD` plus this unit's files):
+typecheck exit 0, `73 pass, 0 fail` over the webhooks, the composition root and
+the repository integration suite. Until **T5d** lands, an event can still 503
+while the chunk is being sent, and it depends on SNS's retry backoff to land;
+with T5d that window shrinks to seconds. A 503 also means SNS keeps retrying an
+event whose row never gets a provider reference, which is the intended
+trade-off and worth watching once a real topic exists.
 
 L17 (native review, 2026-12-09, not completed): `gentle_review assess` on
 `c7a8bcd..fed3c20` returned high risk (executable change plus the concurrency
