@@ -113,6 +113,32 @@ design decisions.
 
 ## Log
 
+L26 (native review, the slice that started): the reduced scope works and the
+review **started**: lineage `review-1fba6d9516f16f81`, tier `high`, 10 files,
+1,088 changed lines. The recipe that makes it work is worth recording: the
+`baseRef` goes in the **inspect**, not in the start — `inspect` with
+`{"baseRef": "<parent>", "committedOnly": true}` returns the projection of the
+slice (10 paths), and the start that follows with the same baseRef is the one
+that starts. Passing the baseRef only at start time leaves the facade on its
+own tracked base and the candidate stays the whole branch.
+
+L27 (native review, blocked in the provider): the capture of the reviewer
+result never reaches the provider. Every supported continuation was tried with
+the exact provider-issued binding: `gentle_review_capture` as an object, as
+the serialized string, and with the run acknowledgement; `gentle_review_capture_group`
+with the complete set of one; `gentle_review advance` with the transition the
+status offers. The answers were `capture-route-registration-rejected` /
+`selector-mismatch` and, for the group, "Provider collectBinding collides
+with a different registered route". The blocker names the cause itself: "the
+current authority or routing evidence is incomplete", and it forbids rebuilding
+the authority locally. No capture was recorded, so nothing was approved and no
+finding was admitted; the lineage stays open in state `reviewing` and its
+candidate view lives in the main clone's `.git/gentle-ai/candidate-views/`.
+
+The remaining native moves — RESET, RECOVER, ABANDON, REPAIR — all need the
+owner's explicit authorization, and the contract says to use only the supported
+continuation, so the review step is left open and reported rather than forced.
+
 L25 (native review, the accumulated range cannot be reviewed): the RDD switch
 is on and the worktree held an unreviewed candidate, so the native review was
 started for the range `fe4b0ce..HEAD`. It **did not start**: the provider
