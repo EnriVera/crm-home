@@ -18,6 +18,8 @@ import type {
   DataColor,
   ExpenseRow,
   IncomeRow,
+  ProjectRow,
+  ProjectStatus,
   ScheduleRow,
   TaskRow,
   TaskStateRow,
@@ -113,6 +115,52 @@ export function mapClientRow(row: ClientDbRow): ClientRow {
     createdAt: row.clie_created_at,
     updatedAt: row.clie_updated_at,
     deletedAt: row.clie_deleted_at,
+  };
+}
+
+// ─── ProjectRow ───────────────────────────────────────────────────────────
+
+export interface ProjectDbRow {
+  proj_id: string;
+  proj_user_id: string;
+  proj_name: string;
+  proj_key: string;
+  proj_description: string | null;
+  proj_clie_id: string | null;
+  proj_status: string;
+  /** pg devuelve las columnas DATE como Date. */
+  proj_start_date: Date | null;
+  proj_target_date: Date | null;
+  proj_color: string | null;
+  proj_icon: string | null;
+  /** NUMERIC(19,4) llega como string de pg. */
+  proj_hourly_rate: string | null;
+  proj_order: number;
+  proj_next_number: number;
+  proj_created_at: Date;
+  proj_updated_at: Date;
+  proj_deleted_at: Date | null;
+}
+
+export function mapProjectRow(row: ProjectDbRow): ProjectRow {
+  return {
+    id: row.proj_id,
+    userId: row.proj_user_id,
+    name: row.proj_name,
+    key: row.proj_key,
+    description: row.proj_description,
+    clientId: row.proj_clie_id,
+    status: row.proj_status as ProjectStatus,
+    startDate: row.proj_start_date ? toDateString(row.proj_start_date) : null,
+    targetDate: row.proj_target_date ? toDateString(row.proj_target_date) : null,
+    color: (row.proj_color as DataColor | null) ?? null,
+    icon: row.proj_icon,
+    hourlyRate: row.proj_hourly_rate,
+    order: row.proj_order,
+    nextNumber: row.proj_next_number,
+    createdAt: row.proj_created_at,
+    updatedAt: row.proj_updated_at,
+    deletedAt: row.proj_deleted_at,
   };
 }
 

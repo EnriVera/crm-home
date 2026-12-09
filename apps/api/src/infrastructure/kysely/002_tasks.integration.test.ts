@@ -5,6 +5,7 @@ import { cleanupTasksTables } from "./test-cleanup";
 import { describeIntegration, openTestDatabase } from "./test-db.helper";
 import { resolveTestDatabaseUrl } from "./test-db";
 import { down, up } from "./migrations/002_tasks";
+import { up as upProjects } from "./migrations/011_projects";
 
 const databaseUrl = resolveTestDatabaseUrl();
 
@@ -90,6 +91,26 @@ describeIntegration("002_tasks migration (integration)", () => {
   let db: Database;
   let unknownDb: Kysely<unknown>;
 
+  /**
+   * The `down` of the 002 drops the table `client`, and the table `project`
+   * (migration 011) has a foreign key to it: the dependent table has to go
+   * first or the drop fails with "cannot drop table client because other
+   * objects depend on it".
+   */
+  async function downTasksChange(unknownDb: Kysely<unknown>): Promise<void> {
+    await sql`DROP TABLE IF EXISTS project CASCADE`.execute(unknownDb);
+    await down(unknownDb);
+  }
+
+  /**
+   * The tables of the 002 change plus the ones that came after it: the
+   * schema of the test database is shared by the whole suite.
+   */
+  async function upTasksChange(unknownDb: Kysely<unknown>): Promise<void> {
+    await up(unknownDb);
+    await upProjects(unknownDb);
+  }
+
   beforeAll(async () => {
     db = await openTestDatabase();
     unknownDb = db as unknown as Kysely<unknown>;
@@ -127,8 +148,8 @@ describeIntegration("002_tasks migration (integration)", () => {
   });
 
   test("up(db) crea las 5 tablas, los 3 índices y las FKs del change", async () => {
-    await down(unknownDb);
-    await up(unknownDb);
+    await downTasksChange(unknownDb);
+    await upTasksChange(unknownDb);
 
     const tables = await listTables(unknownDb);
     for (const expected of [
@@ -204,8 +225,8 @@ describeIntegration("002_tasks migration (integration)", () => {
   });
 
   test("up(db) es idempotente — la segunda corrida no falla", async () => {
-    await down(unknownDb);
-    await up(unknownDb);
+    await downTasksChange(unknownDb);
+    await upTasksChange(unknownDb);
     // Segunda corrida: los IF NOT EXISTS defienden la duplicación.
     await up(unknownDb);
 
@@ -216,7 +237,7 @@ describeIntegration("002_tasks migration (integration)", () => {
   });
 
   test("down(db) dropea las 5 tablas nuevas y deja task_state intacto", async () => {
-    await up(unknownDb);
+    await upTasksChange(unknownDb);
 
     // Sembrar task_state (pertenece a 001_initial) y confirmar que down no lo toca.
     const userId = "01943f20-7c73-7d20-9471-0e4b5f0d3a99";
@@ -228,7 +249,7 @@ describeIntegration("002_tasks migration (integration)", () => {
     await sql`INSERT INTO task_state (tast_id, tast_user_id, tast_name, tast_order)
               VALUES (${tastId}, ${userId}, 'Pendiente', 0)`.execute(unknownDb);
 
-    await down(unknownDb);
+    await downTasksChange(unknownDb);
 
     const tables = await listTables(unknownDb);
     for (const dropped of [
@@ -245,7 +266,7 @@ describeIntegration("002_tasks migration (integration)", () => {
   });
 
   test("down(db) respeta orden inverso de FKs con datos sembrados", async () => {
-    await up(unknownDb);
+    await upTasksChange(unknownDb);
 
     // Sembrar el grafo completo para forzar al down a recorrer el orden inverso.
     const userId = "01943f20-7c73-7d20-9471-0e4b5f0d3a97";
@@ -284,7 +305,7 @@ describeIntegration("002_tasks migration (integration)", () => {
               VALUES (${taskId}, ${attaId})`.execute(unknownDb);
 
     // El down debe ejecutarse sin error de FK residual.
-    await down(unknownDb);
+    await downTasksChange(unknownDb);
 
     const tables = await listTables(unknownDb);
     expect(tables).not.toContain("task");
@@ -298,6 +319,6 @@ describeIntegration("002_tasks migration (integration)", () => {
     // necesitan esas tablas: sin restaurarlas fallan con "relation does not
     // exist". Se restauran acá (y no en un afterAll) porque el afterAll de
     // este archivo destruye la conexión antes.
-    await up(unknownDb);
+    await upTasksChange(unknownDb);
   });
 });

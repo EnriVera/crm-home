@@ -50,6 +50,10 @@ import {
   createAccountProcedures,
   type AccountsRouteDependencies,
 } from "./accounts/accounts-routes";
+import {
+  createProjectProcedures,
+  type ProjectRouteDependencies,
+} from "./project/project-routes";
 import { mapDomainErrorToStatus } from "./error-mapping";
 import type { RpcContext } from "./rpc-context";
 
@@ -70,9 +74,10 @@ import type { RpcContext } from "./rpc-context";
  *
  * Los doce namespaces (`auth`, `tasks`, `clients`, `incomes`, `expenses`,
  * `accounts`, `transfers`, `schedules`, `config`, `types`, `categories`,
- * `time`) los sirve este servidor (T2b). Lo que NO entra acá son los dos
- * endpoints legacy de tasks y el health: su wire no es oRPC y siguen
- * servidos a mano por el router.
+ * `time`) los sirve este servidor (T2b). `projects` se suma con T5a, el
+ * primero de los namespaces nuevos de PRD-v5 §12.3. Lo que NO entra acá
+ * son los dos endpoints legacy de tasks y el health: su wire no es oRPC y
+ * siguen servidos a mano por el router.
  *
  * `schedules` son las reglas recurrentes de cobro y `time` es el timer
  * (S4: una palabra, un significado).
@@ -97,7 +102,8 @@ export type RpcServerDependencies = AuthRouteDependencies &
   TypesRouteDependencies &
   CategoriesRouteDependencies &
   TimerRouteDependencies &
-  AccountsRouteDependencies;
+  AccountsRouteDependencies &
+  ProjectRouteDependencies;
 
 export interface RpcServer {
   /**
@@ -226,6 +232,7 @@ export function createRpcServer(deps: RpcServerDependencies): RpcServer {
   const categories = createCategoryProcedures(deps);
   const timers = createTimerProcedures(deps);
   const accounts = createAccountProcedures(deps);
+  const projects = createProjectProcedures(deps);
 
   const router = impl.router({
     auth: {
@@ -317,6 +324,15 @@ export function createRpcServer(deps: RpcServerDependencies): RpcServer {
       stop: impl.time.stop.handler(timers.stop),
       heartbeat: impl.time.heartbeat.handler(timers.heartbeat),
       history: impl.time.history.handler(timers.history),
+    },
+    projects: {
+      list: impl.projects.list.handler(projects.list),
+      get: impl.projects.get.handler(projects.get),
+      create: impl.projects.create.handler(projects.create),
+      update: impl.projects.update.handler(projects.update),
+      archive: impl.projects.archive.handler(projects.archive),
+      remove: impl.projects.remove.handler(projects.remove),
+      reorder: impl.projects.reorder.handler(projects.reorder),
     },
   });
 

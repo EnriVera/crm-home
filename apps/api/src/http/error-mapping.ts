@@ -38,6 +38,7 @@ const STATUS_BY_CODE: Record<string, number> = {
   SCHEDULE_NOT_FOUND: 404,
   TIMER_NOT_FOUND: 404,
   ACCOUNT_NOT_FOUND: 404,
+  PROJECT_NOT_FOUND: 404,
   // 400: la entrada no es válida.
   INVALID_CLIENT_INPUT: 400,
   INVALID_CATEGORY_INPUT: 400,
@@ -49,12 +50,15 @@ const STATUS_BY_CODE: Record<string, number> = {
   INVALID_SCHEDULE_INPUT: 400,
   INVALID_TIMER_INPUT: 400,
   INVALID_ACCOUNT_INPUT: 400,
+  INVALID_PROJECT_INPUT: 400,
   INVALID_THEME: 400,
   INVALID_PROFILE: 400,
   // 409: el pedido choca con el estado actual.
   INVALID_KANBAN_ORDER: 409,
   INVALID_STATE_TRANSITION: 409,
   TIMER_ALREADY_RUNNING: 409,
+  // La clave del proyecto ya la tiene otro proyecto del mismo usuario.
+  PROJECT_KEY_TAKEN: 409,
   // 429: demasiados intentos.
   RATE_LIMITED: 429,
 };

@@ -21,12 +21,14 @@ import {
   transfersContract,
 } from "./finance";
 import { schedulesContract } from "./schedule";
+import { projectsContract } from "./project";
 import { tasksContract } from "./task";
 import { timeContract } from "./time";
 
 export * as Task from "./task";
 export * as Schedule from "./schedule";
 export * as Client from "./client";
+export * as Project from "./project";
 export * as Auth from "./auth";
 export * as Config from "./config";
 export * as Finance from "./finance";
@@ -49,7 +51,10 @@ export * from "./time/timer-contracts.js";
  * Sus claves son los segmentos que el frontend ya manda
  * (`apps/web/app/shared/vendor/orpc/client.ts`): `auth`, `tasks`,
  * `clients`, `incomes`, `expenses`, `accounts`, `transfers`, `schedules`,
- * `config`, `types`, `categories`, `time`.
+ * `config`, `types`, `categories`, `time`. `projects` se suma con la
+ * tabla `project` (T5a): el frontend todavía no la manda (su mitad web es
+ * T5b), pero el namespace tiene que estar declarado acá para que el
+ * servidor pueda servirlo.
  *
  * Una palabra, un significado (S4): `schedules` son las reglas
  * recurrentes de cobro y `time` es el timer.
@@ -84,4 +89,5 @@ export const rootContract = oc.router({
   types: typesContract,
   categories: categoriesContract,
   time: timeContract,
+  projects: projectsContract,
 });

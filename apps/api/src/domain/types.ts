@@ -65,6 +65,47 @@ export interface ClientRow {
  deletedAt: Date | null;
 }
 
+/**
+ * The lifecycle of a project (PRD-v5 §8.1).
+ *
+ * `canceled` is the state `archive` sets: the project is not in play any
+ * more but it keeps its tasks, its identifier history and its key.
+ */
+export type ProjectStatus =
+ | "planned"
+ | "active"
+ | "paused"
+ | "completed"
+ | "canceled";
+
+export interface ProjectRow {
+ id: string;
+ userId: string;
+ name: string;
+ /** 2 to 5 uppercase letters: the prefix of `<KEY>-<n>` (D-v5-6). */
+ key: string;
+ description: string | null;
+ clientId: string | null;
+ status: ProjectStatus;
+ /** `YYYY-MM-DD` (the column is a Postgres DATE). */
+ startDate: string | null;
+ /** `YYYY-MM-DD` (the column is a Postgres DATE). */
+ targetDate: string | null;
+ /** Token of the design system (data-blue…data-gray). `null` = no colour. */
+ color: DataColor | null;
+ /** Name of a vendored Keyline icon. `null` = no icon. */
+ icon: string | null;
+ /** NUMERIC(19,4) as a string. `null` = the project has no rate of its own. */
+ hourlyRate: string | null;
+ /** Fractional manual order. */
+ order: number;
+ /** The next number this project hands to a task identifier (D-v5-6). */
+ nextNumber: number;
+ createdAt: Date;
+ updatedAt: Date;
+ deletedAt: Date | null;
+}
+
 export interface IncomeRow {
  id: string;
  userId: string;

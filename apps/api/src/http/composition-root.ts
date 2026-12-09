@@ -77,10 +77,18 @@ import { KyselyCurrencyRepository } from "../infrastructure/kysely/currency-repo
 import { KyselyAccountRepository } from "../infrastructure/kysely/account-repository";
 import { ListAccounts } from "../application/accounts/list-accounts";
 import { CreateAccount } from "../application/accounts/create-account";
+import { ListProjects } from "../application/projects/list-projects";
+import { GetProject } from "../application/projects/get-project";
+import { CreateProject } from "../application/projects/create-project";
+import { UpdateProject } from "../application/projects/update-project";
+import { ArchiveProject } from "../application/projects/archive-project";
+import { RemoveProject } from "../application/projects/remove-project";
+import { ReorderProjects } from "../application/projects/reorder-projects";
 import { KyselyTypeRepository } from "../infrastructure/kysely/type-repository";
 import { KyselyCategoryRepository } from "../infrastructure/kysely/category-repository";
 import { KyselyTimerRunRepository } from "../infrastructure/kysely/timer-run-repository";
 import { KyselyScheduleRepository } from "../infrastructure/kysely/schedule-repository";
+import { KyselyProjectRepository } from "../infrastructure/kysely/project-repository";
 import { KyselyEmailSendingRepository } from "../infrastructure/kysely/email-sending-repository";
 import { KyselyLoginRepository } from "../infrastructure/kysely/login-repository";
 import { KyselySessionRepository } from "../infrastructure/kysely/session-repository";
@@ -289,6 +297,7 @@ export function createCompositionRoot(
     const appRepository = new KyselyAppRepository(db);
     const typeRepository = new KyselyTypeRepository(db);
     const categoryRepository = new KyselyCategoryRepository(db);
+    const projectRepository = new KyselyProjectRepository(db);
     const timerRunRepository = new KyselyTimerRunRepository(db);
     const listExpenses = new ListExpenses({ expenseRepository });
     const createExpenseUseCase = new CreateExpense({ expenseRepository, accountRepository, currencyRepository });
@@ -324,6 +333,16 @@ export function createCompositionRoot(
       typeRepository,
     });
     const removeCategory = new RemoveCategory({ categoryRepository });
+    const listProjects = new ListProjects({ projectRepository });
+    const getProject = new GetProject({ projectRepository });
+    const createProject = new CreateProject({ projectRepository });
+    const updateProject = new UpdateProject({ projectRepository });
+    const archiveProject = new ArchiveProject({ projectRepository });
+    const removeProject = new RemoveProject({ projectRepository });
+    const reorderProjects = new ReorderProjects({
+      projectRepository,
+      transactionManager,
+    });
     const startTimer = new StartTimer({
       timerRunRepository,
       transactionManager,
@@ -399,6 +418,13 @@ export function createCompositionRoot(
       createCategory,
       updateCategory,
       removeCategory,
+      listProjects,
+      getProject,
+      createProject,
+      updateProject,
+      archiveProject,
+      removeProject,
+      reorderProjects,
       startTimer,
       stopTimer,
       heartbeatTimer,

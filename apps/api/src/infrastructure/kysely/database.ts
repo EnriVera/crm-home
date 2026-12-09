@@ -128,6 +128,31 @@ export interface ClientTable {
  clie_deleted_at: Date | null;
 }
 
+export interface ProjectTable {
+ proj_id: string;
+ proj_user_id: string;
+ proj_name: string;
+ /** 2 to 5 uppercase letters: the prefix of `<KEY>-<n>`. */
+ proj_key: string;
+ proj_description: string | null;
+ proj_clie_id: string | null;
+ /** planned | active | paused | completed | canceled. */
+ proj_status: string;
+ /** pg devuelve las columnas DATE como Date. */
+ proj_start_date: Date | null;
+ proj_target_date: Date | null;
+ proj_color: string | null;
+ proj_icon: string | null;
+ /** NUMERIC(19,4) llega como string de pg driver. */
+ proj_hourly_rate: string | null;
+ proj_order: number;
+ /** The counter of the task identifiers: DEFAULT 1, lo consume la unidad de tareas. */
+ proj_next_number: Generated<number>;
+ proj_created_at: Generated<Date>;
+ proj_updated_at: Generated<Date>;
+ proj_deleted_at: Date | null;
+}
+
 export interface IncomeTable {
  inco_id: string;
  inco_user_id: string;
@@ -266,6 +291,7 @@ export interface DatabaseSchema {
  types: TypesTable;
  categories: CategoriesTable;
  client: ClientTable;
+ project: ProjectTable;
  income: IncomeTable;
  expense: ExpenseTable;
  transfer: TransferTable;

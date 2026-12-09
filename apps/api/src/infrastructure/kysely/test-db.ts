@@ -36,7 +36,13 @@ export const TEST_DATABASE_NAME_SUFFIX = "_test";
 const FORBIDDEN_DATABASE_NAMES = new Set(["crm_home"]);
 
 /** Tablas cuyo existence prueba que el esquema está aplicado. */
-const REQUIRED_SCHEMA_TABLES = ["user", "task_state", "task", "kysely_migration"];
+const REQUIRED_SCHEMA_TABLES = [
+  "user",
+  "task_state",
+  "task",
+  "project",
+  "kysely_migration",
+];
 
 /**
  * Columnas cuyo existence prueba que el esquema está aplicado.
