@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
-import { describeSmtpTarget, EmailDrainWorker, parseDrainIntervalMs, startEmailSweeper } from "./composition-root";
+import { createCompositionRoot, describeSmtpTarget, EmailDrainWorker, installShutdownHandlers, parseDrainIntervalMs, startEmailSweeper } from "./composition-root";
 import { RequestOtp } from "../application/auth/request-otp";
 import type { EmailMessage } from "../domain/ports/email-sender";
 import type { EmailDispatchTrigger } from "../domain/ports/email-dispatch";
@@ -215,6 +215,62 @@ describe("EmailDrainWorker", () => {
     expect(sent[0]!.to).toBe("user@example.com");
     expect(repo.sentRows).toHaveLength(1);
   });
+
+  test("la referencia del proveedor que devuelve el sender queda en la fila", async () => {
+    const repo = makeFakeRepo([makeRow()]);
+    const worker = new EmailDrainWorker({
+      repository: repo,
+      sender: {
+        async send() {
+          return { providerRef: "ses-message-id" };
+        },
+      },
+    });
+
+    worker.request();
+    await waitFor(() => repo.sentRows.length === 1);
+
+    expect(repo.sentRows[0]?.providerRef).toBe("ses-message-id");
+  });
+});
+
+describe("el apagado del proceso", () => {
+  function fakeApp() {
+    const hooks: Record<string, () => Promise<void>> = {};
+    return {
+      hooks: {
+        hook(name: string, fn: () => void) {
+          hooks[name] = fn as () => Promise<void>;
+          return () => {};
+        },
+      },
+      hooksByName: hooks,
+    };
+  }
+
+  test("el hook close cierra los recursos del proceso", async () => {
+    const app = fakeApp();
+    let closed = 0;
+
+    installShutdownHandlers(app, async () => {
+      closed += 1;
+    });
+
+    expect(typeof app.hooksByName.close).toBe("function");
+    await app.hooksByName.close!();
+    expect(closed).toBe(1);
+  });
+
+  test("el apagado por señal queda registrado y se puede deshacer", () => {
+    const app = fakeApp();
+    const before = process.listenerCount("SIGTERM");
+
+    const uninstall = installShutdownHandlers(app, async () => {});
+    expect(process.listenerCount("SIGTERM")).toBe(before + 1);
+
+    uninstall();
+    expect(process.listenerCount("SIGTERM")).toBe(before);
+  });
 });
 
 describe("parseDrainIntervalMs", () => {
@@ -305,5 +361,40 @@ describeIntegration("encolado del email (integration)", () => {
       .where("logi_email", "=", email)
       .executeTakeFirst();
     expect(login).toBeUndefined();
+  });
+});
+
+describeIntegration("el endpoint de eventos de SES (integration)", () => {
+  test("el endpoint está montado y un sobre sin firma válida no cambia nada", async () => {
+    const root = createCompositionRoot({
+      NODE_ENV: "test",
+      TEST_DATABASE_URL: process.env.TEST_DATABASE_URL,
+    });
+
+    try {
+      const response = await root.app.fetch(
+        new Request("http://localhost/webhooks/ses", {
+          method: "POST",
+          body: JSON.stringify({
+            Type: "Notification",
+            MessageId: "sns-1",
+            TopicArn: "arn:aws:sns:us-east-1:123456789012:ses",
+            Timestamp: "2026-01-01T00:00:00.000Z",
+            Message: JSON.stringify({
+              eventType: "Delivery",
+              mail: { messageId: "referencia-que-no-existe" },
+            }),
+            SignatureVersion: "1",
+            Signature: "Zm9ybmdl",
+            SigningCertURL:
+              "https://sns.us-east-1.amazonaws.com/SimpleNotificationService.pem",
+          }),
+        }),
+      );
+
+      expect(response.status).toBe(403);
+    } finally {
+      await root.close();
+    }
   });
 });

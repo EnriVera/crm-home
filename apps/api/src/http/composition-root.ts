@@ -61,13 +61,14 @@ import { UpdateTaskState } from "../application/tasks/update-task-state";
 import type { OtpGenerator } from "../domain/ports/otp-generator";
 import type { Telemetry } from "../domain/ports/telemetry";
 import type { EmailDispatchTrigger } from "../domain/ports/email-dispatch";
+import type { EmailSender } from "../domain/ports/email-sender";
 import type { EmailSendingRepository } from "../domain/ports/email-sending-repository";
 import { StaticHealthRepository } from "../infrastructure/health/static-health-repository";
 import {
   createTelemetry,
   type TelemetryEnv,
 } from "../infrastructure/otel/create-telemetry";
-import { createDatabase } from "../infrastructure/kysely/database";
+import { createDatabase, type Database } from "../infrastructure/kysely/database";
 import { KyselyCategoryLookupRepository } from "../infrastructure/kysely/category-lookup-repository";
 import { KyselyClientLookupRepository } from "../infrastructure/kysely/client-lookup-repository";
 import { KyselyClientRepository } from "../infrastructure/kysely/client-repository";
@@ -107,10 +108,8 @@ import { createIdGenerator } from "../infrastructure/crypto/id-generator";
 import { createSystemClock } from "../infrastructure/time/system-clock";
 import { OctaneEmailTemplateRenderer } from "../infrastructure/email/octane-email-template-renderer";
 import { createEmailSender } from "../infrastructure/email/create-email-sender";
-import {
-  drainEmailSending,
-  type DrainEmailSender,
-} from "../infrastructure/email/drain-email-sending";
+import { drainEmailSending } from "../infrastructure/email/drain-email-sending";
+import { createSesEventsHandler } from "./webhooks/ses-events";
 import { createHealthRoute } from "./routes";
 import { createRpcHandler } from "./router";
 
@@ -133,6 +132,14 @@ export interface AppEnv extends TelemetryEnv {
   SMTP_USER?: string;
   SMTP_PASS?: string;
   SMTP_SECURE?: string;
+  /** La identidad verificada de SES: su presencia elige el adapter de SES. */
+  SES_FROM_EMAIL?: string;
+  /** La región de SES. */
+  AWS_REGION?: string;
+  /** El configuration set de SES, si el proyecto tiene uno. */
+  SES_CONFIGURATION_SET?: string;
+  /** El topic de SNS al que SES publica los eventos. */
+  SES_EVENTS_TOPIC_ARN?: string;
   WEB_ORIGINS?: string;
   /**
    * Desactiva el drenaje de la cola de emails: ni el barrido ni el envío bajo
@@ -159,6 +166,9 @@ export function createCompositionRoot(
 
   let emailWorker: EmailDrainWorker | undefined;
   let emailSweeper: EmailSweeperHandle | undefined;
+  let emailSenderKind: string | undefined;
+  let database: Database | undefined;
+  let closed = false;
 
   const app = new H3();
 
@@ -197,6 +207,7 @@ export function createCompositionRoot(
   const databaseUrl = env.DATABASE_URL ?? env.TEST_DATABASE_URL ?? "";
   if (databaseUrl) {
     const db = createDatabase(databaseUrl);
+    database = db;
     const clock = createSystemClock();
     const idGenerator = createIdGenerator();
     const otpGenerator = overrides.otpGenerator ?? createOtpGenerator();
@@ -235,7 +246,11 @@ export function createCompositionRoot(
         SMTP_USER: env.SMTP_USER,
         SMTP_PASS: env.SMTP_PASS,
         SMTP_SECURE: env.SMTP_SECURE,
+        SES_FROM_EMAIL: env.SES_FROM_EMAIL,
+        AWS_REGION: env.AWS_REGION,
+        SES_CONFIGURATION_SET: env.SES_CONFIGURATION_SET,
       });
+      emailSenderKind = sender.kind;
       emailWorker = new EmailDrainWorker({
         repository: emailSendingRepository,
         sender,
@@ -481,13 +496,23 @@ export function createCompositionRoot(
     });
     app.all("/rpc/**", (event) => rpcHandler(event));
 
+    // El endpoint público que recibe los eventos que SES publica: solo
+    // registra lo que reportó el proveedor.
+    app.post(
+      "/webhooks/ses",
+      createSesEventsHandler({
+        recorder: emailSendingRepository,
+        expectedTopicArn: env.SES_EVENTS_TOPIC_ARN,
+      }),
+    );
+
     // El barrido periódico: libera los leases vencidos y recupera lo que el
     // camino rápido no vio. Dispara una vez al boot.
     if (emailDrainEnabled && emailWorker) {
       const intervalMs = parseDrainIntervalMs(env.EMAIL_DRAIN_INTERVAL_MS);
       emailSweeper = startEmailSweeper(emailWorker, { intervalMs });
       console.log(
-        `[email-drain] sweeper started (interval=${intervalMs}ms, smtp=${describeSmtpTarget(env.SMTP_HOST ?? env.SMTP_URL)})`,
+        `[email-drain] sweeper started (interval=${intervalMs}ms, sender=${emailSenderKind ?? "?"})`,
       );
     }
   } else {
@@ -507,8 +532,15 @@ export function createCompositionRoot(
     getHealth,
     app,
     close: async () => {
+      // El cierre puede llegar dos veces (el hook y la señal): el pool de
+      // Postgres no aguanta dos `end()`.
+      if (closed) return;
+      closed = true;
       emailSweeper?.stop();
       await emailWorker?.close();
+      // El pool tiene conexiones abiertas: sin soltarlo el proceso no
+      // termina de apagarse.
+      await database?.destroy();
     },
   };
 }
@@ -522,9 +554,86 @@ export function createAppFetch(
   return async (request: Request) => app.fetch(request);
 }
 
+/**
+ * El root del proceso vive en `globalThis`: el plugin de nitro y el handler
+ * pueden quedar en instancias distintas del módulo (el dev y el build los
+ * empaquetan por separado) y los dos tienen que cerrar el MISMO sender.
+ */
+interface ProcessRegistry {
+  __crmHomeCompositionRoot?: CompositionRoot;
+}
+
+function processRegistry(): ProcessRegistry {
+  return globalThis as typeof globalThis & ProcessRegistry;
+}
+
+function getProcessRoot(): CompositionRoot {
+  const registry = processRegistry();
+  if (!registry.__crmHomeCompositionRoot) {
+    registry.__crmHomeCompositionRoot = createCompositionRoot();
+  }
+  return registry.__crmHomeCompositionRoot;
+}
+
+const processRoot = getProcessRoot();
+
 // Entry para nitro (nitro.config.ts apunta aquí con route "/**").
-const fetchHandler = createAppFetch();
+const fetchHandler = async (request: Request) => processRoot.app.fetch(request);
 export default fromWebHandler(fetchHandler);
+
+/**
+ * Cierra los recursos del proceso (el barrido y el sender de email). Lo
+ * llama el plugin de nitro cuando el runtime apaga.
+ */
+export async function closeProcessResources(): Promise<void> {
+  await processRegistry().__crmHomeCompositionRoot?.close();
+}
+
+/**
+ * La forma del runtime que hace falta para instalar el apagado. Es
+ * estructural a propósito: el `NitroApp` de nitro no se puede escribir aquí
+ * sin arrastrar sus tipos.
+ */
+export interface ShutdownHost {
+  hooks: {
+    hook(name: string, fn: () => void): () => void;
+  };
+}
+
+/**
+ * Instala el apagado y devuelve la función que lo deshace (para los tests).
+ *
+ * El hook "close" de nitro es lo que llama el runtime en dev, pero el preset
+ * bun no lo llama al recibir una señal, y las señales son justo como se apaga
+ * el contenedor: por eso el cierre sale de las dos.
+ */
+export function installShutdownHandlers(
+  nitroApp: ShutdownHost,
+  close: () => Promise<void> = closeProcessResources,
+): () => void {
+  nitroApp.hooks.hook("close", () => close());
+
+  const handlers = {
+    SIGINT: () => {
+      void close()
+        .catch(() => undefined)
+        .finally(() => process.exit(0));
+    },
+    SIGTERM: () => {
+      void close()
+        .catch(() => undefined)
+        .finally(() => process.exit(0));
+    },
+  };
+
+  process.once("SIGINT", handlers.SIGINT);
+  process.once("SIGTERM", handlers.SIGTERM);
+
+  return () => {
+    process.removeListener("SIGINT", handlers.SIGINT);
+    process.removeListener("SIGTERM", handlers.SIGTERM);
+  };
+}
 
 // Descripción del transporte para logs: sin userinfo (la contraseña vive
 // en SMTP_URL) y sin el valor crudo si no parece un host parseable.
@@ -554,7 +663,7 @@ export interface EmailDrainLogger {
 
 export interface EmailDrainWorkerDeps {
   repository: EmailSendingRepository;
-  sender: DrainEmailSender & { close?(): Promise<void> };
+  sender: EmailSender;
   /** Presupuesto de filas de la corrida (100, en lotes de 20). */
   limit?: number;
   /** Adapter activo, para el log del drenaje. */
