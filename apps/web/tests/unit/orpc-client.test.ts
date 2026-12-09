@@ -39,7 +39,9 @@ vi.mock("@orpc/client/fetch", () => ({
   RPCLink: class {},
 }));
 
-const { callAuth, callTasks } = await import("~/shared/vendor/orpc/client");
+const { callAuth, callTasks, callProjects } = await import(
+  "~/shared/vendor/orpc/client"
+);
 
 describe("orpc wrapper paths", () => {
   it("calls auth procedures under the auth segment", async () => {
@@ -74,5 +76,17 @@ describe("orpc wrapper paths", () => {
     expect(() => callAuth("session", undefined)).toThrow(
       /auth.session is not registered/,
     );
+  });
+
+  it("calls the project procedures under the projects segment", async () => {
+    // The segment has to match the key `rootContract` has in the server
+    // (`packages/contract/src/index.ts`): the path of a procedure IS the
+    // structure of the router, so one character off is a 404.
+    register(["projects", "list"], []);
+
+    await callProjects("list", { proj_search: "" });
+
+    expect(calls.at(-1)?.path).toEqual(["projects", "list"]);
+    expect(calls.at(-1)?.input).toEqual({ proj_search: "" });
   });
 });

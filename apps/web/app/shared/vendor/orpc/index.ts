@@ -5,6 +5,7 @@ export {
   callClients,
   callConfig,
   callFinance,
+  callProjects,
   callTasks,
   callTime,
 } from "./client";
@@ -26,6 +27,10 @@ export type {
   FinanceProcedure,
   FinanceProcedureMap,
   IncomeWire,
+  ProjectProcedure,
+  ProjectProcedureMap,
+  ProjectStatus,
+  ProjectWire,
   TaskProcedure,
   TaskProcedureMap,
   TaskStateConfigWire,

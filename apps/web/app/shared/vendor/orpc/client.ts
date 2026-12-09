@@ -9,7 +9,8 @@
 import { createORPCClient, type NestedClient } from "@orpc/client";
 import { RPCLink } from "@orpc/client/fetch";
 import type { SessionUser } from "@crm/contract/auth";
-import type { TaskStateWire, TaskWire } from "@crm/contract/task";
+import type { ProjectStatus, ProjectWire } from "@crm/contract/project";
+import type { DataColor, TaskStateWire, TaskWire } from "@crm/contract/task";
 
 /**
  * The wire shape of a client, as the API returns it.
@@ -27,6 +28,14 @@ export interface ClientWire {
 }
 
 export type { TaskStateWire, TaskWire } from "@crm/contract/task";
+
+/**
+ * The wire shapes of the project namespace come from the contract, which
+ * is the single source of truth for them (`packages/contract/src/project/
+ * contracts.ts`): the API serialises them and this client reads them, so
+ * re-declaring them here would be a second source that drifts.
+ */
+export type { ProjectStatus, ProjectWire } from "@crm/contract/project";
 
 /** The auth procedures this app talks to (PRD-v4 §11.1). */
 export type AuthProcedure =
@@ -567,6 +576,83 @@ export interface ConfigProcedureMap {
   };
 }
 
+/**
+ * The project procedures this app talks to (PRD-v5 §12.3).
+ *
+ * The segment of the namespace is `projects`, the same key `rootContract`
+ * has in the server (`packages/contract/src/index.ts`): the path of a
+ * procedure IS the structure of the router, so the segment has to match
+ * the contract's key character for character (L6).
+ */
+export type ProjectProcedure =
+  | "list"
+  | "get"
+  | "create"
+  | "update"
+  | "archive"
+  | "remove"
+  | "reorder";
+
+export interface ProjectProcedureMap {
+  list: {
+    /** Absent `proj_status` = every status. */
+    input: { proj_search?: string; proj_status?: ProjectStatus };
+    output: ProjectWire[];
+  };
+  get: {
+    input: { proj_id: string };
+    output: ProjectWire;
+  };
+  create: {
+    input: {
+      proj_name: string;
+      /** 2 to 5 letters; the contract normalises it to uppercase. */
+      proj_key: string;
+      proj_description?: string | null;
+      proj_clie_id?: string | null;
+      proj_start_date?: string | null;
+      proj_target_date?: string | null;
+      proj_color?: DataColor | null;
+      proj_icon?: string | null;
+      /** NUMERIC(19,4) as a decimal string. */
+      proj_hourly_rate?: string | null;
+    };
+    output: ProjectWire;
+  };
+  update: {
+    input: {
+      proj_id: string;
+      proj_name?: string;
+      proj_description?: string | null;
+      proj_clie_id?: string | null;
+      proj_status?: ProjectStatus;
+      proj_start_date?: string | null;
+      proj_target_date?: string | null;
+      proj_color?: DataColor | null;
+      proj_icon?: string | null;
+      proj_hourly_rate?: string | null;
+      /**
+       * There is NO `proj_key` here: the key is immutable after the
+       * creation (L22) and the contract's update schema is strict, so
+       * sending it would answer 400.
+       */
+    };
+    output: ProjectWire;
+  };
+  archive: {
+    input: { proj_id: string };
+    output: ProjectWire;
+  };
+  remove: {
+    input: { proj_id: string };
+    output: { ok: true };
+  };
+  reorder: {
+    input: { proj_id: string; proj_order: number }[];
+    output: ProjectWire[];
+  };
+}
+
 const envApiUrl = import.meta.env.VITE_API_URL as string | undefined;
 const baseURL = (envApiUrl ?? "http://localhost:3000").replace(/\/$/, "");
 
@@ -725,6 +811,21 @@ export function callClients<P extends ClientProcedure>(
 ): Promise<ClientProcedureMap[P]["output"]> {
   return callProcedure<ClientProcedureMap[P]["output"]>(
     ["clients", procedure],
+    input,
+  );
+}
+
+/**
+ * Calls one project procedure. The backend exposes the project context
+ * under the `projects` segment of the orpc router, the same key its
+ * contract has inside `rootContract` (L6: the path IS the structure).
+ */
+export function callProjects<P extends ProjectProcedure>(
+  procedure: P,
+  input: ProjectProcedureMap[P]["input"],
+): Promise<ProjectProcedureMap[P]["output"]> {
+  return callProcedure<ProjectProcedureMap[P]["output"]>(
+    ["projects", procedure],
     input,
   );
 }

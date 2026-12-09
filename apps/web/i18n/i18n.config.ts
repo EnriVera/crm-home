@@ -344,6 +344,9 @@ export default defineI18nConfig(() => ({
             "No pudimos verificar las dependencias. Reintentá antes de eliminar.",
         },
       },
+      projects: {
+        loadError: "No pudimos cargar tus proyectos.",
+      },
       tasks: {
         title: "Tareas",
         subtitle: "Tablero por estado · {count} tareas activas",
