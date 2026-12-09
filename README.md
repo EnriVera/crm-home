@@ -79,6 +79,28 @@ mismos targets con `COMPOSE="kiri compose"`. Para un target suelto alcanza con
 `make COMPOSE="kiri compose" db-up`. `make kiri-dev` existe por simetría: los dev
 servers son procesos locales y no dependen del runtime.
 
+## Orden de despliegue
+
+**Las migraciones van antes que el API.** La migración `010b_type_modules_time`
+cambia el set cerrado de módulos de `types` (el módulo del timer pasa de
+`schedules` a `time`) y la `010c_task_type_nullable` saca el `NOT NULL` de
+`task_type_id`. El API ya acepta el vocabulario nuevo, así que una escritura
+que llegue entre el despliegue del API y el de la migración es rechazada por la
+constraint vieja: el usuario ve un error en vez de su tarea guardada.
+
+El orden que funciona:
+
+```bash
+make db-migrate   # primero: las migraciones
+make dev          # después: el API que habla el vocabulario nuevo
+```
+
+Dos ventanas del esquema que conviene conocer: fuera del migrador de kysely
+—que envuelve cada migración en una transacción— hay un instante entre soltar
+la constraint y volver a ponerla, y un insert concurrente de `{schedules}` ahí
+haría fallar el `ADD CONSTRAINT` y dejaría la tabla sin constraint. Solo se
+llega a eso aplicando la migración a mano.
+
 ## Tests de integración y base de datos de test
 
 Los tests de integración de la API (`*.integration.test.ts`) corren contra una
