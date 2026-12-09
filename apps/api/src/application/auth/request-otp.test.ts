@@ -1,6 +1,8 @@
 import { describe, expect, test } from "bun:test";
 import { RateLimitedError } from "./errors";
 import { RequestOtp } from "./request-otp";
+import { EnqueueEmail } from "../email/enqueue-email";
+import { emailKindPolicy } from "../../infrastructure/email/email-kind-policy";
 import type { EmailDispatchTrigger } from "../../domain/ports/email-dispatch";
 import type {
   EmailSending,
@@ -42,11 +44,12 @@ class FakeOtpGenerator implements OtpGenerator {
 class FakeEmailTemplateRenderer implements EmailTemplateRenderer {
   constructor(private readonly rendered: RenderedEmail) {}
 
-  async renderOtp(input: { code: string }): Promise<RenderedEmail> {
+  async render(_kind: string, payload: unknown): Promise<RenderedEmail> {
+    const code = (payload as { code?: string }).code ?? "";
     return {
-      subject: `${this.rendered.subject} ${input.code}`,
-      html: `<html><body>${this.rendered.html} ${input.code}</body></html>`,
-      text: `${this.rendered.text} ${input.code}`,
+      subject: `${this.rendered.subject} ${code}`,
+      html: `<html><body>${this.rendered.html} ${code}</body></html>`,
+      text: `${this.rendered.text} ${code}`,
     };
   }
 }
@@ -199,6 +202,21 @@ function createUseCase(overrides: {
     new InMemoryEmailSendingRepository(transactionManager);
   const emailDispatchTrigger =
     overrides.emailDispatchTrigger ?? new RecordingTrigger(events);
+  const idGenerator = overrides.idGenerator ?? new FakeIdGenerator();
+  const emailTemplateRenderer =
+    overrides.emailTemplateRenderer ??
+    new FakeEmailTemplateRenderer({
+      subject: "Tu código de acceso",
+      html: "<p>Código:</p>",
+      text: "Código:",
+    });
+  const enqueueEmail = new EnqueueEmail({
+    clock: overrides.clock ?? new FixedClock(now),
+    idGenerator,
+    emailSendingRepository,
+    emailTemplateRenderer,
+    policyFor: emailKindPolicy,
+  });
   return {
     now,
     events,
@@ -208,17 +226,10 @@ function createUseCase(overrides: {
     emailDispatchTrigger,
     useCase: new RequestOtp({
       clock: overrides.clock ?? new FixedClock(now),
-      idGenerator: overrides.idGenerator ?? new FakeIdGenerator(),
+      idGenerator,
       otpGenerator: overrides.otpGenerator ?? new FakeOtpGenerator(),
-      emailTemplateRenderer:
-        overrides.emailTemplateRenderer ??
-        new FakeEmailTemplateRenderer({
-          subject: "Tu código de acceso",
-          html: "<p>Código:</p>",
-          text: "Código:",
-        }),
+      enqueueEmail,
       loginRepository,
-      emailSendingRepository,
       transactionManager,
       emailDispatchTrigger,
     }),
@@ -331,6 +342,25 @@ describe("RequestOtp", () => {
     expect(message.body).toBe("<html><body><p>Usá este código:</p> 041283</body></html>");
   });
 
+  test("la fila guarda la alternativa en texto plano", async () => {
+    const { useCase, emailSendingRepository } = createUseCase();
+
+    await useCase.execute({ email: "ana@example.com" });
+
+    expect(emailSendingRepository.messages[0]!.text).toBe("Código: 041283");
+  });
+
+  test("la fila lleva el kind y la prioridad de su política", async () => {
+    const { useCase, emailSendingRepository } = createUseCase();
+
+    await useCase.execute({ email: "ana@example.com" });
+
+    const message = emailSendingRepository.messages[0]!;
+    expect(message.kind).toBe("otp");
+    expect(message.priority).toBe(emailKindPolicy("otp").priority);
+    expect(message.from).toBe("auth@crmhome.app");
+  });
+
   test("el HTML renderizado con markup se persiste en body", async () => {
     const { useCase, emailSendingRepository } = createUseCase();
 
@@ -389,17 +419,24 @@ describe("RequestOtp", () => {
     const loginRepository = new InMemoryLoginRepository(transactionManager);
     const emailSendingRepository =
       new InMemoryEmailSendingRepository(transactionManager);
-    const useCase = new RequestOtp({
+    const idGenerator = new FakeIdGenerator();
+    const enqueueEmail = new EnqueueEmail({
       clock: new FixedClock(now),
-      idGenerator: new FakeIdGenerator(),
-      otpGenerator: new FakeOtpGenerator(),
+      idGenerator,
+      emailSendingRepository,
       emailTemplateRenderer: new FakeEmailTemplateRenderer({
         subject: "Tu código de acceso",
         html: "<p>Código:</p>",
         text: "Código:",
       }),
+      policyFor: emailKindPolicy,
+    });
+    const useCase = new RequestOtp({
+      clock: new FixedClock(now),
+      idGenerator,
+      otpGenerator: new FakeOtpGenerator(),
+      enqueueEmail,
       loginRepository,
-      emailSendingRepository,
       transactionManager,
     });
 

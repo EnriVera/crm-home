@@ -1,6 +1,8 @@
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { createCompositionRoot, describeSmtpTarget, EmailDrainWorker, installShutdownHandlers, parseDrainIntervalMs, startEmailSweeper } from "./composition-root";
 import { RequestOtp } from "../application/auth/request-otp";
+import { EnqueueEmail } from "../application/email/enqueue-email";
+import { emailKindPolicy } from "../infrastructure/email/email-kind-policy";
 import type { EmailMessage } from "../domain/ports/email-sender";
 import type { EmailDispatchTrigger } from "../domain/ports/email-dispatch";
 import type {
@@ -328,28 +330,35 @@ describeIntegration("encolado del email (integration)", () => {
   test("si el insert del email falla, no queda el login en la base", async () => {
     const email = `atomic-${Date.now()}@example.com`;
     const transactionManager = new KyselyTransactionManager(db);
-    const useCase = new RequestOtp({
+    const emailSendingRepository = {
+      create: async () => {
+        throw new Error("email_sending insert failed");
+      },
+      claimBatch: async () => [],
+      markSentBatch: async () => {},
+      markFailedBatch: async () => {},
+      scheduleRetryBatch: async () => {},
+      releaseExpiredLeases: async () => 0,
+    };
+    const enqueueEmail = new EnqueueEmail({
       clock: { now: () => new Date() },
       idGenerator: { generate: () => crypto.randomUUID() },
-      otpGenerator: { generate: () => "041283" },
-      loginRepository: new KyselyLoginRepository(db),
-      emailSendingRepository: {
-        create: async () => {
-          throw new Error("email_sending insert failed");
-        },
-        claimBatch: async () => [],
-        markSentBatch: async () => {},
-        markFailedBatch: async () => {},
-        scheduleRetryBatch: async () => {},
-        releaseExpiredLeases: async () => 0,
-      },
+      emailSendingRepository,
       emailTemplateRenderer: {
-        renderOtp: async () => ({
+        render: async () => ({
           subject: "Tu código de acceso",
           html: "<p>Código:</p>",
           text: "Código:",
         }),
       },
+      policyFor: emailKindPolicy,
+    });
+    const useCase = new RequestOtp({
+      clock: { now: () => new Date() },
+      idGenerator: { generate: () => crypto.randomUUID() },
+      otpGenerator: { generate: () => "041283" },
+      loginRepository: new KyselyLoginRepository(db),
+      enqueueEmail,
       transactionManager,
     });
 

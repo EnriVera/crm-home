@@ -1,13 +1,10 @@
 import type { Clock } from "../../domain/ports/clock";
 import type { EmailDispatchTrigger } from "../../domain/ports/email-dispatch";
-import type {
-  EmailSendingRepository,
-} from "../../domain/ports/email-sending-repository";
-import type { EmailTemplateRenderer } from "../../domain/ports/email-template-renderer";
 import type { IdGenerator } from "../../domain/ports/id-generator";
 import type { LoginRepository } from "../../domain/ports/login-repository";
 import type { OtpGenerator } from "../../domain/ports/otp-generator";
 import type { TransactionManager } from "../../domain/ports/transaction-manager";
+import type { EnqueueEmail } from "../email/enqueue-email";
 import {
   OTP_TTL_MS,
   RATE_LIMIT_MAX_ATTEMPTS,
@@ -28,8 +25,11 @@ export interface RequestOtpDependencies {
   idGenerator: IdGenerator;
   otpGenerator: OtpGenerator;
   loginRepository: LoginRepository;
-  emailSendingRepository: EmailSendingRepository;
-  emailTemplateRenderer: EmailTemplateRenderer;
+  /**
+   * Encola el email del kind `otp`. El encolado genérico vive en la
+   * aplicación: agregar un kind no cambia este caso de uso.
+   */
+  enqueueEmail: EnqueueEmail;
   transactionManager: TransactionManager;
   /**
    * Pide el envío del email encolado. Opcional para que el caso de uso se
@@ -56,8 +56,6 @@ export class RequestOtp {
     const id = this.deps.idGenerator.generate();
     const code = this.deps.otpGenerator.generate();
 
-    const rendered = await this.deps.emailTemplateRenderer.renderOtp({ code });
-
     // Un solo commit: o quedan el login y el email encolado, o no queda
     // ninguno. El login va primero por la FK de `email_sending`.
     await this.deps.transactionManager.run(async (trx) => {
@@ -73,16 +71,12 @@ export class RequestOtp {
         trx,
       );
 
-      await this.deps.emailSendingRepository.create(
+      await this.deps.enqueueEmail.execute(
         {
-          id: this.deps.idGenerator.generate(),
-          from: "auth@crmhome.app",
+          kind: "otp",
+          payload: { code },
           to: email,
-          subject: rendered.subject,
-          body: rendered.html,
           loginId: id,
-          status: "pending",
-          createdAt: now,
         },
         trx,
       );

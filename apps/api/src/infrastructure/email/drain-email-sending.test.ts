@@ -346,6 +346,29 @@ describe("drainEmailSending", () => {
     });
   });
 
+  test("pasa la alternativa en texto plano cuando la fila la tiene", async () => {
+    const repo = makeFakeRepo([
+      makeMessage({ id: "m1", body: "<p>x</p>", text: "Tu código es 041283." }),
+    ]);
+    const sender = makeFakeSender();
+
+    await drainEmailSending({
+      repository: repo,
+      sender,
+      clock: new FakeClock(),
+      logger: logger(),
+    });
+
+    expect(sender.sent[0]).toEqual({
+      from: "auth@crmhome.app",
+      to: "user@example.com",
+      subject: "Tu código de acceso",
+      body: "<p>x</p>",
+      html: "<p>x</p>",
+      text: "Tu código es 041283.",
+    });
+  });
+
   test("cierra cada fila del lote apenas termina su envío", async () => {
     const repo = makeFakeRepo([
       makeMessage({ id: "m1" }),

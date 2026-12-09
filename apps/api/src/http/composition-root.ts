@@ -3,6 +3,7 @@ import { GetHealth } from "../application/health/get-health";
 import { GetSession } from "../application/auth/get-session";
 import { Logout } from "../application/auth/logout";
 import { RequestOtp } from "../application/auth/request-otp";
+import { EnqueueEmail } from "../application/email/enqueue-email";
 import { UpdateTheme } from "../application/auth/update-theme";
 import { UpdateProfile } from "../application/auth/update-profile";
 import { VerifyOtp } from "../application/auth/verify-otp";
@@ -107,6 +108,7 @@ import { createTokenHasher } from "../infrastructure/crypto/token-hasher";
 import { createIdGenerator } from "../infrastructure/crypto/id-generator";
 import { createSystemClock } from "../infrastructure/time/system-clock";
 import { OctaneEmailTemplateRenderer } from "../infrastructure/email/octane-email-template-renderer";
+import { emailKindPolicy } from "../infrastructure/email/email-kind-policy";
 import { createEmailSender } from "../infrastructure/email/create-email-sender";
 import { drainEmailSending } from "../infrastructure/email/drain-email-sending";
 import { createSesEventsHandler } from "./webhooks/ses-events";
@@ -236,6 +238,16 @@ export function createCompositionRoot(
 
     const emailTemplateRenderer = new OctaneEmailTemplateRenderer();
 
+    // El encolado genérico: el kind elige la plantilla y la política, así
+    // que agregar un kind no toca la cola, el worker ni el transporte (S5).
+    const enqueueEmail = new EnqueueEmail({
+      clock,
+      idGenerator,
+      emailSendingRepository,
+      emailTemplateRenderer,
+      policyFor: emailKindPolicy,
+    });
+
     // Un sender por proceso (S2): se construye una vez y el drenaje lo
     // reutiliza en cada corrida.
     try {
@@ -277,8 +289,7 @@ export function createCompositionRoot(
       idGenerator,
       otpGenerator,
       loginRepository,
-      emailSendingRepository,
-      emailTemplateRenderer,
+      enqueueEmail,
       transactionManager,
       emailDispatchTrigger: emailDrainEnabled ? emailWorker : undefined,
     });

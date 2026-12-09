@@ -1,29 +1,41 @@
+import { emailTemplates, type EmailTemplateRegistry } from "@crm/email";
 import {
-  renderOtp as defaultRenderOtp,
-  type RenderedOtpEmail,
-} from "@crm/email";
-import type {
-  EmailTemplateRenderer,
-  RenderedEmail,
+  UnknownEmailKindError,
+  type EmailTemplateRenderer,
+  type RenderedEmail,
 } from "../../domain/ports/email-template-renderer";
 
 export interface OctaneEmailTemplateRendererDeps {
-  renderOtp?: (code: string) => Promise<RenderedOtpEmail>;
+  /** El registro de plantillas. Por defecto, el de `@crm/email`. */
+  templates?: EmailTemplateRegistry;
 }
 
+/**
+ * El adapter que arma el registro de plantillas de `@crm/email` y resuelve
+ * el kind. Agregar un kind es agregar su plantilla al registro: ni la cola,
+ * ni el worker, ni el transporte cambian (S5).
+ */
 export class OctaneEmailTemplateRenderer implements EmailTemplateRenderer {
-  private readonly renderEmail: (code: string) => Promise<RenderedOtpEmail>;
+  private readonly templates: EmailTemplateRegistry;
 
   constructor(deps: OctaneEmailTemplateRendererDeps = {}) {
-    this.renderEmail = deps.renderOtp ?? defaultRenderOtp;
+    this.templates = deps.templates ?? emailTemplates;
   }
 
-  async renderOtp(input: { code: string }): Promise<RenderedEmail> {
-    const rendered = await this.renderEmail(input.code);
-    return {
-      subject: rendered.subject,
-      html: rendered.html,
-      text: rendered.text,
-    };
+  async render(kind: string, payload: unknown): Promise<RenderedEmail> {
+    const renderer = Object.hasOwn(this.templates, kind)
+      ? (
+          this.templates as Record<
+            string,
+            (payload: unknown) => Promise<RenderedEmail>
+          >
+        )[kind]
+      : undefined;
+
+    if (!renderer) {
+      throw new UnknownEmailKindError(kind);
+    }
+
+    return renderer(payload);
   }
 }

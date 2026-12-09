@@ -291,6 +291,9 @@ async function sendOne(
       // `body` contiene el HTML renderizado por `RequestOtp`; lo enviamos
       // también como `html` para que el adapter SMTP use text/html.
       html: message.body,
+      // La alternativa en texto plano viaja con la fila: sin ella, el
+      // cliente que no entiende HTML recibe el HTML crudo.
+      ...(message.text ? { text: message.text } : {}),
     });
     return { id: message.id, ok: true, providerRef: providerRefOf(outcome) };
   } catch (error) {
