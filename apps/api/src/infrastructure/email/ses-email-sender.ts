@@ -1,4 +1,5 @@
-import { Agent } from "node:http";
+import { Agent as HttpAgent } from "node:http";
+import { Agent as HttpsAgent } from "node:https";
 import {
   SendEmailCommand,
   SESv2Client,
@@ -19,6 +20,13 @@ import { EmailSendError } from "./email-send-error";
 export interface SesClientLike {
   send(command: SendEmailCommand): Promise<{ MessageId?: string }>;
   destroy?(): void;
+}
+
+export interface SesClientOptions {
+  /** Endpoint de SES alternativo (tests: un servidor TLS local). */
+  endpoint?: string;
+  /** CA en la que se confía para el certificado del endpoint (tests). */
+  ca?: string;
 }
 
 export interface SesEmailSenderConfig {
@@ -104,7 +112,7 @@ export function createSesEmailSender(
   const { config } = deps;
   const client =
     deps.client ??
-    (deps.clientFactory ?? createDefaultClient)(config, {
+    (deps.clientFactory ?? createSesClient)(config, {
       connectionTimeoutMs:
         deps.connectionTimeoutMs ?? DEFAULT_CONNECTION_TIMEOUT_MS,
       requestTimeoutMs: deps.requestTimeoutMs ?? DEFAULT_REQUEST_TIMEOUT_MS,
@@ -159,25 +167,50 @@ function bodyOf(message: EmailMessage): {
 }
 
 /**
- * El cliente real de SES. El agente con keep-alive es el que evita el
- * handshake por mensaje; los timeouts son los del handler, no los del
- * socket, para que un email colgado no bloquee la fila.
+ * El handler HTTP del cliente de SES: keep-alive para no pagar un handshake
+ * por mensaje, y timeouts del handler (no del socket) para que un email
+ * colgado no bloquee la fila.
+ *
+ * Cada protocolo lleva su agente: `https.request` rechaza un agente de
+ * `node:http` con `Protocol "https:" not supported. Expected "http:"`.
  */
-function createDefaultClient(
-  config: SesEmailSenderConfig,
+function createSesRequestHandler(
   timeouts: { connectionTimeoutMs: number; requestTimeoutMs: number },
-): SesClientLike {
-  const agent = new Agent({ keepAlive: true, maxSockets: 10 });
-  return new SESv2Client({
-    region: config.region,
-    requestHandler: new NodeHttpHandler({
-      httpAgent: agent,
-      httpsAgent: agent,
-      connectionTimeout: timeouts.connectionTimeoutMs,
-      requestTimeout: timeouts.requestTimeoutMs,
+  options: SesClientOptions = {},
+): NodeHttpHandler {
+  return new NodeHttpHandler({
+    httpAgent: new HttpAgent({ keepAlive: true, maxSockets: 10 }),
+    httpsAgent: new HttpsAgent({
+      keepAlive: true,
+      maxSockets: 10,
+      ...(options.ca ? { ca: options.ca } : {}),
     }),
+    connectionTimeout: timeouts.connectionTimeoutMs,
+    requestTimeout: timeouts.requestTimeoutMs,
   });
 }
+
+/**
+ * El cliente real de SES: uno por proceso, con el handler compartido.
+ */
+export function createSesClient(
+  config: SesEmailSenderConfig,
+  timeouts: { connectionTimeoutMs: number; requestTimeoutMs: number },
+  options: SesClientOptions = {},
+): SesClientLike {
+  return new SESv2Client({
+    region: config.region,
+    ...(options.endpoint ? { endpoint: options.endpoint } : {}),
+    requestHandler: createSesRequestHandler(timeouts, options),
+  });
+}
+
+/**
+ * Códigos HTTP que se reintentan aunque el nombre del error no sea
+ * conocido: un 429 o un 408 no son un rechazo del mensaje, son una señal
+ * de que hay que esperar y volver a probar.
+ */
+const RETRYABLE_STATUS_CODES: ReadonlySet<number> = new Set([408, 429]);
 
 /**
  * Traduce el error de SES a `EmailSendError { retryable }`, que es lo que
@@ -204,7 +237,7 @@ function mapSendError(error: unknown): EmailSendError {
   } else if (err?.$retryable?.throttling === true) {
     retryable = true;
   } else if (typeof status === "number") {
-    retryable = status >= 500;
+    retryable = status >= 500 || RETRYABLE_STATUS_CODES.has(status);
   } else {
     retryable = RETRYABLE_ERROR_CODES.has(code);
   }

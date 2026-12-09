@@ -143,6 +143,30 @@ describe("el error de SES se traduce a retryable o permanente", () => {
       true,
     ],
     [
+      "un 429 con nombre desconocido se reintenta",
+      Object.assign(new Error("too many requests"), {
+        name: "ThrottlingError",
+        $metadata: { httpStatusCode: 429 },
+      }),
+      true,
+    ],
+    [
+      "un 408 con nombre desconocido se reintenta",
+      Object.assign(new Error("request timeout"), {
+        name: "RequestFailed",
+        $metadata: { httpStatusCode: 408 },
+      }),
+      true,
+    ],
+    [
+      "un 400 con nombre desconocido es permanente",
+      Object.assign(new Error("bad request"), {
+        name: "WhateverError",
+        $metadata: { httpStatusCode: 400 },
+      }),
+      false,
+    ],
+    [
       "un timeout se reintenta",
       Object.assign(new Error("Request aborted due to timeout"), {
         name: "TimeoutError",
