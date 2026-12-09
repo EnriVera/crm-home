@@ -14,6 +14,7 @@
     "typecheck": "tsc -p tsconfig.json"
   },
   "dependencies": {
+    "@aws-sdk/client-sesv2": "3.1188.0",
     "@crm/contract": "workspace:*",
     "@crm/email": "workspace:*",
     "@octanejs/xstate": "0.0.10",
@@ -23,6 +24,7 @@
     "@opentelemetry/sdk-node": "0.222.0",
     "@opentelemetry/semantic-conventions": "1.43.0",
     "@orpc/server": "1.15.4",
+    "@smithy/node-http-handler": "4.14.2",
     "effect": "3.22.1",
     "h3": "2.0.1-rc.31",
     "kysely": "0.29.5",

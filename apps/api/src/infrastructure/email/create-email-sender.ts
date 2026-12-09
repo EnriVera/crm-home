@@ -1,6 +1,7 @@
 import type { EmailSender } from "../../domain/ports/email-sender";
 import { createConsoleEmailSender } from "./console-email-sender";
 import { parseSmtpUrl } from "./parse-smtp-url";
+import { createSesEmailSender } from "./ses-email-sender";
 import { createSmtpEmailSender } from "./smtp-email-sender";
 
 /**
@@ -15,6 +16,12 @@ export interface EmailSenderEnv {
   SMTP_USER?: string;
   SMTP_PASS?: string;
   SMTP_SECURE?: string;
+  /** La identidad verificada de SES: su presencia elige el adapter de SES. */
+  SES_FROM_EMAIL?: string;
+  /** La región de SES. */
+  AWS_REGION?: string;
+  /** El configuration set de SES, si el proyecto tiene uno. */
+  SES_CONFIGURATION_SET?: string;
 }
 
 /**
@@ -23,20 +30,37 @@ export interface EmailSenderEnv {
  * importar la implementación concreta.
  */
 export interface TaggedEmailSender extends EmailSender {
-  readonly kind: "smtp" | "console";
+  readonly kind: "ses" | "smtp" | "console";
 }
 
 const DEFAULT_FROM_FALLBACK = "auth@crmhome.app";
 
 /**
- * Selector por env. Política MVP:
- * - `SMTP_URL` con valor no vacío (tras trim) → adapter SMTP.
- * - En cualquier otro caso → adapter consola (preserva el comportamiento previo).
- *
- * Las variables discretas se reservan para una iteración futura; mientras
- * tanto, su presencia sin `SMTP_URL` no activa SMTP.
+ * La región por defecto de SES. La región no es una decisión de este
+ * proyecto (S8): se puede cambiar por env sin tocar el código.
+ */
+const DEFAULT_SES_REGION = "us-east-1";
+
+/**
+ * Selector por env. Política:
+ * - `SES_FROM_EMAIL` con valor no vacío (tras trim) → adapter SES (producción).
+ * - `SMTP_URL` con valor no vacío → adapter SMTP (desarrollo, Mailpit).
+ * - En cualquier otro caso → adapter consola.
  */
 export function createEmailSender(env: EmailSenderEnv): TaggedEmailSender {
+  const sesFrom = env.SES_FROM_EMAIL?.trim();
+
+  if (sesFrom) {
+    const sender = createSesEmailSender({
+      config: {
+        region: env.AWS_REGION?.trim() || DEFAULT_SES_REGION,
+        from: sesFrom,
+        configurationSet: env.SES_CONFIGURATION_SET?.trim() || undefined,
+      },
+    });
+    return Object.assign(sender, { kind: "ses" as const });
+  }
+
   const url = env.SMTP_URL?.trim();
 
   if (url) {

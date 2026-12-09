@@ -53,4 +53,31 @@ describe("createEmailSender", () => {
     expect(typeof sender.send).toBe("function");
     expect(sender.close).toBeUndefined();
   });
+
+  test("devuelve SES cuando hay un remitente de SES configurado", () => {
+    const sender = createEmailSender({
+      SES_FROM_EMAIL: "no-reply@crmhome.app",
+    });
+    expect((sender as { kind?: string }).kind).toBe("ses");
+  });
+
+  test("SES gana sobre SMTP cuando los dos están configurados", () => {
+    const sender = createEmailSender({
+      SES_FROM_EMAIL: "no-reply@crmhome.app",
+      SMTP_URL: "smtp://localhost:1025",
+    });
+    expect((sender as { kind?: string }).kind).toBe("ses");
+  });
+
+  test("devuelve consola cuando el remitente de SES está vacío", () => {
+    const sender = createEmailSender({ SES_FROM_EMAIL: "   " });
+    expect((sender as { kind?: string }).kind).toBe("console");
+  });
+
+  test("el adapter SES expone close() para liberar el cliente", () => {
+    const sender = createEmailSender({
+      SES_FROM_EMAIL: "no-reply@crmhome.app",
+    });
+    expect(typeof sender.close).toBe("function");
+  });
 });
