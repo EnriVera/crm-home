@@ -75,7 +75,7 @@ a production-access request or a quota assumption.
 | T2 | S3, S7 | writer (parallel with T1) | `feat(api): claim email rows atomically` — done, `fed3c20`; the lease corrections landed in T3 |
 | T3 | S1, S2, S3, S7 | writer, after T1 and T2 | `feat(api): drain the queue through the claim` — done, `9c43e32` |
 | T4 | S1, S2, S7 | writer, after T3 | `feat(api): dispatch on demand and keep one drain in flight` — done, `c1bd98b` |
-| T5 | S4, S7 | writer, after T2 and T4 | `feat(api): send through SES and record its events` — done in four slices: `7923f3d`, `3d0ef99`, `abcadcb`, `53e52d9` |
+| T5 | S4, S7 | writer, after T2 and T4 | `feat(api): send through SES and record its events` — closed: four slices (`7923f3d`, `3d0ef99`, `abcadcb`, `53e52d9`) plus the corrections `4138071`, `a183def`, `7287fa7`, `b4d005f`, `c66df9b` |
 | T5b | S4, S7 | writer, after T5 | `fix(api): pin the signing certificate and stop losing events` — done, `4138071` |
 | T5c | S4, S7 | writer, after T5 | `fix(api): make the SES transport reach SES` — done, `7287fa7` |
 | T5d | S1, S3, S7 | writer, after T5 | `fix(api): close each row as soon as it is sent` — done, `a183def`, plus the sizing `b4d005f` |
@@ -360,6 +360,23 @@ time and the plugin ignores the uninstall it returns (**T7**); the dedupe is in
 memory; a real SES identity, the SNS topic with its subscription and the
 deployment environment are the owner's. An independent verification of these
 corrections is running before T5 is closed.
+
+L25 (**T5 closed**, 2026-12-09): the independent verification of the corrections
+(`4138071`, `a183def`, `7287fa7`, `b4d005f`) returns "T5 can be closed". It
+reproduced, against the candidate and against the baseline, that the transport
+reaches SES over real TLS, that the certificate pin holds against userinfo, a
+lookalike host, a subdomain of a subdomain, a non-443 port, plain HTTP, a
+trailing dot and punycode, that a forged envelope answers 403 and changes
+nothing in the base, that an unmatched event answers 503 and is recorded once on
+retry, that the endpoint is not mounted without the topic, and that the per-row
+close carries the lease and its own provider reference. The retry, backoff and
+attempt-cap policy is byte-identical to the baseline. Two advisories were closed
+in `c66df9b`: the bypass matrix is now in the repository, and the lease invariant
+derives its worst case from the adapter's own timeout defaults instead of a
+hand-written number. What remains is advisory and recorded: the `SubscribeURL`
+fetch has no timeout and follows redirects (low risk, inside a verified
+envelope), and a 503 for a row that never gets a provider reference retries
+until SNS's policy ends.
 
 L17 (native review, 2026-12-09, not completed): `gentle_review assess` on
 `c7a8bcd..fed3c20` returned high risk (executable change plus the concurrency
