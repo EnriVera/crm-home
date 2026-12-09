@@ -23,7 +23,7 @@ Tomamos de ClickUp la **arquitectura de experiencia de tareas**, no su estética
 | Creación rápida: botón primario único + drawer lateral derecho | `EditTaskDrawer` (§7.3) |
 | Switcher de vistas (lista / grilla / kanban) persistente por módulo | `BaseView` (PRD-v2 §9) |
 | Drawer de edición con detalle a la derecha, sin perder contexto del board | Drawer resizable derecho en tareas, clients, config |
-| Barra superior de timer con autocomplete que liga a una tarea | Barra de `/schedules` (§7.4) |
+| Barra superior de timer con autocomplete que liga a una tarea | Barra de `/time` (§7.4) |
 | Sidebar con agrupación clara y un solo item activo | `AppShell` (§7.1) |
 
 Lo que **no** tomamos: densidad extrema, múltiples acentos de color, celebraciones/efectos llamativos por cada acción, iconos rellenos para navegación.
@@ -39,7 +39,7 @@ Fuente única de verdad de rutas: PRD-v2 §7 (tabla canónica). Esta tabla agreg
 ```text
 |- Dashboard          /dashboard        (Fase 1)
 |- Tareas             /tasks            (Fase 1)
-|- Schedule           /schedules        (Fase 1)
+|- Temporizador       /time             (Fase 1)
 |- Clients            /clients          (Fase 1)
 |- Finance                                (grupo — Fase 2)
 |  |- Income          /incomes
@@ -58,7 +58,7 @@ Fuente única de verdad de rutas: PRD-v2 §7 (tabla canónica). Esta tabla agreg
 | `/dashboard` | Dashboard | `SquaresFour` | 1 | Iniciar timer (si no hay ninguno) |
 | `/tasks` | Tareas | `CheckSquare` | 1 | Nueva tarea (`Plus`) |
 | `/tasks-config` | Config de tareas | `SlidersHorizontal` | 1 | Nuevo estado |
-| `/schedules` | Schedule | `Clock` | 1 | Play (`Play`) |
+| `/time` | Temporizador | `Clock` | 1 | Play (`Play`) |
 | `/clients` | Clients | `Users` | 1 | Nuevo cliente |
 | `/incomes` | Income | `TrendUp` | 2 | Nuevo ingreso |
 | `/expenses` | Expenses | `TrendDown` | 2 | Nuevo gasto |
@@ -234,7 +234,7 @@ Sidebar izquierda resizable (mín. íconos solos, con `aria-label`; expandida co
 
 Drawer derecho resizable (`radius-lg` en la esquina visible, slide 250ms). Header con título del drawer + `X`. Formulario: título → descripción (tiptap, toolbar mínima) → cliente → tipo → categoría (vee-validate + zod; categoría deshabilitada hasta elegir tipo, PRD-v2 §8.3). Footer pegado: acción primaria "Guardar" a la derecha. Al guardar: toast de éxito + la card aparece en la columna correcta sin refetch visible.
 
-### 7.4 Barra de Schedule (top de `/schedules`)
+### 7.4 Barra del Temporizador (top de `/time`)
 
 Un solo campo compuesto redondeado (`radius-full`, surface-2): texto libre con autocomplete de tareas (popover debajo, `radius-lg`), chips de tipo/categoría seleccionados, y botón play verde (`radius-full`, 40px, ícono `Play` bold). Al correr: el botón se vuelve stop (`Square`) y la barra entra en estado "activo" (borde `accent`, timer live dentro de la barra). **Un solo timer abierto por usuario** (regla `uq_open_timer`, PRD-v2 §8.4).
 
@@ -278,7 +278,7 @@ Principio: **animaciones simples que comunican estado y dirigen la atención** �
 | `/dashboard` | Timer: CTA "Iniciar tu primer timer"; Tareas: CTA "Crear tu primera tarea". Ilustración = ícono del módulo en círculo `primary-50`, título 18px 600, texto `text-2`, un CTA | Skeleton de card de timer + 3 columnas de contadores | Panel "Algo salió mal" con retry |
 | `/tasks` | Ícono `CheckSquare` en círculo tintado + "Todavía no tenés tareas" + CTA | Skeleton de board/cards | Retry + mensaje inline |
 | `/tasks` kanban | Columnas renderizadas con placeholder vacío por columna ("Arrastrá una tarea acá" en dash) | Skeleton por columna | Retry |
-| `/schedules` | CTA "Iniciá tu primer timer" + hint del autocomplete | Skeleton de barra + lista | Retry |
+| `/time` | CTA "Iniciá tu primer timer" + hint del autocomplete | Skeleton de barra + lista | Retry |
 | `/clients`, `/config` tabs | Ícono del módulo + CTA "Nuevo…" | Skeleton de lista/grilla | Retry |
 | Legales | — | — | 404/mensaje estático |
 

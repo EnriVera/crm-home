@@ -1,5 +1,5 @@
 /**
- * Errores de dominio del módulo /schedules → timer.
+ * Errores de dominio del módulo /time (timer).
  */
 
 export class TimerNotFound extends Error {

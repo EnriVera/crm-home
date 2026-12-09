@@ -164,6 +164,31 @@ describeIntegration("servidor oRPC: los once namespaces migrados (integration)",
     expect(await response.text()).toBe("Not Found");
   });
 
+  test("el timer vive bajo `/rpc/time/*` y `/rpc/timers/*` ya no existe", async () => {
+    // S4: una palabra, un significado. El namespace del timer se renombró de
+    // `timers` a `time`; el path viejo tiene que estar muerto, y en texto
+    // plano como cualquier path desconocido.
+    const nuevo = await post("/rpc/time/current", {});
+    expect(nuevo.status).not.toBe(404);
+
+    const viejo = await post("/rpc/timers/current", {});
+    expect(viejo.status).toBe(404);
+    // Texto plano, no un envelope oRPC. El `content-type` no se afirma: en el
+    // servidor real es `text/plain;charset=UTF-8`, pero el adaptador de test
+    // no lo reexpone.
+    const cuerpo = await viejo.text();
+    expect(cuerpo).toBe("Not Found");
+    expect(cuerpo.startsWith("{")).toBe(false);
+  });
+
+  test("las reglas recurrentes se sirven bajo `/rpc/schedules/*`", async () => {
+    // El otro lado del renombre: `schedules` nunca se movió en el cable, y
+    // `/schedules` como ruta web queda libre para ellas.
+    const response = await post("/rpc/schedules/list", {});
+
+    expect(response.status).not.toBe(404);
+  });
+
   test("un error de dominio conserva el envelope de la API", async () => {
     // `tasks.get` de una task que no existe → TASK_NOT_FOUND 404. El code
     // está declarado en el mapa de errores del contract, así que el error

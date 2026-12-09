@@ -106,7 +106,7 @@ Una sola aplicación web donde las tareas, el tiempo trackeado y los movimientos
 ```text
 |- Dashboard          /dashboard        (Fase 1)
 |- Tareas             /tasks            (Fase 1)
-|- Schedule           /schedules        (Fase 1)
+|- Temporizador       /time             (Fase 1)
 |- Clients            /clients          (Fase 1)
 |- Finance                                (grupo — Fase 2)
 |  |- Income          /incomes
@@ -125,7 +125,7 @@ Una sola aplicación web donde las tareas, el tiempo trackeado y los movimientos
 | Dashboard | `/dashboard` | `SquaresFour` | 1 | Iniciar timer (si no hay ninguno) / Nueva tarea | `docs/img/CRM-HOME — Diseño UI (web-v2)/dashboard.png` |
 | Tareas | `/tasks` | `CheckSquare` | 1 | Nueva tarea (`Plus`) | `docs/img/CRM-HOME — Diseño UI (web-v2)/tareas.png` |
 | Config de tareas | `/tasks-config` | `SlidersHorizontal` | 1 | Nuevo estado | `docs/img/CRM-HOME — Diseño UI (web-v2)/configuracion-estados-de-tareas.png` |
-| Schedule | `/schedules` | `Clock` | 1 | Play (`Play`) | `docs/img/CRM-HOME — Diseño UI (web-v2)/schedule.png` |
+| Temporizador | `/time` | `Clock` | 1 | Play (`Play`) | `docs/img/CRM-HOME — Diseño UI (web-v2)/schedule.png` |
 | Clients | `/clients` | `Users` | 1 | Nuevo cliente | `docs/img/CRM-HOME — Diseño UI (web-v2)/clientes.png` |
 | Income | `/incomes` | `TrendUp` | 2 | Nuevo ingreso | `docs/img/CRM-HOME — Diseño UI (web-v2)/ingresos.png` |
 | Expenses | `/expenses` | `TrendDown` | 2 | Nuevo gasto | `docs/img/CRM-HOME — Diseño UI (web-v2)/gastos.png` |
@@ -190,7 +190,7 @@ Referencia: `tareas.png`. Funcional: PRD-v2 §8.3 (drawer de creación, reglas t
 - Drag & drop: lift de la card (sombra funcional + ring verde + leve scale), columna destino tintada; drop con FLIP suave; persistencia `task_kanban_order` (PRD-v2 §8.3).
 - Drawer "Nueva tarea": §9.2.
 
-### 8.5 Schedule (`/schedules`)
+### 8.5 Temporizador (`/time`)
 
 Referencia: `schedule.png`. Funcional: PRD-v2 §8.4 (timer libre o ligado a tarea, autocomplete, heartbeat, auto-cierre 12 hs, regla un timer abierto).
 
@@ -506,7 +506,7 @@ Los únicos loops permanentes permitidos: el pulso del timer activo (8) y el shi
 | `/dashboard` | Timer: CTA "Iniciar tu primer timer"; Tareas: CTA "Crear tu primera tarea". Ícono del módulo en círculo `primary-50`, título 18px 600, texto `text-2`, un CTA | Skeleton de card de timer + 3 columnas de contadores | Panel "Algo salió mal" con retry |
 | `/tasks` | Ícono `CheckSquare` en círculo tintado + "Todavía no tenés tareas" + CTA | Skeleton de board/cards | Retry + mensaje inline |
 | `/tasks` kanban | Columnas con placeholder vacío por columna ("Arrastrá una tarea acá" en dash) | Skeleton por columna | Retry |
-| `/schedules` | CTA "Iniciá tu primer timer" + hint del autocomplete | Skeleton de barra + lista | Retry |
+| `/time` | CTA "Iniciá tu primer timer" + hint del autocomplete | Skeleton de barra + lista | Retry |
 | `/clients`, `/config` tabs | Ícono del módulo + CTA "Nuevo…" | Skeleton de lista/grilla | Retry |
 | Legales | — | — | 404 / mensaje estático |
 
@@ -575,7 +575,7 @@ export const routes: RouteRecordRaw[] = [
   { path: '/dashboard', name: 'dashboard', component: () => import('~/ui/views/dashboard.vue'), meta: { auth: true } },
   { path: '/tasks', name: 'tasks', component: () => import('~/ui/views/tasks.vue'), meta: { auth: true } },
   { path: '/tasks-config', name: 'tasks-config', component: () => import('~/ui/views/tasks-config.vue'), meta: { auth: true } },
-  { path: '/schedules', name: 'schedules', component: () => import('~/ui/views/schedules.vue'), meta: { auth: true } },
+  { path: '/time', name: 'time', component: () => import('~/ui/views/time.vue'), meta: { auth: true } },
   { path: '/clients', name: 'clients', component: () => import('~/ui/views/clients.vue'), meta: { auth: true } },
   { path: '/incomes', name: 'incomes', component: () => import('~/ui/views/incomes.vue'), meta: { auth: true } },
   { path: '/expenses', name: 'expenses', component: () => import('~/ui/views/expenses.vue'), meta: { auth: true } },
@@ -1083,7 +1083,7 @@ Delta v4: las tareas seed incluyen `task_due_date` en algunos casos (sostiene lo
 2. Paridad visual contra el catálogo: screenshot diff lado a lado de las 23 imágenes de `docs/img/CRM-HOME — Diseño UI (web-v2)/` (14 pantallas de página + 9 drawers `lateral-derecho-*.png`), diffando cada imagen exactamente una vez; sin desviaciones no aprobadas (los tokens §11.3 son la referencia).
 3. Dos semanas de dogfooding interno sin P0/P1.
 4. Bundle budget: first-load JS ≤ 300 KB gzip en `/dashboard`.
-5. Lighthouse: performance ≥ 90, a11y ≥ 95, best-practices ≥ 95 en `/dashboard`, `/tasks`, `/schedules`.
+5. Lighthouse: performance ≥ 90, a11y ≥ 95, best-practices ≥ 95 en `/dashboard`, `/tasks`, `/time`.
 
 Cutover PR: borrar `apps/web` y `apps/web-v2`, actualizar workspaces/turbo, un solo `WEB_PORT`, README. Revisado por dos engineers y una semana detrás de feature flag. Rollback: tag `legacy/web-v2` por 90 días; el flag vuelve; `@crm/contract` no se revierte.
 

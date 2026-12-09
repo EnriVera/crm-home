@@ -4,7 +4,7 @@ import type { Transaction } from "./transaction";
 export type TimerOrigin = "manual" | "resumed";
 
 /**
- * Puerto del módulo /schedules → TIMER (PRD-v4 §8.5, PRD-v2 §8.4).
+ * Puerto del módulo /time (TIMER) (PRD-v4 §8.5, PRD-v2 §8.4).
  *
  * El módulo `schedule` que ya existe es otro (reglas recurrentes de cobro,
  * migración 006). Este puerto es de las CORRIDAS del timer.

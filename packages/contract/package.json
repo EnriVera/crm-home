@@ -9,6 +9,7 @@
     ".": "./src/index.ts",
     "./task": "./src/task/index.ts",
     "./schedule": "./src/schedule/index.ts",
+    "./time": "./src/time/index.ts",
     "./client": "./src/client/index.ts",
     "./auth": "./src/auth/index.ts",
     "./config": "./src/config/index.ts",

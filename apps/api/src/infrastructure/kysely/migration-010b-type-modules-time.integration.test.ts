@@ -196,5 +196,59 @@ describeIntegration(
         );
       });
     });
+
+    /**
+     * El invariante de la tabla entera: después de la migración, NINGUNA fila
+     * puede violar la constraint nueva. Es la pregunta que decide si la
+     * migración es segura: el set nuevo es el viejo menos `schedules` más
+     * `time`, así que la única fila que podría quedar afuera es la que
+     * conserve `schedules` — y el backfill cubre toda fila que lo tenga.
+     */
+    test("ninguna fila de la tabla viola el set cerrado nuevo", async () => {
+      await inRolledBackTransaction(async (tx) => {
+        const userId = crypto.randomUUID();
+        await sql`INSERT INTO "user" (user_id, user_email, user_name)
+                  VALUES (${userId}, ${`m010b-all-${Date.now()}@example.com`}, 'M010B')`.execute(
+          tx,
+        );
+        // La base de test ya tiene la migración aplicada: hay que volver al
+        // set viejo (`down`) para poder sembrar filas con `schedules`, que es
+        // justo lo que la migración tiene que encontrar.
+        await down(tx);
+        // Una fila de cada módulo del set viejo, y una sin módulos.
+        for (const [name, modules] of [
+          ["Evento", "{schedules}"],
+          ["Tarea", "{tasks}"],
+          ["Ingreso", "{incomes}"],
+          ["Gasto", "{expenses}"],
+          ["Todos", "{}"],
+        ] as const) {
+          await sql`INSERT INTO types (type_id, type_user_id, type_name, type_modules)
+                    VALUES (${crypto.randomUUID()}, ${userId}, ${name}, ${modules})`.execute(
+            tx,
+          );
+        }
+
+        await up(tx);
+
+        const violators = await sql<{ count: string }>`
+          SELECT count(*)::text AS count
+            FROM types
+           WHERE NOT (
+             type_modules = '{}'
+             OR type_modules <@ ARRAY['tasks','incomes','expenses','time']
+           )
+        `.execute(tx);
+        expect(Number(violators.rows[0]?.count)).toBe(0);
+
+        // Y la fila que llevaba `schedules` quedó con `time`.
+        const renamed = await sql<{ type_modules: string[] }>`
+          SELECT type_modules FROM types
+           WHERE type_name = 'Evento' AND type_user_id = ${userId}
+        `.execute(tx);
+        expect(renamed.rows[0]?.type_modules).toEqual(["time"]);
+      });
+    });
+
   },
 );
