@@ -85,7 +85,7 @@ composable → view), with its integration test written the way
 | T1 | S1 | explore | veredicto en L6 |
 | T2a | S1, S2, S3 | worker | 2798e67 |
 | T2b | S1, S2, S3 | worker | 222ee30 |
-| T3 | S4 | worker | 3512225 |
+| T3 | S4 | worker | 3512225, 011172f |
 | T4 | S5 | worker | |
 | T5 | S6, S7 | worker | |
 
@@ -105,6 +105,34 @@ T4 — `task_type_id` nullable across database, API, domain and drawer.
 T5 — `011_projects`: migration, contract, routes and the frontend slice.
 
 ## Log
+
+L16 (T3, verification and what it left): an independent verifier confirmed the
+data migration is safe — the new set is the old one minus `schedules` plus
+`time`, so the only element the new set rejects is `schedules`, and the
+backfill covers every row containing it; a whole-table scan found 0 violating
+rows. It also found **a fourth live copy** of the closed module set (the
+frontend's `TYPE_MODULES`), aligned but unguarded, and that the wire rename
+was not verified at runtime (its probe hung). The parent closed both:
+`/rpc/time/current` answers 401 (matched, wants a session), `/rpc/timers/current`
+answers 404 in plain text and `/rpc/schedules/list` is untouched, verified
+against the running API; and the three regression tests the verifier wrote
+out are now in the suite (the whole-table invariant, the wire's 404, and the
+drift guard across the four copies).
+
+Two advisories that stay open, both about the migration's shape rather than
+its result: outside the kysely migrator (which wraps each migration in a
+transaction) the DROP→ADD window is open, so a concurrent insert of
+`{schedules}` in that window would make `ADD CONSTRAINT` fail and leave the
+table unconstrained — only reachable by hand-applying the migration. And the
+deploy order matters: the new API accepts `time` before the migration runs,
+so a write in that window is rejected by the old constraint. Apply the
+migration first.
+
+The verifier also flagged that the documentation layer still said `/schedules`
+is the timer. That was not debt: `routes-table.test.ts` declares PRD-v4 §7.2
+the canonical route table and says the PRD and the route table change
+together, so the repo contradicted its own canonical doc. PRD-v4 and
+PRD-DESIGN now name `/time`.
 
 L13 (T3 evidence): commit `3512225`. The timer's namespace is `time` in every
 layer and `schedules` is freed. `apps/api` 384 pass / 2 skip / 0 fail, `apps/web`
