@@ -1,0 +1,195 @@
+# Email queue on SES (fast dispatch, generic queue, one template per kind)
+
+Replaces the 60 s `setInterval` drain that sends the OTP email today with a
+queue that dispatches on demand, claims rows atomically and sends through
+Amazon SES. The queue stays generic: templates only render, the queue only
+moves bytes. Branch: `develop`.
+
+## Specs
+
+S1. **The OTP email no longer waits for a timer.** The owner's words: "El
+correo del OTP sale por el drain, que corre cada minuto por defecto. No me
+gusta, como hoy se esta haciendo, que tiene un interval para ejecuta las
+task." and "quiero que se pience mas las mejoras que va a tener el codigo para
+que el envio de correos sea rapido e eficiente". Outcome: an email that
+`requestOtp` enqueues is handed to the provider without waiting for an
+interval, and the interval is no longer part of the happy path.
+
+S2. **No resource churn per send or per tick.** Today the SMTP adapter builds a
+nodemailer transporter inside `send()`
+(`apps/api/src/infrastructure/email/smtp-email-sender.ts`: `const t =
+transporter ?? buildDefaultTransporter(config)`) with `pool: true,
+maxConnections: 2` and never closes it, because `createEmailSender` passes
+only `config` (`create-email-sender.ts`). Every message pays a full
+TCP+TLS+AUTH handshake and leaks up to two sockets. The drain loop also builds
+a new `Pool` and a new sender on every tick and destroys the pool
+(`apps/api/src/http/composition-root.ts`, `database.ts:310-318`). Outcome: one
+sender and one database pool per process, built once.
+
+S3. **Detection is an atomic claim, so it scales past one user.** The owner's
+words: "cuando me llega el correo para enviarle el codigo OTP, se tiene que
+guardar en la BD para que luego una task detecte la cantidad de email que tiene
+que enviarles el codigo y se lo envie" and "que sea escalable para multiples
+usuario no solo pensado para un solo usuario". Today `findPending` is an
+unlocked `SELECT` and `markSent` an unconditional `UPDATE`
+(`apps/api/src/infrastructure/kysely/email-sending-repository.ts`), and
+`setInterval` fires `void tick()` without waiting, so two ticks overlap and
+send the same message twice. Outcome: a worker reserves rows in one statement,
+and no two workers — in one process or several — ever send the same row.
+
+S4. **Amazon SES is the only production provider.** The owner's words: "mejor
+vamos por un solo servicio, SES. Nada de Brevo o Cloudflare". Outcome: SES
+sits behind the existing `EmailSender` port
+(`apps/api/src/domain/ports/email-sender.ts`); development keeps Mailpit over
+SMTP, so the SMTP adapter stays and gets fixed rather than deleted.
+
+S5. **One template per kind, and no sending code inside a template.** The
+owner's words: "Es usar template, una de login otras de tareas, etc. Y me
+gustaria que la funcionalidad del envio de coreo no este en cada template para
+repetir codigo." Today the port has one method per template
+(`EmailTemplateRenderer.renderOtp`, `apps/api/src/domain/ports/email-template-renderer.ts`),
+so every new template changes the port, the adapter and the caller. Outcome:
+adding a kind (login, tasks, …) adds a template and its registration, and
+touches neither the queue, the worker nor the transport.
+
+S6. **The queue is generic; per-kind behaviour is a policy table.** Derived
+from S3 and S5: the queue moves bytes and knows nothing about templates, while
+priority, maximum attempts, rate and sender identity live in one table keyed by
+kind. A template never decides when or how its email is sent.
+
+S7. **Nothing that works today breaks.** `requestOtp` still answers
+`{ ok: true }` before any provider call; the e2e login flow still reads the
+code from Mailpit; no log line carries `to`, `subject` or `body`; the existing
+suites of `apps/api` pass, and every behaviour this feature changes gets a
+test that fails before the change.
+
+S8. **Out of scope for now.** The owner's words: "No pencemos por el momento
+lo del sandbox o la region de SES". No work unit may depend on a region choice,
+a production-access request or a quota assumption.
+
+## Tasks
+
+| ID | Specs | Route | Commit |
+| --- | --- | --- | --- |
+| T1 | S2, S7 | writer (parallel with T2) | `fix(api): keep one email sender per process` |
+| T2 | S3, S7 | writer (parallel with T1) | `feat(api): claim email rows atomically` |
+| T3 | S1, S2, S3, S7 | writer, after T1 and T2 | `feat(api): dispatch the email queue on demand` |
+| T4 | S4, S7 | writer, after T2 | `feat(api): send through SES and record its events` |
+| T5 | S5, S6 | writer, after T3 | `feat(email): one template per kind, policy per kind` |
+| T6 | S2, S7 | writer, after T3 | `feat(api): purge sent email rows and report queue age` |
+
+## Log
+
+L1 (owner, verbatim, 2026-12-09): "Busca en tu memoria lo ultimo del proyecto y
+quiero que hablemos de como mejorar lo siguiente: El correo del OTP sale por el
+drain, que corre cada minuto por defecto. No me gusta, como hoy se esta
+haciendo, que tiene un interval para ejecuta las task. El objectivo es el
+siguiente, cuando me llega el correo para enviarle el codigo OTP, se tiene que
+guardar en la BD para que luego una task detecte la cantidad de email que tiene
+que enviarles el codigo y se lo envie. Me gustaria mejorar el mecanismo para
+que detecte los correos que tiene que enviar pero que sea escalable para
+multiples usuario no solo pensado para un solo usuario, puede ser por webhook u
+otro mecanismo. No implementes, solo analiza cual puede ser la mejor soluciona
+y comentamela"
+
+L2 (owner, verbatim, same session): "Estaria bueno empezar a usar la capa
+gratuita de (https://www.brevo.com/es/) que me da 300 coreos al dia, esta bien
+para empezar, luego cuando se necesite mas envios de correo usamos
+(https://developers.cloudflare.com/email-service/) con una subscripcion. No
+pencies en postal o plunk, quiero buscar para empezar la alternativa mas
+economica"
+
+L3 (owner, verbatim, supersedes L2): "Perdon, ahora que me comentaste todo,
+mejor vamos por un solo servicio, SES. Nada de Brevo o Cloudflare"
+
+L4 (owner, verbatim): "No pencemos por el momento lo del sandbox o la region de
+SES, quiero que se pience mas las mejoras que va a tener el codigo para que el
+envio de correos sea rapido e eficiente"
+
+L5 (owner, verbatim): "Bien, algo que me gustaria y lo comentaste para que lo
+tengas en cuenta. Es usar template, una de login otras de tareas, etc. Y me
+gustaria que la funcionalidad del envio de coreo no este en cada template para
+repetir codigo. Quiero que lo tengas en cunta tambien, y guardes todo en engram
+para empezar a implementar mañana"
+
+L6 (owner, verbatim, 2026-12-09): "ok, arrancamos usa ODD"
+
+L7 (analysis, 2026-12-09, evidence in the Specs): the outbox already exists —
+`requestOtp` inserts into `email_sending` with `emse_status = 'pending'` and
+`drainEmailSending` sends it — so the feature is about dispatch, claiming,
+efficiency and templates, not about introducing a queue. The three defects that
+matter more than the interval are the per-send transporter (S2), the unlocked
+read-then-update (S3) and the two parallel drainers (`startEmailDrainLoop` plus
+`scheduledTasks: "*/1 * * * *"` in `apps/api/nitro.config.ts`).
+
+L8 (decisions taken for this feature, reversible behind ports):
+- Sending through the **SES API v2** with a keep-alive agent rather than SMTP,
+  because `SendEmail` returns the `MessageId` that the events carry in
+  `mail.messageId`; the SMTP path stays for development.
+- The renderer keeps rendering **in the request** and the row stores the
+  rendered `subject`, `html` **and `text`** (today only `subject` and `html`
+  are stored, so the text alternative is lost), which keeps the worker free of
+  template knowledge (S5).
+- Delivery is **at-least-once**: a crash between the provider accepting and the
+  row being marked means the sweeper resends. Acceptable for OTP; the harmful
+  case — an old code after a new one — is bounded by the TTL and the rate limit.
+  Never retry on a provider-side delay; never retry a hard bounce.
+- One drain path: the in-process loop wins and the nitro `scheduledTasks` entry
+  goes.
+
+L10 (schema decision, 2026-12-09, keeps T2 additive): the queue lifecycle
+keeps the existing `emse_status` vocabulary (`pending` → `processing` → `sent` /
+`failed`) instead of renaming it, because a rename would break every current
+reader in the same commit. The two-phase state lives in two columns:
+`emse_status` says where the row is in **our** queue, and a new `emse_delivery`
+column carries what the **provider** reported (delivered, delayed, bounced,
+complaint). New columns are additive with defaults, so the current drain keeps
+compiling and passing until T3 switches it to the claim.
+
+L9 (state of the tree, 2026-12-09): `develop` carries five modified files that
+are **not** part of this feature — `packages/contract/src/config/types-contracts.ts`,
+`packages/contract/src/index.ts`, `packages/contract/src/project/contracts.ts`,
+`packages/contract/src/task/contracts.ts`, `packages/contract/src/time/timer-contracts.ts`
+(83 insertions, 81 deletions). Work-unit commits stage explicit paths and must
+not sweep them in.
+
+L11 (T1 done, commit `c7a8bcd`): the SMTP adapter resolves its transporter once,
+at construction, and exposes `close()`; the port gained an optional
+`close?()`. The construction failure (neither `transporter` nor `config`) now
+surfaces when the sender is built instead of on the first `send()`, still
+mapped to a non-retryable `EmailSendError`. **S2 is half done at process
+level**: `composition-root.ts` still rebuilds a sender and a pool on every
+tick, and that file belongs to T3.
+
+L12 (T2 done, commit `fed3c20`): migration `012_email_sending_queue` is
+additive and idempotent, with a partial index for the claim; the repository
+gains `claimBatch`, `markSentBatch`, `markFailedBatch` and
+`releaseExpiredLeases`. Three things T3 inherits:
+- the claim members are **optional** on `EmailSendingRepository`, because two
+  fakes outside the unit implement the port
+  (`apps/api/src/application/auth/request-otp.test.ts`,
+  `apps/api/src/infrastructure/email/drain-email-sending.test.ts`); the
+  exported `EmailSendingClaimRepository` seam lets T3 make them required once
+  those fakes are updated;
+- `emse_attempts` goes up **at claim time**, so a row whose worker crashed
+  counts its attempt;
+- `findPending` still filters `emse_status = 'pending'`, so a leased row is
+  invisible to the old drain until `releaseExpiredLeases()` runs.
+
+L13 (evidence, 2026-12-09): with
+`TEST_DATABASE_URL=postgres://crm:crm@localhost:5432/crm_home_test`,
+`cd apps/api && bun test` → 463 pass, 2 skip (Mailpit), 0 fail; `bun run
+typecheck` → exit 0. Without that variable 22 integration tests fail, including
+the pre-existing ones of migrations 010b, 010c and 011, so the suite needs the
+test database.
+
+L14 (migration numbering): `011_projects.ts` reserves "012" for the first task
+migration, and T2 took `012_*`; that future migration must now be numbered
+`013_*`. The docstring of `011_projects.ts` still says 012 and was left
+untouched.
+
+L15 (slice boundary, harness note): `develop` carries 189,638 authored changed
+lines in 248 commits since `origin/main`, far past a reviewable slice. Each
+work-unit commit here is its own reviewable slice; the delivery shape
+(push, PR, chaining) is the owner's decision and nothing in this feature
+publishes.
