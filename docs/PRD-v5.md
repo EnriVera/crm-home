@@ -467,7 +467,7 @@ Objetivo: volver a una vista ya visitada no hace un request bloqueante ni vuelve
 3. `task_type_id`: el contrato lo acepta nulo, el spec decía NOT NULL. **Decisión v5: nullable.** Con proyectos y etiquetas, exigir tipo frena la captura rápida. **HECHO**: la columna, la API, el dominio y el drawer. `null` explícito limpia el tipo y "ausente" lo deja como está; una tarea sin tipo no tiene categoría, porque las categorías cuelgan del tipo.
 4. El drawer de tarea muestra vencimiento contra PRD-v4 §17. **Decisión v5: el vencimiento queda visible** (Linear lo tiene; hay filtros que los usan). **Ya estaba implementado.**
 
-### 12.2 Migraciones (aditivas, numeración a partir de `011`)
+### 12.2 Migraciones (aditivas, numeración a partir de `014`)
 
 > **Las convenciones del repositorio le ganan a las de este PRD.** Toda columna
 > lleva el prefijo de su tabla, **los timestamps incluidos** (`proj_created_at`,
@@ -475,17 +475,25 @@ Objetivo: volver a una vista ya visitada no hace un request bloqueante ni vuelve
 > `NUMERIC(12,2)`. Las tablas de join prefijan los dos lados. Cada migración
 > lleva su `down`, es idempotente y usa `sql` crudo.
 
+> **La numeración la manda el directorio, no este PRD.** Mientras se escribía
+> Fase 1, la cola de email tomó `012_email_sending_queue` y
+> `013_email_sending_max_attempts`. Dos migraciones con el mismo número son un
+> error silencioso: el runner las ordena por número y la que pierde corre en el
+> orden equivocado, o no corre. Antes de crear una, mirar
+> `apps/api/src/infrastructure/kysely/migrations/` y seguir desde el último
+> número real.
+
 Prefijos de columna siguiendo la convención existente.
 
 ```
-011_projects
+011_projects   -- HECHO
   project (proj_id, proj_user_id, proj_name, proj_key, proj_description, proj_clie_id NULL,
            proj_status, proj_start_date, proj_target_date, proj_color, proj_icon,
            proj_hourly_rate NUMERIC(12,2) NULL, proj_order DOUBLE, proj_next_number INT DEFAULT 1,
            created_at, updated_at, deleted_at)
   UNIQUE (proj_user_id, proj_key) WHERE deleted_at IS NULL
 
-012_task_linear_fields
+014_task_linear_fields
   task_state + tast_category TEXT CHECK IN (backlog, unstarted, started, completed, canceled)
   task + task_proj_id NULL, task_number INT, task_identifier TEXT, task_priority SMALLINT DEFAULT 0,
          task_estimate NUMERIC(6,2) NULL, task_parent_id NULL, task_start_date, task_started_at,
@@ -496,23 +504,23 @@ Prefijos de columna siguiendo la convención existente.
   user_settings + account_task_key TEXT DEFAULT 'CRM', account_next_task_number INT,
                   estimate_scale TEXT, auto_archive_days INT DEFAULT 30
 
-013_labels
+015_labels
   label (labe_id, labe_user_id, labe_name, labe_color, labe_group_id NULL, ...)
   label_group (lagr_id, lagr_user_id, lagr_name, lagr_exclusive BOOLEAN)
   task_label (task_id, labe_id) PK compuesta
 
-014_task_relations_notes_activity
+016_task_relations_notes_activity
   task_key_alias (alias_user_id, alias_identifier UNIQUE por usuario, alias_task_id)
   task_relation (tare_id, tare_user_id, tare_from_task_id, tare_to_task_id, tare_type)
   task_note (tano_id, tano_user_id, tano_task_id, tano_body JSONB, ...)
   task_activity (taac_id, taac_user_id, taac_task_id, taac_field, taac_old JSONB, taac_new JSONB,
                  taac_actor TEXT, created_at)   -- append-only, sin soft delete
 
-015_saved_views
+017_saved_views
   saved_view (save_id, save_user_id, save_name, save_icon, save_scope, save_payload JSONB,
               save_pinned BOOLEAN, save_order DOUBLE, ...)
 
-016_time_entries
+018_time_entries
   timer_run → se renombra a time_entry (vista de compatibilidad timer_run durante una versión)
   time_entry + tien_proj_id NULL, tien_billable BOOLEAN, tien_rate NUMERIC(12,2) NULL,
                tien_currency TEXT NULL, tien_idle_discarded_seconds INT DEFAULT 0,
@@ -524,7 +532,7 @@ Prefijos de columna siguiendo la convención existente.
   time_entry_label (tien_id, labe_id)
   client + clie_hourly_rate NUMERIC(12,2) NULL, clie_billable_default BOOLEAN DEFAULT true
 
-017_focus_and_time_settings
+019_focus_and_time_settings
   focus_session (foce_id, foce_user_id, foce_tien_id, foce_target_minutes, foce_breaks INT,
                  foce_status, ...)
   time_settings (tise_user_id PK, idle_threshold_min, focus_default_min, break_min,
@@ -532,8 +540,8 @@ Prefijos de columna siguiendo la convención existente.
                  default_rate, rounding_min, auto_start_task BOOLEAN)
 
 -- Fase 2
-018_cycles            cycle + task.task_cycl_id
-019_activity          activity_sample, assignment_rule, device_token
+020_cycles            cycle + task.task_cycl_id
+021_activity          activity_sample, assignment_rule, device_token
 ```
 
 Notas:
