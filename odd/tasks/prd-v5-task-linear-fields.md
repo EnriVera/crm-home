@@ -54,6 +54,14 @@ no hay proyecto)." A task inside a project takes the project's key and counter
 (`proj_key`, `proj_next_number`, already in `011_projects`); a task without a
 project takes `tase_task_key` and `tase_next_task_number`.
 
+S6b. A project may carry the same key as the account (owner decision, L11), so
+two independent counters can serve one key space. The assignment therefore
+increments atomically within the key space — the pair (user, uppercase key) —
+and not within one counter column, or two tasks of one user end up with the
+same name and the unique index of S4 rejects the second one at save time, in
+front of the user. Numbers interleaving between a project and the loose tasks
+of the same key is expected and accepted, not a defect.
+
 S7. Two tasks created concurrently never receive the same identifier. This is
 the spec that decides whether the feature works, so it is proven by a test that
 creates tasks concurrently against a real database and asserts every identifier
@@ -74,11 +82,12 @@ case-sensitive, so without normalization `CRM-1` and `crm-1` are two different
 identifiers for the same user and the constraint of S4 stops protecting
 anything. `proj_key` already relies on the API for the same normalization.
 
-S13. The search configuration is a decision, not a default. `task_search` is
-built with the `simple` configuration, which keeps accents and applies no
-stemming: a search for "diseno" does not find "Diseño", and "facturas" does not
-find "factura". Either the configuration changes to `spanish` or the product
-accepts that and says so where a user can read it.
+S13. The search configuration is `simple`, by owner decision (L11): exact word
+matching, accents preserved, no stemming. "factura" does not find "Facturas"
+and "diseno" does not find "Diseño". The migration already does this, so no
+code changes; what the spec requires is that the product does not pretend
+otherwise. Wherever the search is offered, it matches whole words as written,
+and a result that looks missing to a user is this rule, not a bug.
 
 S10. `list-tasks.ts:25-27` carries a comment claiming "El adapter aplica
 `ILIKE`" while `task-repository.ts:26-34` applies no search filter at all — the
@@ -97,12 +106,12 @@ rows, and the API suite passes unmodified.
 | T1 | S1, S2, S3, S4, S5 | worker — the migration and its integration test | `06444cf` |
 | T2 | S8 | worker, after T1 — backfill and counter seeding | `b2e0eb2` |
 | T3 | S9 | worker, after T1 — types, mapper, port, adapter | `34b83ff` |
-| T4 | S6, S7 | worker, after T3 — identifier assignment in the transaction | — |
+| T4 | S6, S6b, S7 | worker, after T3 — identifier assignment, atomic per key space | — |
 | T5 | S10 | inline, after T3 — the search filter and its comment | — |
 | T1b | S2, S3, S4, S11 | worker — the four regression tests the verifier named | `4cb77df` |
 | T6 | S7, S11 | independent verifier — concurrency and reversibility | T1 half done, L8 |
 | T7 | S12 | worker, with T4 — uppercase normalization of the identifier | — |
-| T8 | S13 | owner decision, then inline — the search configuration | — |
+| T8 | S13 | owner decision: `simple` stands, no code change | L11 |
 
 ## Log
 
@@ -201,3 +210,13 @@ executed migration 014b is missing`, plus one deadlock from two suites running
 against the same database. The file surfaces were disjoint; the database was
 not. Disjoint edit surfaces are not isolation when the work touches shared
 external state.
+
+L11. Two owner decisions, asked after T2 surfaced them:
+- the search configuration stays `simple`: "simple: respeta todo, no corta
+  nada". Exact words, accents preserved. S13 rewritten; no code changes.
+- a project may use the account's key: "Sí: se permite y el contador se
+  comparte". The runtime assignment therefore has to increment atomically per
+  key space, which is S6b and binds T4. The alternative offered — forbidding
+  the collision with a validation — was declined, so nothing validates the key
+  and the atomicity is the only thing standing between two tasks and the same
+  name.
