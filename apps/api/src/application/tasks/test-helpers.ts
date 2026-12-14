@@ -44,10 +44,32 @@ export class InMemoryTaskRepository implements TaskRepository {
   async findById(id: string, _trx?: Transaction): Promise<TaskRow | undefined> {
     return this.rows.get(id);
   }
-  async listByUser(userId: string, _trx?: Transaction): Promise<TaskRow[]> {
-    return Array.from(this.rows.values()).filter(
+  /**
+   * The search mirrors what Postgres does with `task_search`, close enough to
+   * be useful and never close enough to replace it: whole words, all of them,
+   * in any order, over the title and the description, ignoring case. It is an
+   * approximation of `websearch_to_tsquery('simple', ...)`, so what it cannot
+   * reproduce is the tokenizer. The real semantics are pinned by the
+   * integration test against the database; this exists so a unit test that
+   * passes a term does not silently receive every row.
+   */
+  async listByUser(
+    userId: string,
+    _trx?: Transaction,
+    search?: string,
+  ): Promise<TaskRow[]> {
+    const mine = Array.from(this.rows.values()).filter(
       (r) => r.userId === userId && !r.deletedAt,
     );
+    const words = (search ?? "").toLowerCase().split(/\W+/).filter(Boolean);
+    if (words.length === 0) return mine;
+    return mine.filter((r) => {
+      const haystack = `${r.title ?? ""} ${r.description ?? ""}`
+        .toLowerCase()
+        .split(/\W+/)
+        .filter(Boolean);
+      return words.every((w) => haystack.includes(w));
+    });
   }
   async listByColumn(
     userId: string,

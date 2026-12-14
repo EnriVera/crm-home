@@ -27,7 +27,24 @@ import type { Transaction } from "./transaction";
  */
 export interface TaskRepository {
   findById(id: string, trx?: Transaction): Promise<TaskRow | undefined>;
-  listByUser(userId: string, trx?: Transaction): Promise<TaskRow[]>;
+  /**
+   * Las tasks del usuario, opcionalmente filtradas por un término de
+   * búsqueda.
+   *
+   * El `search` va TERCERO a propósito: el `trx` va segundo en todos los
+   * puertos y poner el término delante rompería las implementaciones que ya
+   * existen (el repositorio en memoria, el dummy del test de tipos del
+   * puerto).
+   *
+   * El filtro lo aplica el repositorio, en la base: quien implementa el
+   * puerto tiene que devolver SOLO las tasks que coinciden con el término.
+   * Un término ausente (o vacío) devuelve todas.
+   */
+  listByUser(
+    userId: string,
+    trx?: Transaction,
+    search?: string,
+  ): Promise<TaskRow[]>;
   listByColumn(
     userId: string,
     stateId: string,

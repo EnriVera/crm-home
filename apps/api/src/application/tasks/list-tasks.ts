@@ -12,7 +12,13 @@ export interface ListTasksDependencies {
 
 /**
  * Caso de uso: listar las tasks del usuario, opcionalmente filtradas por un
- * término de búsqueda. El adapter aplica `ILIKE` sobre el título (case-insensitive).
+ * término de búsqueda.
+ *
+ * El filtro NO lo aplica este caso de uso: lo aplica el repositorio, en la
+ * base. La migración `014` dejó la columna `task_search` (un TSVECTOR
+ * generado con `to_tsvector('simple', título || ' ' || descripción)`) con su
+ * índice GIN `idx_task_search`, así que la base filtra y no hace falta traer
+ * todas las tasks del usuario al proceso para descartarlas ahí.
  *
  * Devuelve `TaskRow[]` (shape de dominio). Soft-deleted se excluyen en el adapter.
  */
@@ -20,11 +26,10 @@ export class ListTasks {
  constructor(private readonly deps: ListTasksDependencies) {}
 
  async execute(input: ListTasksInput): Promise<TaskRow[]> {
-  const rows = await this.deps.taskRepository.listByUser(input.userId);
-
-  if (!input.search) return rows;
-
-  const needle = input.search.toLowerCase();
-  return rows.filter((row) => row.title.toLowerCase().includes(needle));
+  return this.deps.taskRepository.listByUser(
+   input.userId,
+   undefined,
+   input.search,
+  );
  }
 }

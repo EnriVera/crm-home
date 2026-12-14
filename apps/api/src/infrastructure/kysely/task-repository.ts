@@ -22,15 +22,47 @@ export class KyselyTaskRepository implements TaskRepository {
     return row ? mapTaskRow(row as TaskDbRow) : undefined;
   }
 
-  async listByUser(userId: string, trx?: Transaction): Promise<TaskRow[]> {
+  /**
+   * Las tasks del usuario, opcionalmente filtradas por un término de
+   * búsqueda.
+   *
+   * El filtro de búsqueda lo aplica la BASE, no el caso de uso: la columna
+   * `task_search` de la migración `014` es un TSVECTOR generado con
+   * `to_tsvector('simple', title || ' ' || description)` y tiene su índice
+   * GIN `idx_task_search`.
+   *
+   * La consulta usa la MISMA configuración de texto que la columna ('simple'):
+   * si el `to_tsvector` de la columna y el `to_tsquery` de la consulta
+   * usaran configuraciones distintas, el índice GIN no serviría y las
+   * coincidencias serían incorrectas.
+   *
+   * `websearch_to_tsquery` (y no `to_tsquery`) porque nunca falla con la
+   * entrada de un usuario: acepta comillas y guiones sin lanzar errores de
+   * sintaxis.
+   *
+   * Un término ausente (o vacío) NO filtra: devuelve todas las tasks del
+   * usuario.
+   */
+  async listByUser(
+    userId: string,
+    trx?: Transaction,
+    search?: string,
+  ): Promise<TaskRow[]> {
     const db = this.resolve(trx);
-    const rows = await db
+    const term = search?.trim();
+    let query = db
       .selectFrom("task")
       .selectAll()
       .where("task_user_id", "=", userId)
-      .where("task_deleted_at", "is", null)
-      .orderBy("task_kanban_order", "asc")
-      .execute();
+      .where("task_deleted_at", "is", null);
+
+    if (term) {
+      query = query.where(
+        sql<boolean>`task_search @@ websearch_to_tsquery('simple', ${term})`,
+      );
+    }
+
+    const rows = await query.orderBy("task_kanban_order", "asc").execute();
     return rows.map((row) => mapTaskRow(row as TaskDbRow));
   }
 

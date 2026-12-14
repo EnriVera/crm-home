@@ -413,6 +413,90 @@ describeIntegration("KyselyTaskRepository (integration)", () => {
     expect(search).toContain("billing");
   });
 
+  // ─── Búsqueda (S10) ──────────────────────────────────────────────────────
+
+  test("listByUser filtra por búsqueda EN LA BASE: el término decide qué vuelve", async () => {
+    const userId = await seedUser();
+    const stateId = await seedTaskState(userId);
+    const { typeId } = await seedTypeAndCategory(userId);
+
+    const insert = async (
+      title: string,
+      description: string | null,
+    ): Promise<string> => {
+      const id = crypto.randomUUID();
+      await repository.insert({
+        id,
+        userId,
+        title,
+        description,
+        clientId: null,
+        typeId,
+        categoryId: null,
+        stateId,
+        kanbanOrder: 1024,
+        dueDate: null,
+        createdAt: new Date(),
+        updatedAt: new Date(),
+        deletedAt: null,
+      });
+      return id;
+    };
+
+    const groceriesId = await insert("Buy groceries", null);
+    const rentId = await insert("Pay rent", "the invoice of the month");
+    const rebillingId = await insert("Rebilling cycle", null);
+
+    // Sin término: vuelven todas.
+    const all = await repository.listByUser(userId);
+    expect(all.map((t) => t.id).sort()).toEqual(
+      [groceriesId, rentId, rebillingId].sort(),
+    );
+
+    // La palabra completa coincide, y el case no importa.
+    const byGroceries = await repository.listByUser(
+      userId,
+      undefined,
+      "groceries",
+    );
+    expect(byGroceries.map((t) => t.id)).toEqual([groceriesId]);
+
+    const byUpper = await repository.listByUser(userId, undefined, "GROCERIES");
+    expect(byUpper.map((t) => t.id)).toEqual([groceriesId]);
+
+    // La columna `task_search` también cubre la DESCRIPCIÓN: el término
+    // "invoice" no está en ningún título, está en la descripción de una.
+    const byInvoice = await repository.listByUser(userId, undefined, "invoice");
+    expect(byInvoice.map((t) => t.id)).toEqual([rentId]);
+
+    // Texto completo, no substring: "bill" es una parte de "Rebilling" pero
+    // no es una palabra del título, así que NO coincide. Antes (filtro en
+    // memoria sobre el título) sí coincidía.
+    const byBill = await repository.listByUser(userId, undefined, "bill");
+    expect(byBill.map((t) => t.id)).toEqual([]);
+  });
+
+  test("la condición de búsqueda la responde el índice GIN idx_task_search", async () => {
+    // La MISMA expresión que usa el adapter cuando hay término:
+    // `task_search @@ websearch_to_tsquery('simple', ?)`. Si esa expresión
+    // dejara de ser indexable, el filtro de la base volvería a recorrer
+    // todas las filas.
+    const plan = await db.transaction().execute(async (trx) => {
+      // Con una tabla chica el planner elige un seq scan (es más barato):
+      // lo que se prueba acá es que la CONSULTA puede usar el índice GIN.
+      await sql`SET LOCAL enable_seqscan = off`.execute(trx);
+      const result = await sql<{ "QUERY PLAN": string }>`
+        EXPLAIN (COSTS OFF)
+        SELECT task_id
+          FROM task
+         WHERE task_search @@ websearch_to_tsquery('simple', 'invoice')
+      `.execute(trx);
+      return result.rows.map((row) => row["QUERY PLAN"]).join("\n");
+    });
+
+    expect(plan).toContain("idx_task_search");
+  });
+
   test("el vector de búsqueda no se puede escribir (garantía de tipo)", () => {
     // `task_search` es GENERATED: Postgres rechaza la escritura. El tipo
     // lo dice también (`GeneratedAlways` = `ColumnType<string, never,
