@@ -3,6 +3,10 @@ import type { Transaction } from "./transaction";
 
 /**
  * Puerto de dominio para task states (columnas del kanban). Interface pura.
+ *
+ * La categoría (migración `014`) va en `TaskStateRow` y en `TaskStatePatch`:
+ * el puerto puede leerla y escribirla sin cambiar la forma de los
+ * procedimientos.
  */
 export interface TaskStateRepository {
  findById(id: string, trx?: Transaction): Promise<TaskStateRow | undefined>;

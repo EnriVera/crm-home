@@ -5,6 +5,7 @@ import type {
   TaskPatch,
   TaskRow,
 } from "../../domain/types";
+import { sql, type RawBuilder } from "kysely";
 import type { Database } from "./database";
 import { mapTaskRow, type TaskDbRow } from "./_mappers";
 
@@ -72,6 +73,31 @@ export class KyselyTaskRepository implements TaskRepository {
         task_due_date: task.dueDate,
         task_created_at: task.createdAt,
         task_updated_at: task.updatedAt,
+        // Campos lineales (migración 014). Los que la fila de dominio no
+        // trae se escriben en NULL: la task nace sin ellos, que es lo que
+        // hacen las tareas que ya existen en la base.
+        task_proj_id: task.projectId ?? null,
+        task_number: task.number ?? null,
+        task_identifier: task.identifier ?? null,
+        // La prioridad es NOT NULL con DEFAULT 0: si la fila no la trae,
+        // la omite y la base pone la suya.
+        task_priority: task.priority,
+        task_estimate: task.estimate ?? null,
+        task_parent_id: task.parentId ?? null,
+        // La fecha de inicio es una columna DATE: el literal "YYYY-MM-DD"
+        // casteado a date (un Date en UTC se correría un día en las zonas
+        // horarias negativas).
+        task_start_date: task.startDate
+          ? sql<Date>`${task.startDate}::date`
+          : null,
+        task_started_at: task.startedAt ?? null,
+        task_completed_at: task.completedAt ?? null,
+        task_canceled_at: task.canceledAt ?? null,
+        task_archived_at: task.archivedAt ?? null,
+        task_billable: task.billable ?? null,
+        task_hourly_rate: task.hourlyRate ?? null,
+        // `task_search` NO se escribe: es una columna GENERATED y Postgres
+        // rechaza cualquier escritura a ella.
       })
       .execute();
   }
@@ -86,6 +112,19 @@ export class KyselyTaskRepository implements TaskRepository {
       task_cate_id: string | null;
       task_tast_id: string;
       task_due_date: Date | null;
+      task_proj_id: string | null;
+      task_number: number | null;
+      task_identifier: string | null;
+      task_priority: number;
+      task_estimate: string | null;
+      task_parent_id: string | null;
+      task_start_date: Date | RawBuilder<Date> | null;
+      task_started_at: Date | null;
+      task_completed_at: Date | null;
+      task_canceled_at: Date | null;
+      task_archived_at: Date | null;
+      task_billable: boolean | null;
+      task_hourly_rate: string | null;
     }> = {};
     if (patch.title !== undefined) set.task_title = patch.title;
     if (patch.description !== undefined)
@@ -99,6 +138,26 @@ export class KyselyTaskRepository implements TaskRepository {
     // `dueDate` acepta `null` explícito (quitar el vencimiento) y `Date`
     // (ponerlo). `undefined` = no tocar el campo.
     if (patch.dueDate !== undefined) set.task_due_date = patch.dueDate;
+    // Campos lineales (migración 014): `undefined` = no tocar el campo,
+    // `null` = vaciarlo.
+    if (patch.projectId !== undefined) set.task_proj_id = patch.projectId;
+    if (patch.number !== undefined) set.task_number = patch.number;
+    if (patch.identifier !== undefined) set.task_identifier = patch.identifier;
+    if (patch.priority !== undefined) set.task_priority = patch.priority;
+    if (patch.estimate !== undefined) set.task_estimate = patch.estimate;
+    if (patch.parentId !== undefined) set.task_parent_id = patch.parentId;
+    if (patch.startDate !== undefined) {
+      set.task_start_date = patch.startDate
+        ? sql<Date>`${patch.startDate}::date`
+        : null;
+    }
+    if (patch.startedAt !== undefined) set.task_started_at = patch.startedAt;
+    if (patch.completedAt !== undefined)
+      set.task_completed_at = patch.completedAt;
+    if (patch.canceledAt !== undefined) set.task_canceled_at = patch.canceledAt;
+    if (patch.archivedAt !== undefined) set.task_archived_at = patch.archivedAt;
+    if (patch.billable !== undefined) set.task_billable = patch.billable;
+    if (patch.hourlyRate !== undefined) set.task_hourly_rate = patch.hourlyRate;
     if (Object.keys(set).length === 0) return;
     await db.updateTable("task").set(set).where("task_id", "=", id).execute();
   }

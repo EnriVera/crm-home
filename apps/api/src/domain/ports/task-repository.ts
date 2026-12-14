@@ -19,6 +19,11 @@ import type { Transaction } from "./transaction";
  *   o fin de columna (el adapter decide según el caso).
  * - `rebalanceColumn` y `persistOrders` los invoca el caso de uso `moveTask`
  *   cuando detecta `KANBAN_GAP_REBALANCE_THRESHOLD` comprometido.
+ *
+ * Campos lineales (migración `014`): `TaskRow` y `TaskPatch` los llevan, así
+ * que este puerto puede leerlos y escribirlos sin cambiar la forma de los
+ * procedimientos: un cliente que no sabe de identificadores sigue hablando
+ * con la misma API.
  */
 export interface TaskRepository {
   findById(id: string, trx?: Transaction): Promise<TaskRow | undefined>;

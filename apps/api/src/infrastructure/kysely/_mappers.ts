@@ -22,6 +22,7 @@ import type {
   ProjectStatus,
   ScheduleRow,
   TaskRow,
+  TaskStateCategory,
   TaskStateRow,
   TransferRow,
   TypeCategoriesClientRow,
@@ -36,6 +37,11 @@ export interface TaskStateDbRow {
   tast_order: number;
   /** Color de dato (token del design system). `null` = sin color. */
   tast_color: string | null;
+  /**
+   * What the column MEANS to the product (migration 014). The set is
+   * closed by the database (CHECK `tast_category_check`).
+   */
+  tast_category: TaskStateCategory;
   tast_created_at: Date;
   tast_deleted_at: Date | null;
 }
@@ -47,6 +53,7 @@ export function mapTaskStateRow(row: TaskStateDbRow): TaskStateRow {
     name: row.tast_name,
     order: row.tast_order,
     color: (row.tast_color as DataColor | null) ?? null,
+    category: row.tast_category,
     createdAt: row.tast_created_at,
     deletedAt: row.tast_deleted_at,
   };
@@ -67,6 +74,34 @@ export interface TaskDbRow {
   task_kanban_order: number;
   /** Vencimiento (TIMESTAMPTZ). `null` = la task no vence. */
   task_due_date: Date | null;
+  // ─── Campos lineales (migración 014) ──────────────────────────────────
+  /** NULL = la task no tiene proyecto. */
+  task_proj_id: string | null;
+  /** NULL = todavía no tiene número. */
+  task_number: number | null;
+  /** NULL = todavía no tiene identificador. */
+  task_identifier: string | null;
+  task_priority: number;
+  /** NUMERIC(6,2) llega como string de pg. */
+  task_estimate: string | null;
+  /** NULL = la task no tiene padre. */
+  task_parent_id: string | null;
+  /** Fecha de inicio (columna DATE: pg la devuelve como Date). */
+  task_start_date: Date | null;
+  task_started_at: Date | null;
+  task_completed_at: Date | null;
+  task_canceled_at: Date | null;
+  task_archived_at: Date | null;
+  /** NULL = el producto todavía no sabe si la task es facturable. */
+  task_billable: boolean | null;
+  /** NUMERIC(19,4) llega como string de pg: es dinero. */
+  task_hourly_rate: string | null;
+  /**
+   * El vector de búsqueda. Lo calcula Postgres (columna GENERATED) y
+   * rechaza cualquier escritura: por eso NO se lleva a la fila de dominio,
+   * donde no hay forma de escribirlo.
+   */
+  task_search: string;
   task_created_at: Date;
   task_updated_at: Date;
   task_deleted_at: Date | null;
@@ -87,6 +122,20 @@ export function mapTaskRow(row: TaskDbRow): TaskRow {
     createdAt: row.task_created_at,
     updatedAt: row.task_updated_at,
     deletedAt: row.task_deleted_at,
+    projectId: row.task_proj_id ?? null,
+    number: row.task_number ?? null,
+    identifier: row.task_identifier ?? null,
+    priority: row.task_priority,
+    estimate: row.task_estimate ?? null,
+    parentId: row.task_parent_id ?? null,
+    // La fecha de inicio es una columna DATE: el cable habla "YYYY-MM-DD".
+    startDate: row.task_start_date ? toDateString(row.task_start_date) : null,
+    startedAt: row.task_started_at ?? null,
+    completedAt: row.task_completed_at ?? null,
+    canceledAt: row.task_canceled_at ?? null,
+    archivedAt: row.task_archived_at ?? null,
+    billable: row.task_billable ?? null,
+    hourlyRate: row.task_hourly_rate ?? null,
   };
 }
 

@@ -1,5 +1,11 @@
-import { type Generated, Kysely, PostgresDialect } from "kysely";
+import {
+  type Generated,
+  type GeneratedAlways,
+  Kysely,
+  PostgresDialect,
+} from "kysely";
 import { Pool } from "pg";
+import type { TaskStateCategory } from "../../domain/types";
 
 export interface SinoTable {
  sin_id: number;
@@ -96,6 +102,13 @@ export interface TaskStateTable {
  tast_order: number;
  /** The colour token of the design system (data-blue to data-gray). NULL = not defined. */
  tast_color: string | null;
+ /**
+  * What the column MEANS to the product (migration 014): the name of the
+  * column belongs to the user, the category belongs to the product. The
+  * set is closed and the database keeps it closed (CHECK
+  * `tast_category_check`); the DEFAULT is `unstarted`.
+  */
+ tast_category: Generated<TaskStateCategory>;
  tast_created_at: Generated<Date>;
  tast_deleted_at: Date | null;
 }
@@ -279,9 +292,61 @@ export interface TaskTable {
  task_kanban_order: number;
  /** The deadline (TIMESTAMPTZ). NULL = the task has no deadline. */
  task_due_date: Date | null;
+ // ─── Campos lineales (migración 014) ──────────────────────────────────
+ /** The project the task belongs to. NULL = the task has no project. */
+ task_proj_id: string | null;
+ /** The number of the task inside its project. NULL = not assigned yet. */
+ task_number: number | null;
+ /** The identifier of the task, e.g. `ACME-7`. NULL = not assigned yet. */
+ task_identifier: string | null;
+ /** 0 = no priority. NOT NULL with DEFAULT 0. */
+ task_priority: Generated<number>;
+ /**
+  * The estimate in hours: NUMERIC(6,2), which arrives as a string from
+  * the pg driver (like every other NUMERIC of the repository).
+  */
+ task_estimate: string | null;
+ /** The parent task. NULL = the task has no parent. */
+ task_parent_id: string | null;
+ /** The planned start (a Postgres DATE: pg returns it as a Date). */
+ task_start_date: Date | null;
+ /** When the work started. NULL = it has not started. */
+ task_started_at: Date | null;
+ /** When the work finished. NULL = it is not completed. */
+ task_completed_at: Date | null;
+ /** When the task was canceled. NULL = it was not canceled. */
+ task_canceled_at: Date | null;
+ /** When the task was archived. NULL = it is not archived. */
+ task_archived_at: Date | null;
+ /** NULL = the product does not know whether the task is billable. */
+ task_billable: boolean | null;
+ /** NUMERIC(19,4) arrives as a string from the pg driver: it is money. */
+ task_hourly_rate: string | null;
+ /**
+  * The full-text search vector: Postgres computes it from the title and
+  * the description and REJECTS any write to it.
+  *
+  * `GeneratedAlways` is `ColumnType<string, never, never>`: the column
+  * can be READ but never inserted nor updated, so a future caller cannot
+  * try to write it (the type is the guarantee, not a comment).
+  */
+ task_search: GeneratedAlways<string>;
  task_created_at: Generated<Date>;
  task_updated_at: Generated<Date>;
  task_deleted_at: Date | null;
+}
+
+export interface TaskSettingsTable {
+ /** The user. It is the PRIMARY KEY: one row per user, enforced by the database. */
+ tase_user_id: string;
+ /** The key of the identifiers of the tasks of no project. DEFAULT 'CRM'. */
+ tase_task_key: Generated<string>;
+ /** The counter of the identifiers. DEFAULT 1. */
+ tase_next_task_number: Generated<number>;
+ /** The scale of the estimates (e.g. `hours`). NULL = not defined. */
+ tase_estimate_scale: string | null;
+ /** How many days a task stays active before it is archived. DEFAULT 30. */
+ tase_auto_archive_days: Generated<number>;
 }
 
 export interface TimerRunTable {
@@ -325,6 +390,7 @@ export interface DatabaseSchema {
  attachments: AttachmentTable;
  task_attachments: TaskAttachmentsTable;
  task: TaskTable;
+ task_settings: TaskSettingsTable;
 }
 
 export type Database = Kysely<DatabaseSchema>;
