@@ -501,8 +501,10 @@ Prefijos de columna siguiendo la convención existente.
          task_hourly_rate NUMERIC(12,2) NULL, task_search TSVECTOR (generated)
   UNIQUE (task_user_id, task_identifier)
   INDEX gin(task_search), INDEX (task_user_id, task_tast_id, task_kanban_order)
-  user_settings + account_task_key TEXT DEFAULT 'CRM', account_next_task_number INT,
-                  estimate_scale TEXT, auto_archive_days INT DEFAULT 30
+  task_settings (tase_user_id PK FK user, tase_task_key TEXT DEFAULT 'CRM',
+                 tase_next_task_number INT DEFAULT 1, tase_estimate_scale TEXT,
+                 tase_auto_archive_days INT DEFAULT 30)
+                 -- una fila por usuario; nombrada por su dominio, como time_settings
 
 015_labels
   label (labe_id, labe_user_id, labe_name, labe_color, labe_group_id NULL, ...)

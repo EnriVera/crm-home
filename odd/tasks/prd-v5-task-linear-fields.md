@@ -1,0 +1,128 @@
+# PRD-v5 task linear fields (identifier, priority, estimate, lifecycle)
+
+Opens the task half of `docs/PRD-v5.md` §12.2 and §12.3. The task gains the
+fields the list, the filters and the saved views stand on, and every task gains
+a short stable name. Backend only: no screen changes here.
+Branch: `develop`.
+
+## Specs
+
+S1. Migration `014_task_linear_fields` follows the repository's pattern, which
+the migrations directory defines and this PRD does not override: a file named
+`NNN_snake_case.ts` under
+`apps/api/src/infrastructure/kysely/migrations/`, exporting
+`up(db: Kysely<unknown>)` and `down(db)`, written as raw `sql` template tags,
+idempotent in both directions (`IF NOT EXISTS` / `IF EXISTS`), with a header
+docblock stating scope and idempotency. The runner orders by filename
+(`migrate.ts:12-24`), so the number is the order.
+
+S2. `task_state` gains `tast_category TEXT`, constrained to exactly these five
+values: `backlog`, `unstarted`, `started`, `completed`, `canceled`. The column
+says what a column *means* to the product, independently of the name the user
+gave it: two users can both have a state called "Listo" and the product still
+knows it is `completed`. Existing rows get a category; the migration states
+which one and why, and no row is left NULL.
+
+S3. `task` gains, all nullable or defaulted so existing rows survive:
+`task_proj_id` (FK `project`, NULL), `task_number INT`, `task_identifier TEXT`,
+`task_priority SMALLINT DEFAULT 0`, `task_estimate NUMERIC(6,2) NULL`,
+`task_parent_id` (FK `task`, NULL), `task_start_date`, `task_started_at`,
+`task_completed_at`, `task_canceled_at`, `task_archived_at`,
+`task_billable BOOLEAN NULL`, `task_hourly_rate NUMERIC(12,2) NULL`, and
+`task_search TSVECTOR` generated from title and description.
+
+S4. `UNIQUE (task_user_id, task_identifier)`, a GIN index on `task_search`, and
+the existing `idx_task_kanban (task_user_id, task_tast_id, task_kanban_order)`
+is kept. The unique constraint is the point of the feature: **two tasks of one
+user can never share an identifier.**
+
+S5. A new table `task_settings` holds one row per user:
+`tase_user_id` (PK, FK `user`), `tase_task_key TEXT DEFAULT 'CRM'`,
+`tase_next_task_number INT DEFAULT 1`, `tase_estimate_scale TEXT`,
+`tase_auto_archive_days INT DEFAULT 30`. It is named by its domain, like
+`time_settings` of migration `019`, not by its owner (owner decision, L2). The
+primary key on the user id is what makes "one row per user" a fact the database
+enforces, not a convention the code remembers.
+
+S6. The identifier is assigned inside the same transaction that inserts the
+task, with `UPDATE … SET next = next + 1 RETURNING`, quoting the PRD verbatim:
+"El número de tarea se asigna dentro de una transacción con `UPDATE project SET
+proj_next_number = proj_next_number + 1 RETURNING` (o el contador de cuenta si
+no hay proyecto)." A task inside a project takes the project's key and counter
+(`proj_key`, `proj_next_number`, already in `011_projects`); a task without a
+project takes `tase_task_key` and `tase_next_task_number`.
+
+S7. Two tasks created concurrently never receive the same identifier. This is
+the spec that decides whether the feature works, so it is proven by a test that
+creates tasks concurrently against a real database and asserts every identifier
+is distinct, not by reading the code.
+
+S8. Existing rows are backfilled: every task that predates the migration gets a
+number and an identifier, and the counter ends above the highest number
+assigned, so the next task created does not collide with a backfilled one.
+
+S9. The Kysely interfaces (`infrastructure/kysely/database.ts`), the row mapper
+(`_mappers.ts`), the domain row types (`domain/types.ts`) and the task
+repository port (`domain/ports/task-repository.ts`) carry the new fields. The
+existing procedures keep their wire shape: a client that does not know about
+identifiers keeps working.
+
+S10. `list-tasks.ts:25-27` carries a comment claiming "El adapter aplica
+`ILIKE`" while `task-repository.ts:26-34` applies no search filter at all — the
+search runs in memory over the whole list. With `task_search` in place the
+filter moves to the adapter and the comment stops lying, or the comment is
+corrected to say what the code does. Whichever is chosen, code and comment
+agree when the task closes.
+
+S11. The migration runs forward and backward against a database holding real
+rows, and the API suite passes unmodified.
+
+## Tasks
+
+| ID | Specs | Route | Commit |
+| --- | --- | --- | --- |
+| T1 | S1, S2, S3, S4, S5 | worker — the migration and its integration test | — |
+| T2 | S8 | worker, after T1 — backfill and counter seeding | — |
+| T3 | S9 | worker, after T1 — types, mapper, port, adapter | — |
+| T4 | S6, S7 | worker, after T3 — identifier assignment in the transaction | — |
+| T5 | S10 | inline, after T3 — the search filter and its comment | — |
+| T6 | S7, S11 | independent verifier — concurrency and reversibility | — |
+
+## Log
+
+L1. User request, verbatim: "Pimero cerra los 246 commits y luego avanza con lo
+siguiente. Podes usar layerfs y moli para probar la app".
+
+L2. Owner decision on where the account-level task settings live. The PRD said
+`user_settings`; the owner answered: "si es algo de tareas , tiene que ir en el
+dominio de tareas no de usuario, deveria ser 'task_settings' o estoy
+confundido??". Not confused: the table is named by its domain, `task_settings`,
+with prefix `tase_`. The PRD block was corrected. Note the prefix sits one
+letter from `tast_` (`task_state`); the convention was kept rather than
+inventing an exception.
+
+L3. Correction to an argument I made for the owner's decision: I claimed the
+separate table was better because migration `019` would add nine time settings
+to it. That was wrong — the PRD already has a separate `time_settings` table,
+so those fields were never going there. Read correctly, that fact supports the
+owner's naming instead: settings tables in this PRD are already named by domain.
+
+L4. Evidence from the exploration of the current schema, with the facts that
+shaped the specs above:
+- `task` today: `task_id, task_user_id, task_title, task_description,
+  task_clie_id, task_type_id (nullable since 010c), task_cate_id, task_tast_id,
+  task_kanban_order, task_due_date, task_created_at, task_updated_at,
+  task_deleted_at` (`002_tasks.ts:70-84`, `010_*.ts:36-38`, `010c_*.ts:25`).
+- `task_state` uses the prefix `tast_`, not `task_`: `tast_id, tast_user_id,
+  tast_name, tast_order, tast_color` (`001_initial.ts:127-137`,
+  `010_*.ts:58-59`).
+- **No `user_settings` table exists.** Per-user settings live as columns on
+  `"user"` (`user_theme`, `user_studio`). The PRD assumed a table that was
+  never created.
+- Nothing exists yet for priority, parent tasks, full-text search, or a
+  per-user counter. `project.proj_next_number` exists but is per project
+  (`011_projects.ts:43`).
+- Task ordering already exists and is kept: `task_kanban_order DOUBLE` plus
+  `idx_task_kanban` (`002_tasks.ts:80,93`).
+- Newest migration on disk is `013_email_sending_max_attempts.ts`, which is why
+  this one is `014` and not the `012` the PRD originally assigned.
