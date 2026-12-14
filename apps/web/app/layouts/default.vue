@@ -15,7 +15,6 @@ import {
 import AppSidebar from "~/ui/organisms/app-sidebar.vue";
 import AppTopbar from "~/ui/organisms/app-topbar.vue";
 
-const route = useRoute();
 const { t } = useI18n();
 
 interface NavItem {
@@ -57,24 +56,34 @@ const navGroups = computed<NavGroup[]>(() => [
     ],
   },
 ])
-
-// Exact match keeps a single item active, /tasks must not light up /tasks-config.
-const currentSection = computed(
-  () =>
-    navGroups.value
-      .flatMap((group) => group.items)
-      .find((item) => item.to === route.path)?.label ?? t('app.name'),
-)
 </script>
 
 <template>
-  <div class="flex min-h-screen flex-col bg-background text-text-primary md:flex-row">
-    <AppSidebar :groups="navGroups" />
-    <div class="flex min-w-0 flex-1 flex-col">
-      <AppTopbar :section="currentSection" />
-      <main class="flex-1 px-4 py-6 md:px-8 md:py-8">
-        <RouterView />
-      </main>
-    </div>
+  <!--
+    The shell of the app.
+
+    On a phone the bar of the page comes first (it is the only chrome that
+    stays) and the strip of sections follows it (S8). On the desktop the
+    column of sections is on the left and the bar and the page share the
+    column on the right.
+
+    The order of the markup is the order of the reading: the bar, the
+    navigation and then the page. The desktop places the navigation in the
+    column on the left with the grid, and the phone keeps the order of the
+    markup, so the focus follows what the eye sees.
+  -->
+  <div
+    class="min-h-screen bg-background text-text-primary max-md:flex max-md:flex-col md:grid md:grid-cols-[auto_1fr] md:grid-rows-[auto_1fr]"
+  >
+    <AppTopbar class="md:col-start-2 md:row-start-1" />
+    <AppSidebar
+      :groups="navGroups"
+      class="md:col-start-1 md:row-start-1 md:row-span-2"
+    />
+    <main
+      class="flex-1 px-4 py-6 md:col-start-2 md:row-start-2 md:px-8 md:py-8"
+    >
+      <RouterView />
+    </main>
   </div>
 </template>
