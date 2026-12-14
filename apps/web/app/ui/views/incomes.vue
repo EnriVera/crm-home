@@ -65,6 +65,13 @@ const lastIncome = computed<Income | null>(() => {
   return [...incomes.value].sort((a, b) => b.date.localeCompare(a.date))[0]!;
 });
 
+/**
+ * The average ticket only exists when there is at least one income: the
+ * average of zero incomes is not zero, it does not exist. The card says so
+ * with the same voice as "Último ingreso", which depends on the same thing.
+ */
+const hasAverage = computed(() => incomes.value.length > 0);
+
 /** El símbolo de una moneda (cada movimiento tiene la suya). */
 function symbolOf(currencyId: string): string {
   return (
@@ -168,6 +175,13 @@ onMounted(async () => {
         </h1>
         <p class="mt-1 text-sm text-text-2">{{ t("incomes.subtitle") }}</p>
       </div>
+      <!--
+        The one invitation of the screen. It lives in the header because
+        that is where it works in every view (grilla and lista), and it is
+        the only solid action the screen has. The grilla does not repeat it
+        with a dashed tile: two entrances to the same action is one too
+        many.
+      -->
       <button
         type="button"
         class="inline-flex items-center gap-2 rounded-full bg-accent px-4 py-2.5 text-sm font-semibold text-accent-fg transition-colors hover:bg-accent-hover"
@@ -200,10 +214,14 @@ onMounted(async () => {
           {{ t("incomes.cards.ticketAverage") }}
         </p>
         <p class="mt-2 text-2xl font-semibold tabular-nums text-text">
-          {{ formatMoney(ticketAverage, currencySymbol) }}
+          {{ hasAverage ? formatMoney(ticketAverage, currencySymbol) : "—" }}
         </p>
         <p class="mt-1 text-xs text-text-2">
-          {{ t("incomes.cards.ticketAverageHint") }}
+          {{
+            hasAverage
+              ? t("incomes.cards.ticketAverageHint")
+              : t("incomes.cards.noLast")
+          }}
         </p>
       </article>
       <article class="rounded-[var(--radius)] border border-border bg-surface p-5">
@@ -275,15 +293,6 @@ onMounted(async () => {
               </div>
             </div>
           </article>
-          <button
-            type="button"
-            class="flex min-h-24 flex-col items-center justify-center gap-1 rounded-[var(--radius)] border border-dashed border-border p-5 text-text-2 transition-colors hover:border-primary-300 hover:text-text"
-            data-testid="incomes-add"
-            @click="openCreate"
-          >
-            <PhPlus :size="20" weight="regular" aria-hidden="true" />
-            <span class="text-sm">{{ t("incomes.add") }}</span>
-          </button>
         </div>
       </template>
 

@@ -56,7 +56,6 @@ const MESSAGES: Record<string, string> = {
   "incomes.title": "Ingresos",
   "incomes.subtitle": "Cobros y facturación del estudio",
   "incomes.new": "Nuevo ingreso",
-  "incomes.add": "Agregar ingreso",
   "incomes.search": "Buscar ingresos…",
   "incomes.empty": "Todavía no tenés ingresos.",
   "incomes.loadError": "No pudimos cargar tus ingresos.",
@@ -124,6 +123,7 @@ describe("incomes view", () => {
     routeState.params.value = {};
     incomesState.incomes.value = [];
     incomesState.visibleIncomes.value = [];
+    incomesState.ticketAverage.value = 0;
     incomesState.accounts.value = [];
     incomesState.currencies.value = [];
     incomesState.isLoading.value = false;
@@ -166,6 +166,94 @@ describe("incomes view", () => {
     expect(screen.getByText("Factura #1")).toBeTruthy();
     expect(screen.getAllByText("Efectivo").length).toBeGreaterThan(0);
     expect(screen.getAllByText("$ 250").length).toBeGreaterThan(0);
+  });
+
+  it("ofrece una sola acción de alta: la del encabezado", () => {
+    incomesState.visibleIncomes.value = [
+      {
+        id: "inc-1",
+        accountId: "acco-1",
+        amount: 250,
+        currencyId: "curr-1",
+        description: "Factura #1",
+        category: null,
+        date: "2026-06-28",
+        createdAt: new Date(),
+      },
+    ];
+    render(IncomesView);
+    expect(screen.getByTestId("incomes-new")).toBeTruthy();
+    expect(screen.queryByTestId("incomes-add")).toBeNull();
+  });
+
+  it("el estado vacío no ofrece una segunda invitación", () => {
+    render(IncomesView);
+    expect(screen.getByTestId("incomes-empty")).toBeTruthy();
+    expect(screen.getByTestId("incomes-new")).toBeTruthy();
+    expect(screen.queryByTestId("incomes-add")).toBeNull();
+  });
+
+  it("el ticket promedio dice que no hay nada cuando todavía no hay ingresos", () => {
+    render(IncomesView);
+    const card = screen.getByText("Ticket promedio").closest("article");
+    expect(card?.textContent).toContain("—");
+    expect(card?.textContent).not.toContain("$ 0");
+    expect(card?.textContent).toContain("Sin ingresos cargados");
+  });
+
+  it("el total del mes dice $ 0 porque la suma de nada es cero", () => {
+    // Una cuenta con moneda: sin ella el total no tiene símbolo.
+    incomesState.currencies.value = [
+      { id: "curr-1", name: "Peso", symbol: "$", decimals: 2 },
+    ];
+    incomesState.accounts.value = [
+      {
+        id: "acco-1",
+        name: "Efectivo",
+        icon: "wallet",
+        color: "#64748b",
+        currencyId: "curr-1",
+        initialAmount: 0,
+        balance: 0,
+        createdAt: new Date(),
+      },
+    ];
+    render(IncomesView);
+    const card = screen.getByText("Ingresos del mes").closest("article");
+    expect(card?.textContent).toContain("$ 0");
+  });
+
+  it("el ticket promedio muestra el promedio cuando hay ingresos", () => {
+    incomesState.currencies.value = [
+      { id: "curr-1", name: "Peso", symbol: "$", decimals: 2 },
+    ];
+    incomesState.incomes.value = [
+      {
+        id: "inc-1",
+        accountId: "acco-1",
+        amount: 250,
+        currencyId: "curr-1",
+        description: "Factura #1",
+        category: null,
+        date: "2026-06-28",
+        createdAt: new Date(),
+      },
+      {
+        id: "inc-2",
+        accountId: "acco-1",
+        amount: 750,
+        currencyId: "curr-1",
+        description: "Factura #2",
+        category: null,
+        date: "2026-06-29",
+        createdAt: new Date(),
+      },
+    ];
+    incomesState.ticketAverage.value = 500;
+    render(IncomesView);
+    const card = screen.getByText("Ticket promedio").closest("article");
+    expect(card?.textContent).toContain("$ 500");
+    expect(card?.textContent).not.toContain("—");
   });
 
   it("abre el drawer de alta con la cuenta en la URL", async () => {

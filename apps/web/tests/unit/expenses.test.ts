@@ -57,7 +57,6 @@ const MESSAGES: Record<string, string> = {
   "expenses.title": "Gastos",
   "expenses.subtitle": "Costos operativos del estudio",
   "expenses.new": "Nuevo gasto",
-  "expenses.add": "Agregar gasto",
   "expenses.search": "Buscar gastos…",
   "expenses.empty": "Todavía no tenés gastos.",
   "expenses.loadError": "No pudimos cargar tus gastos.",
@@ -75,6 +74,8 @@ const MESSAGES: Record<string, string> = {
   "expenses.columns.amount": "Monto",
   "expenses.cards.monthTotal": "Gastos del mes",
   "expenses.cards.monthTotalHint": "{count} movimientos",
+  "expenses.cards.movements": "Movimientos del mes",
+  "expenses.cards.movementsHint": "Gastos cargados este mes",
   "expenses.cards.topCategory": "Mayor categoría",
   "expenses.cards.topCategoryHint": "{share} del total",
   "expenses.cards.noCategories": "Sin categorías cargadas",
@@ -169,6 +170,47 @@ describe("expenses view", () => {
     expect(screen.getByText("Cowork · julio")).toBeTruthy();
     expect(screen.getAllByText("Servicios").length).toBeGreaterThan(0);
     expect(screen.getAllByText("$ 180.000").length).toBeGreaterThan(0);
+  });
+
+  it("ofrece una sola acción de alta: la del encabezado", () => {
+    expensesState.visibleExpenses.value = [
+      {
+        id: "exp-1",
+        accountId: "acco-1",
+        amount: 180000,
+        currencyId: "curr-1",
+        description: "Cowork · julio",
+        category: "Servicios",
+        receiptUrl: null,
+        date: "2026-06-28",
+        createdAt: new Date(),
+      },
+    ];
+    render(ExpensesView);
+    expect(screen.getByTestId("expenses-new")).toBeTruthy();
+    expect(screen.queryByTestId("expenses-add")).toBeNull();
+  });
+
+  it("el estado vacío no ofrece una segunda invitación", () => {
+    render(ExpensesView);
+    expect(screen.getByTestId("expenses-empty")).toBeTruthy();
+    expect(screen.getByTestId("expenses-new")).toBeTruthy();
+    expect(screen.queryByTestId("expenses-add")).toBeNull();
+  });
+
+  it("las tarjetas del mes distinguen el cero de la nada", () => {
+    render(ExpensesView);
+    const total = screen.getByText("Gastos del mes").closest("article");
+    const category = screen.getByText("Mayor categoría").closest("article");
+    const movements = screen.getByText("Movimientos del mes").closest("article");
+    // La suma de nada es cero.
+    expect(total?.textContent).toContain("$ 0");
+    // Una categoría que no existe no es un cero.
+    expect(category?.textContent).toContain("—");
+    expect(category?.textContent).toContain("Sin categorías cargadas");
+    // Un conteo es un número, y el texto de la tarjeta no repite el de la otra.
+    expect(movements?.textContent).toContain("Gastos cargados este mes");
+    expect(movements?.textContent).not.toContain("0 movimientos");
   });
 
   it("abre el drawer de alta con la cuenta en la URL", async () => {

@@ -57,7 +57,6 @@ const MESSAGES: Record<string, string> = {
   "transfers.title": "Transferencias",
   "transfers.subtitle": "Movimientos entre tus cuentas",
   "transfers.new": "Nueva transferencia",
-  "transfers.add": "Agregar transferencia",
   "transfers.search": "Buscar transferencias…",
   "transfers.empty": "Todavía no transferiste nada.",
   "transfers.loadError": "No pudimos cargar tus transferencias.",
@@ -168,6 +167,45 @@ describe("transfers view", () => {
     render(TransfersView);
     expect(screen.getAllByText("Efectivo").length).toBeGreaterThan(0);
     expect(screen.getAllByText("$ 300.000").length).toBeGreaterThan(0);
+  });
+
+  it("ofrece una sola acción de alta: la del encabezado", () => {
+    transfersState.visibleTransfers.value = [
+      {
+        id: "tran-1",
+        fromAccountId: "acco-1",
+        toAccountId: "acco-2",
+        amount: 300000,
+        currencyId: "curr-1",
+        description: "Reintegro cowork",
+        date: "2026-06-28",
+        createdAt: new Date(),
+      },
+    ];
+    render(TransfersView);
+    expect(screen.getByTestId("transfers-new")).toBeTruthy();
+    expect(screen.queryByTestId("transfers-add")).toBeNull();
+  });
+
+  it("el estado vacío no ofrece una segunda invitación", () => {
+    render(TransfersView);
+    expect(screen.getByTestId("transfers-empty")).toBeTruthy();
+    expect(screen.getByTestId("transfers-new")).toBeTruthy();
+    expect(screen.queryByTestId("transfers-add")).toBeNull();
+  });
+
+  it("las tarjetas distinguen el cero de la nada", () => {
+    render(TransfersView);
+    const total = screen.getByText("Transferido este mes").closest("article");
+    const accounts = screen.getByText("Cuentas activas").closest("article");
+    const last = screen.getByText("Último movimiento").closest("article");
+    // La suma de nada es cero.
+    expect(total?.textContent).toContain("$ 0");
+    // Un conteo es un número.
+    expect(accounts?.textContent).toContain("0");
+    // Una fecha que no existe no es un cero.
+    expect(last?.textContent).toContain("—");
+    expect(last?.textContent).toContain("Sin transferencias cargadas");
   });
 
   it("abre el drawer de alta con la cuenta en la URL", async () => {

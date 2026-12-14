@@ -151,6 +151,13 @@ onMounted(async () => {
         </h1>
         <p class="mt-1 text-sm text-text-2">{{ t("transfers.subtitle") }}</p>
       </div>
+      <!--
+        The one invitation of the screen. It lives in the header because
+        that is where it works in every view (grilla and lista), and it is
+        the only solid action the screen has. The grilla does not repeat it
+        with a dashed tile: two entrances to the same action is one too
+        many.
+      -->
       <button
         type="button"
         class="inline-flex items-center gap-2 rounded-full bg-accent px-4 py-2.5 text-sm font-semibold text-accent-fg transition-colors hover:bg-accent-hover"
@@ -273,15 +280,6 @@ onMounted(async () => {
               </div>
             </div>
           </article>
-          <button
-            type="button"
-            class="flex min-h-24 flex-col items-center justify-center gap-1 rounded-[var(--radius)] border border-dashed border-border p-5 text-text-2 transition-colors hover:border-primary-300 hover:text-text"
-            data-testid="transfers-add"
-            @click="openCreate"
-          >
-            <PhPlus :size="20" weight="regular" aria-hidden="true" />
-            <span class="text-sm">{{ t("transfers.add") }}</span>
-          </button>
         </div>
       </template>
 
