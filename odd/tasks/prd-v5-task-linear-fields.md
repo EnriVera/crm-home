@@ -106,11 +106,11 @@ rows, and the API suite passes unmodified.
 | T1 | S1, S2, S3, S4, S5 | worker — the migration and its integration test | `06444cf` |
 | T2 | S8 | worker, after T1 — backfill and counter seeding | `b2e0eb2` |
 | T3 | S9 | worker, after T1 — types, mapper, port, adapter | `34b83ff` |
-| T4 | S6, S6b, S7 | worker, after T3 — identifier assignment, atomic per key space | — |
+| T4 | S6, S6b, S7 | worker, after T3 — identifier assignment, atomic per key space | `85dc03d` |
 | T5 | S10 | worker, after T3 — the search filter and its comment | `e6b371f` |
 | T1b | S2, S3, S4, S11 | worker — the four regression tests the verifier named | `4cb77df` |
 | T6 | S7, S11 | independent verifier — concurrency and reversibility | T1 half done, L8 |
-| T7 | S12 | worker, with T4 — uppercase normalization of the identifier | — |
+| T7 | S12 | worker, with T4 — uppercase normalization of the identifier | `85dc03d` |
 | T8 | S13 | owner decision: `simple` stands, no code change | L11 |
 
 ## Log
@@ -241,3 +241,25 @@ and passed while proving nothing. It now approximates the database semantics
 and says in its docblock that the real semantics live in the integration test.
 A fake that silently ignores an argument is worse than one that does not have
 it.
+
+L14. T4 closed S6, S6b, S7 and S12. How the key space is kept consistent: the
+user's settings row is locked, the next number is the maximum over every
+counter of the space and every number already used in it, and then all the
+counters of the space advance together. A failed insert burns nothing, because
+the counter and the insert share one transaction. Concurrency was proven by
+experiment: eight tasks at once in eight real transactions, twenty rounds,
+asserting the transactions overlapped, and the same with a project keyed like
+the account. Removing the lock reproduces the duplicate the index catches.
+
+What T4 leaves open, none of it a defect of T4:
+- **the wire does not expose the project yet**, so a task created over HTTP
+  always takes the account's key. The use case and the adapter support the
+  project scope and the test proves it; exposing it needs `packages/contract`
+  and `apps/api/src/http/tasks/tasks-routes.ts`. Until then S6's project half
+  is reachable only from inside the API;
+- numbers can have gaps, never repeats, when a counter of the space lags;
+- every task creation of one user serializes on that user's settings row. A
+  throughput cost, not a correctness one;
+- two tables that PREDATE this feature, `project` and `timer_run`, point at
+  `"user"` and are still deleted privately by their own suites instead of by
+  the shared cleanup helper. The same latent gap that cost nine suites here.
