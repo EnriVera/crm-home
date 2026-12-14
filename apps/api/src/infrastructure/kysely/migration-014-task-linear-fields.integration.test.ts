@@ -509,4 +509,177 @@ describeIntegration("migration 014: task linear fields (integration)", () => {
       expect(newTask.rows[0]?.task_priority).toBe(3);
     });
   });
+
+  test("the identifier of one user is unique and three tasks without identifier are accepted", async () => {
+    const userId = await seedUser("identifier-unique");
+    const stateId = await seedState(userId, "Pendiente", 1);
+
+    await seedTask(userId, stateId, "Primera", null, "CRM-1");
+
+    // The database is the one that says no: the unique index rejects the
+    // second task of the same user with the same identifier.
+    await expect(
+      seedTask(userId, stateId, "Duplicada", null, "CRM-1"),
+    ).rejects.toThrow(/uq_task_user_identifier/);
+
+    // The rejected insert leaves nothing behind.
+    const stored = await sql<{ count: string }>`
+      SELECT count(*)::text AS count FROM task
+       WHERE task_user_id = ${userId} AND task_identifier = 'CRM-1'
+    `.execute(unknownDb);
+    expect(Number(stored.rows[0]?.count)).toBe(1);
+
+    // The same identifier of ANOTHER user is a different task.
+    const otherUserId = await seedUser("identifier-unique-other");
+    const otherStateId = await seedState(otherUserId, "Pendiente", 1);
+    await seedTask(otherUserId, otherStateId, "De otro usuario", null, "CRM-1");
+
+    // NULL is not an identifier: three tasks of one user without identifier
+    // are accepted, because NULLs never collide in a unique index. This is
+    // the semantic the backfill of the identifiers depends on.
+    await seedTask(userId, stateId, "Sin identificador 1", null);
+    await seedTask(userId, stateId, "Sin identificador 2", null);
+    await seedTask(userId, stateId, "Sin identificador 3", null);
+
+    const withoutIdentifier = await sql<{ count: string }>`
+      SELECT count(*)::text AS count FROM task
+       WHERE task_user_id = ${userId} AND task_identifier IS NULL
+    `.execute(unknownDb);
+    expect(Number(withoutIdentifier.rows[0]?.count)).toBe(3);
+  });
+
+  test("a state outside the seeded order 1-3 becomes `backlog` and the order 2 becomes `started`", async () => {
+    await inRolledBackTransaction(async (trx) => {
+      // The rows have to exist BEFORE the migration to be backfilled.
+      await down(trx);
+
+      const userId = crypto.randomUUID();
+      await sql`INSERT INTO "user" (user_id, user_email, user_name)
+                VALUES (${userId}, ${`m014-orden-${crypto.randomUUID()}@example.com`}, 'M014')`.execute(
+        trx,
+      );
+      await sql`INSERT INTO task_state (tast_id, tast_user_id, tast_name, tast_order)
+                VALUES (${crypto.randomUUID()}, ${userId}, 'En progreso', 2),
+                       (${crypto.randomUUID()}, ${userId}, 'Archivado', 7)`.execute(trx);
+
+      await up(trx);
+
+      const rows = await sql<{ tast_name: string; tast_category: string }>`
+        SELECT tast_name, tast_category FROM task_state
+         WHERE tast_user_id = ${userId} ORDER BY tast_order
+      `.execute(trx);
+
+      expect(rows.rows).toEqual([
+        { tast_name: "En progreso", tast_category: "started" },
+        { tast_name: "Archivado", tast_category: "backlog" },
+      ]);
+    });
+  });
+
+  test("`task_search` is recomputed when the title or the description changes", async () => {
+    const userId = await seedUser("search-update");
+    const stateId = await seedState(userId, "Pendiente", 1);
+    const taskId = await seedTask(
+      userId,
+      stateId,
+      "Design the invoice",
+      "billing flow",
+    );
+
+    await sql`UPDATE task SET task_title = 'Ship the report'
+              WHERE task_id = ${taskId}`.execute(unknownDb);
+
+    const afterTitle = await sql<{ task_search: string }>`
+      SELECT task_search::text AS task_search FROM task WHERE task_id = ${taskId}
+    `.execute(unknownDb);
+    const titleSearch = afterTitle.rows[0]?.task_search ?? "";
+    expect(titleSearch).toContain("ship");
+    expect(titleSearch).toContain("report");
+    expect(titleSearch).not.toContain("invoice");
+
+    await sql`UPDATE task SET task_description = 'monthly revenue'
+              WHERE task_id = ${taskId}`.execute(unknownDb);
+
+    const afterDescription = await sql<{ task_search: string }>`
+      SELECT task_search::text AS task_search FROM task WHERE task_id = ${taskId}
+    `.execute(unknownDb);
+    const descriptionSearch = afterDescription.rows[0]?.task_search ?? "";
+    expect(descriptionSearch).toContain("monthly");
+    expect(descriptionSearch).toContain("revenue");
+    expect(descriptionSearch).not.toContain("billing");
+    expect(descriptionSearch).not.toContain("flow");
+  });
+
+  test("`down` then `up` brings the schema back and loses the counter and the category set by hand", async () => {
+    await inRolledBackTransaction(async (trx) => {
+      const userId = crypto.randomUUID();
+      await sql`INSERT INTO "user" (user_id, user_email, user_name)
+                VALUES (${userId}, ${`m014-ciclo-${crypto.randomUUID()}@example.com`}, 'M014')`.execute(
+        trx,
+      );
+
+      // A state whose category the product set BY HAND, outside the one the
+      // order would give.
+      const stateId = crypto.randomUUID();
+      await sql`INSERT INTO task_state (tast_id, tast_user_id, tast_name, tast_order, tast_category)
+                VALUES (${stateId}, ${userId}, 'Cancelado a mano', 5, 'canceled')`.execute(trx);
+
+      // The counter of the identifiers of the user.
+      await sql`INSERT INTO task_settings (tase_user_id, tase_next_task_number)
+                VALUES (${userId}, 42)`.execute(trx);
+
+      await down(trx);
+      await up(trx);
+
+      // The schema comes back whole: every column of the linear fields.
+      const columns = await sql<{ column_name: string }>`
+        SELECT column_name FROM information_schema.columns
+         WHERE table_schema = 'public' AND table_name = 'task'
+           AND column_name IN ('task_proj_id', 'task_number', 'task_identifier',
+                               'task_priority', 'task_estimate', 'task_parent_id',
+                               'task_start_date', 'task_started_at', 'task_completed_at',
+                               'task_canceled_at', 'task_archived_at', 'task_billable',
+                               'task_hourly_rate', 'task_search')
+      `.execute(trx);
+      expect(columns.rows).toHaveLength(14);
+
+      const stateColumns = await sql<{ column_name: string }>`
+        SELECT column_name FROM information_schema.columns
+         WHERE table_schema = 'public' AND table_name = 'task_state'
+           AND column_name = 'tast_category'
+      `.execute(trx);
+      expect(stateColumns.rows).toHaveLength(1);
+
+      const indexes = await sql<{ indexname: string }>`
+        SELECT indexname FROM pg_indexes
+         WHERE schemaname = 'public'
+           AND indexname IN ('idx_task_search', 'uq_task_user_identifier')
+      `.execute(trx);
+      expect(indexes.rows.map((row) => row.indexname).sort()).toEqual([
+        "idx_task_search",
+        "uq_task_user_identifier",
+      ]);
+
+      const tables = await sql<{ table_name: string }>`
+        SELECT table_name FROM information_schema.tables
+         WHERE table_schema = 'public' AND table_name = 'task_settings'
+      `.execute(trx);
+      expect(tables.rows).toHaveLength(1);
+
+      // The cost of the rollback: the counter of the user is GONE, because
+      // the `down` drops the table and the `up` recreates it empty.
+      const settings = await sql<{ count: string }>`
+        SELECT count(*)::text AS count FROM task_settings WHERE tase_user_id = ${userId}
+      `.execute(trx);
+      expect(Number(settings.rows[0]?.count)).toBe(0);
+
+      // And the category set by hand is GONE too: the `up` derives the
+      // category from the order again, and the order 5 is `backlog`.
+      const state = await sql<{ tast_category: string }>`
+        SELECT tast_category FROM task_state WHERE tast_id = ${stateId}
+      `.execute(trx);
+      expect(state.rows[0]?.tast_category).toBe("backlog");
+      expect(state.rows[0]?.tast_category).not.toBe("canceled");
+    });
+  });
 });
