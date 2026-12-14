@@ -38,20 +38,19 @@ export interface CreateTaskDependencies {
   idGenerator: IdGenerator;
   clock: Clock;
   /**
-   * La transacción que comparte el reparto del número con el insert.
+   * The transaction the number assignment shares with the insert.
    *
-   * `S6`: "El número de tarea se asigna dentro de una transacción". El
-   * reparto del número y el insert de la task son la misma unidad de
-   * trabajo: o los dos pasan, o ninguno.
+   * `S6`: the number is assigned inside the transaction that inserts the
+   * task. Both are one unit of work: either both happen, or neither does.
    */
   transactionManager: TransactionManager;
   /**
-   * El que reparte el número y el identificador de la task.
+   * Hands out the number and the identifier of the task.
    *
-   * `S6b`: el reparto es atómico dentro del espacio de keys (el par
-   * usuario + key en mayúsculas), no dentro de una columna de contador,
-   * porque un proyecto puede llevar la misma key que la cuenta y los dos
-   * contadores sirven el mismo espacio.
+   * `S6b`: the assignment is atomic within the KEY SPACE (the pair of user
+   * and uppercase key) and not within one counter column, because a project
+   * may carry the same key as the account and then two counters serve the
+   * same space.
    */
   taskIdentifierAssigner: TaskIdentifierAssigner;
 }
@@ -64,7 +63,7 @@ export interface CreateTaskDependencies {
  *
  * EVERYTHING RUNS IN ONE TRANSACTION (S6): the number and the identifier
  * are assigned in the same transaction that inserts the task. If the insert
- * fails, the number goes back with it — a failed insert does not burn a
+ * fails, the number goes back with it: a failed insert does not burn a
  * number, and the same number is never handed out twice.
  */
 export class CreateTask {
