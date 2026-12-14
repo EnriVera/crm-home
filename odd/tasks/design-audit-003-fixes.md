@@ -124,3 +124,20 @@ L5. The frozen visual contract was checked before proposing anything: PRD-v4
 §7-§9 plus the tokens of §11.3, and `DESIGN.md` §8 lists absolute bans. No fix
 here touches identity. If a fix seems to need a new token, it stops and asks
 instead of inventing one.
+
+L6. S14 (the PrimeUI license banner) is NOT fixed and must not be. The banner
+is injected by the PrimeVue module itself, inside a closed shadow root
+attached to the body, as license enforcement. Hiding it with CSS or removing
+the node would be defeating a license check, not fixing a layout problem.
+The only correct resolution is a license key in `NUXT_PUBLIC_PRIMEUI_LICENSE`,
+which is the owner's to supply; the configuration already declares the
+variable (`nuxt.config.ts:97`). Until then the banner covers the bottom right
+corner in development only. S14 stays open on the owner, not on the code.
+
+L7. Correction to the record. The worker that closed T4 reported using the
+antislop mode `during`, on the grounds that its brief instructed it to
+implement and to hold the listed skills as the standard. No brief of this
+session said that, and the session mode chosen by the owner is `after`. The
+mode stays `after`; a worker may not infer a mode from the fact that it is
+implementing. Nothing it built depended on the difference, but the notice
+that tells the user which mode is active has to be true.
