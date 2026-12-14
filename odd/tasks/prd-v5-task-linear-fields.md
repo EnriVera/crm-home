@@ -28,8 +28,10 @@ S3. `task` gains, all nullable or defaulted so existing rows survive:
 `task_priority SMALLINT DEFAULT 0`, `task_estimate NUMERIC(6,2) NULL`,
 `task_parent_id` (FK `task`, NULL), `task_start_date`, `task_started_at`,
 `task_completed_at`, `task_canceled_at`, `task_archived_at`,
-`task_billable BOOLEAN NULL`, `task_hourly_rate NUMERIC(12,2) NULL`, and
-`task_search TSVECTOR` generated from title and description.
+`task_billable BOOLEAN NULL`, `task_hourly_rate NUMERIC(19,4) NULL`, and
+`task_search TSVECTOR` generated from title and description. The rate is
+`NUMERIC(19,4)` because it is money and this repository stores money that way
+(L5); `task_estimate` stays `NUMERIC(6,2)` because it counts hours.
 
 S4. `UNIQUE (task_user_id, task_identifier)`, a GIN index on `task_search`, and
 the existing `idx_task_kanban (task_user_id, task_tast_id, task_kanban_order)`
@@ -126,3 +128,21 @@ shaped the specs above:
   `idx_task_kanban` (`002_tasks.ts:80,93`).
 - Newest migration on disk is `013_email_sending_max_attempts.ts`, which is why
   this one is `014` and not the `012` the PRD originally assigned.
+
+L5. S3 was corrected during T1. It had copied `task_hourly_rate NUMERIC(12,2)`
+from the PRD, but money in this repository is `NUMERIC(19,4)` — PRD-v5 §12.2
+says so in its own opening note and `011_projects` already does it. The spec
+was wrong, the implementation is right.
+
+L6. T1 found that S3's FK `task_proj_id -> project` breaks
+`migration-011-projects.integration.test.ts`, which drops `project` without
+CASCADE. Decision: the FK stays and the earlier test adapts, following the
+precedent the 002 test already set (it drops `project CASCADE` before dropping
+`client`). A test that drops a table without handling its dependents is the
+thing that is wrong, not the constraint.
+
+L7. The category of states that predate the migration is decided by
+`tast_order` (1 -> `unstarted`, 2 -> `started`, 3 -> `completed`, anything else
+-> `backlog`), because the order survives a rename and the name does not. A
+custom state outside the seeded order 1-3 becomes `backlog`; the rule is
+written in the migration's header docblock so it is discoverable from the file.

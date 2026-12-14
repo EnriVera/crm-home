@@ -105,10 +105,21 @@ describeIntegration("migration 011: the table `project` (integration)", () => {
     expect(await columnsOf("project")).toContain("proj_id");
   });
 
+  /**
+   * The `down` of the 011 drops the table `project`, and the table `task`
+   * (migration 014) has a foreign key to it: the dependent table has to go
+   * first or the drop fails with "cannot drop table project because other
+   * objects depend on it".
+   */
+  async function downProjectsChange(trx: Transaction<unknown>): Promise<void> {
+    await sql`DROP TABLE IF EXISTS task CASCADE`.execute(trx);
+    await down(trx);
+  }
+
   test("`down` drops the table and `up` brings it back", async () => {
     try {
       await db.transaction().execute(async (trx) => {
-        await down(trx as unknown as Transaction<unknown>);
+        await downProjectsChange(trx as unknown as Transaction<unknown>);
         const afterDown = await sql<{ count: string }>`
           SELECT count(*)::text AS count
             FROM information_schema.tables
