@@ -1,18 +1,19 @@
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { sql } from "kysely";
 import { cleanupAuthTables, cleanupTasksTables } from "./test-cleanup";
-import { createDatabase, type Database } from "./database";
+import { describeIntegration, openTestDatabase } from "./test-db.helper";
+import { resolveTestDatabaseUrl } from "./test-db";
+import type { Database } from "./database";
 import { KyselyTaskStateRepository } from "./task-state-repository";
 
-const databaseUrl = process.env.TEST_DATABASE_URL;
+const databaseUrl = resolveTestDatabaseUrl();
 
-describe.skipIf(!databaseUrl)("KyselyTaskStateRepository (integration)", () => {
+describeIntegration("KyselyTaskStateRepository (integration)", () => {
   let db: Database;
   let repository: KyselyTaskStateRepository;
 
   beforeAll(async () => {
-    if (!databaseUrl) return;
-    db = createDatabase(databaseUrl);
+    db = await openTestDatabase();
     repository = new KyselyTaskStateRepository(db);
   });
 
@@ -36,6 +37,7 @@ describe.skipIf(!databaseUrl)("KyselyTaskStateRepository (integration)", () => {
       userId,
       name: "Pendiente",
       order: 0,
+      color: null,
       createdAt: new Date(),
       deletedAt: null,
     });
@@ -60,6 +62,7 @@ describe.skipIf(!databaseUrl)("KyselyTaskStateRepository (integration)", () => {
       userId,
       name: "Borrable",
       order: 0,
+      color: null,
       createdAt: new Date(),
       deletedAt: null,
     });
@@ -86,6 +89,7 @@ describe.skipIf(!databaseUrl)("KyselyTaskStateRepository (integration)", () => {
       userId,
       name: "Old",
       order: 0,
+      color: null,
       createdAt: new Date(),
       deletedAt: null,
     });

@@ -1,18 +1,19 @@
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { sql } from "kysely";
 import { cleanupAuthTables, cleanupTasksTables } from "./test-cleanup";
-import { createDatabase, type Database } from "./database";
+import { describeIntegration, openTestDatabase } from "./test-db.helper";
+import { resolveTestDatabaseUrl } from "./test-db";
+import type { Database } from "./database";
 import { KyselyTaskRepository } from "./task-repository";
 
-const databaseUrl = process.env.TEST_DATABASE_URL;
+const databaseUrl = resolveTestDatabaseUrl();
 
-describe.skipIf(!databaseUrl)("KyselyTaskRepository (integration)", () => {
+describeIntegration("KyselyTaskRepository (integration)", () => {
   let db: Database;
   let repository: KyselyTaskRepository;
 
   beforeAll(async () => {
-    if (!databaseUrl) return;
-    db = createDatabase(databaseUrl);
+    db = await openTestDatabase();
     repository = new KyselyTaskRepository(db);
   });
 
@@ -44,8 +45,8 @@ describe.skipIf(!databaseUrl)("KyselyTaskRepository (integration)", () => {
   ): Promise<{ typeId: string; cateId: string }> {
     const typeId = crypto.randomUUID();
     const cateId = crypto.randomUUID();
-    await sql`INSERT INTO types (type_id, type_user_id, type_name, type_module)
-              VALUES (${typeId}, ${userId}, 'Task', 'tasks')`.execute(db);
+    await sql`INSERT INTO types (type_id, type_user_id, type_name, type_modules)
+              VALUES (${typeId}, ${userId}, 'Task', '{tasks}')`.execute(db);
     await sql`INSERT INTO categories (cate_id, cate_user_id, cate_name, cate_type_id)
               VALUES (${cateId}, ${userId}, 'General', ${typeId})`.execute(db);
     return { typeId, cateId };
@@ -67,6 +68,7 @@ describe.skipIf(!databaseUrl)("KyselyTaskRepository (integration)", () => {
       categoryId: null,
       stateId,
       kanbanOrder: 1024,
+      dueDate: null,
       createdAt: new Date(),
       updatedAt: new Date(),
       deletedAt: null,
@@ -96,6 +98,7 @@ describe.skipIf(!databaseUrl)("KyselyTaskRepository (integration)", () => {
         categoryId: null,
         stateId,
         kanbanOrder: (i + 1) * 1024,
+        dueDate: null,
         createdAt: new Date(),
         updatedAt: new Date(),
         deletedAt: null,
@@ -122,6 +125,7 @@ describe.skipIf(!databaseUrl)("KyselyTaskRepository (integration)", () => {
       categoryId: null,
       stateId,
       kanbanOrder: 1024,
+      dueDate: null,
       createdAt: new Date(),
       updatedAt: new Date(),
       deletedAt: null,
@@ -134,5 +138,68 @@ describe.skipIf(!databaseUrl)("KyselyTaskRepository (integration)", () => {
 
     const direct = await repository.findById(taskId);
     expect(direct?.deletedAt).toBeInstanceOf(Date);
+  });
+
+  test("una task sin tipo se inserta con la columna en NULL (no se omite)", async () => {
+    const userId = await seedUser();
+    const stateId = await seedTaskState(userId);
+
+    const taskId = crypto.randomUUID();
+    await repository.insert({
+      id: taskId,
+      userId,
+      title: "Sin tipo",
+      description: null,
+      clientId: null,
+      typeId: null,
+      categoryId: null,
+      stateId,
+      kanbanOrder: 1024,
+      dueDate: null,
+      createdAt: new Date(),
+      updatedAt: new Date(),
+      deletedAt: null,
+    });
+
+    const stored = await sql<{ task_type_id: string | null }>`
+      SELECT task_type_id FROM task WHERE task_id = ${taskId}
+    `.execute(db);
+    expect(stored.rows[0]?.task_type_id).toBeNull();
+
+    const found = await repository.findById(taskId);
+    expect(found?.typeId).toBeNull();
+  });
+
+  test("update con typeId null quita el tipo (y con undefined lo deja)", async () => {
+    const userId = await seedUser();
+    const stateId = await seedTaskState(userId);
+    const { typeId } = await seedTypeAndCategory(userId);
+
+    const taskId = crypto.randomUUID();
+    await repository.insert({
+      id: taskId,
+      userId,
+      title: "Con tipo",
+      description: null,
+      clientId: null,
+      typeId,
+      categoryId: null,
+      stateId,
+      kanbanOrder: 1024,
+      dueDate: null,
+      createdAt: new Date(),
+      updatedAt: new Date(),
+      deletedAt: null,
+    });
+
+    // `undefined` = no tocar el campo.
+    await repository.update(taskId, { title: "Otro título" });
+    expect((await repository.findById(taskId))?.typeId).toBe(typeId);
+
+    // `null` = quitar el tipo.
+    await repository.update(taskId, { typeId: null });
+    const found = await repository.findById(taskId);
+    expect(found?.typeId).toBeNull();
+    expect(found?.title).toBe("Otro título");
   });
 });

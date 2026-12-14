@@ -15,14 +15,17 @@ import type {
   AttachmentRow,
   CategoryRow,
   ClientRow,
+  DataColor,
   ExpenseRow,
   IncomeRow,
+  ProjectRow,
+  ProjectStatus,
   ScheduleRow,
   TaskRow,
   TaskStateRow,
   TransferRow,
   TypeCategoriesClientRow,
-} from "../../domain/tasks/types";
+} from "../../domain/types";
 
 // ─── TaskStateRow ───────────────────────────────────────────────────────────
 
@@ -31,6 +34,8 @@ export interface TaskStateDbRow {
   tast_user_id: string;
   tast_name: string;
   tast_order: number;
+  /** Color de dato (token del design system). `null` = sin color. */
+  tast_color: string | null;
   tast_created_at: Date;
   tast_deleted_at: Date | null;
 }
@@ -41,6 +46,7 @@ export function mapTaskStateRow(row: TaskStateDbRow): TaskStateRow {
     userId: row.tast_user_id,
     name: row.tast_name,
     order: row.tast_order,
+    color: (row.tast_color as DataColor | null) ?? null,
     createdAt: row.tast_created_at,
     deletedAt: row.tast_deleted_at,
   };
@@ -54,10 +60,13 @@ export interface TaskDbRow {
   task_title: string;
   task_description: string | null;
   task_clie_id: string | null;
-  task_type_id: string;
+  /** NULL = the task has no type (PRD-v5 §12.1-3). */
+  task_type_id: string | null;
   task_cate_id: string | null;
   task_tast_id: string;
   task_kanban_order: number;
+  /** Vencimiento (TIMESTAMPTZ). `null` = la task no vence. */
+  task_due_date: Date | null;
   task_created_at: Date;
   task_updated_at: Date;
   task_deleted_at: Date | null;
@@ -74,6 +83,7 @@ export function mapTaskRow(row: TaskDbRow): TaskRow {
     categoryId: row.task_cate_id,
     stateId: row.task_tast_id,
     kanbanOrder: row.task_kanban_order,
+    dueDate: row.task_due_date ?? null,
     createdAt: row.task_created_at,
     updatedAt: row.task_updated_at,
     deletedAt: row.task_deleted_at,
@@ -108,7 +118,65 @@ export function mapClientRow(row: ClientDbRow): ClientRow {
   };
 }
 
+// ─── ProjectRow ───────────────────────────────────────────────────────────
+
+export interface ProjectDbRow {
+  proj_id: string;
+  proj_user_id: string;
+  proj_name: string;
+  proj_key: string;
+  proj_description: string | null;
+  proj_clie_id: string | null;
+  proj_status: string;
+  /** pg devuelve las columnas DATE como Date. */
+  proj_start_date: Date | null;
+  proj_target_date: Date | null;
+  proj_color: string | null;
+  proj_icon: string | null;
+  /** NUMERIC(19,4) llega como string de pg. */
+  proj_hourly_rate: string | null;
+  proj_order: number;
+  proj_next_number: number;
+  proj_created_at: Date;
+  proj_updated_at: Date;
+  proj_deleted_at: Date | null;
+}
+
+export function mapProjectRow(row: ProjectDbRow): ProjectRow {
+  return {
+    id: row.proj_id,
+    userId: row.proj_user_id,
+    name: row.proj_name,
+    key: row.proj_key,
+    description: row.proj_description,
+    clientId: row.proj_clie_id,
+    status: row.proj_status as ProjectStatus,
+    startDate: row.proj_start_date ? toDateString(row.proj_start_date) : null,
+    targetDate: row.proj_target_date ? toDateString(row.proj_target_date) : null,
+    color: (row.proj_color as DataColor | null) ?? null,
+    icon: row.proj_icon,
+    hourlyRate: row.proj_hourly_rate,
+    order: row.proj_order,
+    nextNumber: row.proj_next_number,
+    createdAt: row.proj_created_at,
+    updatedAt: row.proj_updated_at,
+    deletedAt: row.proj_deleted_at,
+  };
+}
+
 // ─── IncomeRow ──────────────────────────────────────────────────────────────
+
+/**
+ * The DATE columns arrive from pg as a `Date` (local midnight) but the wire
+ * speaks "YYYY-MM-DD". The date is formatted in LOCAL time: in UTC a user
+ * with a negative offset would see the day before.
+ */
+export function toDateString(value: Date | string): string {
+  if (typeof value === "string") return value;
+  const month = String(value.getMonth() + 1).padStart(2, "0");
+  const day = String(value.getDate()).padStart(2, "0");
+  return `${value.getFullYear()}-${month}-${day}`;
+}
 
 export interface IncomeDbRow {
   inco_id: string;
@@ -118,7 +186,7 @@ export interface IncomeDbRow {
   inco_currency_id: string;
   inco_description: string | null;
   inco_category: string | null;
-  inco_date: string; // pg DATE → "YYYY-MM-DD"
+  inco_date: Date; // pg devuelve las columnas DATE como Date
   inco_created_at: Date;
   inco_updated_at: Date;
   inco_deleted_at: Date | null;
@@ -133,7 +201,7 @@ export function mapIncomeRow(row: IncomeDbRow): IncomeRow {
     currencyId: row.inco_currency_id,
     description: row.inco_description,
     category: row.inco_category,
-    date: row.inco_date,
+    date: toDateString(row.inco_date),
     createdAt: row.inco_created_at,
     updatedAt: row.inco_updated_at,
     deletedAt: row.inco_deleted_at,
@@ -150,7 +218,7 @@ export interface ExpenseDbRow {
   expe_currency_id: string;
   expe_description: string | null;
   expe_category: string | null;
-  expe_date: string;
+  expe_date: Date;
   expe_receipt_url: string | null;
   expe_created_at: Date;
   expe_updated_at: Date;
@@ -166,7 +234,7 @@ export function mapExpenseRow(row: ExpenseDbRow): ExpenseRow {
     currencyId: row.expe_currency_id,
     description: row.expe_description,
     category: row.expe_category,
-    date: row.expe_date,
+    date: toDateString(row.expe_date),
     receiptUrl: row.expe_receipt_url,
     createdAt: row.expe_created_at,
     updatedAt: row.expe_updated_at,
@@ -184,7 +252,7 @@ export interface TransferDbRow {
   tran_amount: string;
   tran_currency_id: string;
   tran_description: string | null;
-  tran_date: string;
+  tran_date: Date;
   tran_created_at: Date;
   tran_deleted_at: Date | null;
 }
@@ -198,7 +266,7 @@ export function mapTransferRow(row: TransferDbRow): TransferRow {
     amount: row.tran_amount,
     currencyId: row.tran_currency_id,
     description: row.tran_description,
-    date: row.tran_date,
+    date: toDateString(row.tran_date),
     createdAt: row.tran_created_at,
     deletedAt: row.tran_deleted_at,
   };
@@ -247,6 +315,8 @@ export interface CategoryDbRow {
   cate_user_id: string;
   cate_name: string;
   cate_type_id: string;
+  /** Color de dato (token del design system). `null` = sin color. */
+  cate_color: string | null;
   cate_created_at: Date;
   cate_deleted_at: Date | null;
 }
@@ -257,6 +327,7 @@ export function mapCategoryRow(row: CategoryDbRow): CategoryRow {
     userId: row.cate_user_id,
     name: row.cate_name,
     typeId: row.cate_type_id,
+    color: (row.cate_color as DataColor | null) ?? null,
     createdAt: row.cate_created_at,
     deletedAt: row.cate_deleted_at,
   };

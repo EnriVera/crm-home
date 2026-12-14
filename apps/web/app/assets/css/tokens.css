@@ -1,0 +1,397 @@
+/*
+ * DESIGN.md §2: the single source of truth for colour, elevation and shape.
+ *
+ * Rules of the file (DESIGN.md §2, §4, §5):
+ *  - Every colour is a semantic token declared here; no component hardcodes one.
+ *  - Greys are written in `oklch()`; the brand greens stay in hex because their
+ *    exact value matters for contrast (DESIGN.md §2).
+ *  - The theme is a class (`.dark` on `<html>`); the palette is the attribute
+ *    `data-palette="<id>"` on `<html>`. Without the attribute the app is
+ *    Neutro.
+ *  - `zone`, `fill`, `hover` and the green ramp of a palette are derived with
+ *    the relative colour syntax (`oklch(from …)`) (DESIGN.md §2.3), so a
+ *    palette only declares its own core colours and the derived ones follow it
+ *    automatically. Nothing is interpolated, so every browser resolves the
+ *    same value.
+ *
+ * The file is not inside a cascade layer: `main.css` maps these tokens into
+ * Tailwind's `@theme`, and unlayered rules always win over the theme layer.
+ */
+
+/* The derived tokens have no anchor any more.
+   -----------------------------------------------------------------------
+   A derived token used to be `color-mix(in oklch, var(--background),
+   var(--mix-black) 3%)`: the anchor carried the hue and the browsers did not
+   agree on what to do with it. A hue of `0` with chroma `0` is a real 0° and
+   gets interpolated, which rotated every derived token toward yellow: the
+   dark `--primary-hover` resolved to hue 116.67° instead of 149.57°, measured
+   in Chromium (611c827). A hue of `none` is powerless but not portable: the
+   `zone` of the Tokyo palette painted reddish (`[227, 220, 222]` instead of
+   `[221, 222, 228]`) in Playwright's Chromium while the browser of the Gentle
+   Shell app kept the hue (L24).
+
+   The relative colour syntax states the intent instead of interpolating
+   anything: `oklch(from var(--background) calc(l - 0.03) c h)` is the same
+   colour (same hue, same chroma) with a step of lightness. Both browsers
+   resolve it to the same value. */
+
+/* ---------------------------------------------------------------------------
+ * Neutro: the default palette (DESIGN.md §2.1).
+ * Without `data-palette` the app is Neutro.
+ * ------------------------------------------------------------------------- */
+:root,
+:root[data-palette="neutro"] {
+  color-scheme: light;
+
+  /* Core colours */
+  --background: oklch(0.985 0 0);
+  --sidebar: oklch(0.965 0 0);
+  --surface: oklch(0.998 0 0);
+  --selected: oklch(0.935 0 0);
+  --text-primary: oklch(0.18 0 0);
+  --text-secondary: oklch(0.45 0 0);
+  /* The lightness moved down (0.5273 → 0.5023) so that `primary-text`
+     reaches 4.5:1 on `selected`, the background of the active nav item. The
+     hue and the chroma are the ones of #15803d (DESIGN.md §2.3): the gamut
+     of sRGB is what lowers the chroma a little on the way out. */
+  --primary: oklch(0.5023 0.1371 150.07);
+  --primary-foreground: #ffffff;
+
+  /* Derived (DESIGN.md §2.3) with the relative colour syntax: the steps
+     land on the §2.1 values (zone 0.955, fill 0.95, hover 0.955) and the
+     `primary-hover` keeps the 15 % of black of the old mix (L 0.427,
+     C 0.1165, H 150.07); with the primary a step darker it lands below the
+     #166534 of §2.1, which is the same move of lightness. */
+  --zone: oklch(from var(--background) calc(l - 0.03) c h);
+  --fill: oklch(from var(--background) calc(l - 0.035) c h);
+  --hover: oklch(from var(--background) calc(l - 0.03) c h);
+  --primary-hover: oklch(from var(--primary) calc(l * 0.85) calc(c * 0.85) h);
+  --primary-text: var(--primary);
+  --focus: var(--primary);
+  --primary-subtle: color-mix(in oklch, var(--primary) 10%, transparent);
+
+  /* Palette-independent (DESIGN.md §2.1) */
+  --error: oklch(0.505 0.21 27);
+  --error-fill: rgb(220 38 38 / 9%);
+  /* The label of the solid error button: white on the light error reaches
+     4.5:1, so it stays white (mirrors `--primary-foreground`). */
+  --error-foreground: #ffffff;
+  /* The lightness moved down (0.55 → 0.463) so that the warning reaches
+     4.5:1 on every light surface and on its own chip; the hue and the
+     chroma are the ones of §2.1. */
+  --warning: oklch(0.463 0.12 72);
+  /* The hairline is the only boundary some controls have (the inputs, the
+     cards, the cells of the OTP), so it has to reach 3:1 against every
+     surface it is drawn on (WCAG 1.4.11; S6 of `odd/tasks/prd-v5-primevue-spike.md`).
+     Measured in Chromium over the 7 palettes × 2 themes, 44 % is the
+     smallest alpha that clears 3:1 against background, sidebar, zone,
+     surface, fill and selected: the tightest pair is Tokyo's `selected`
+     (3.02:1) in the light theme and Nord's `fill` (3.02:1) in the dark one.
+     At 43 % the two drop to 2.95:1 and 2.97:1, so 44 % is the floor. */
+  --rule: rgb(0 0 0 / 44%);
+
+  /* Elevation (DESIGN.md §2.2) */
+  --shadow-sm: 0 1px 2px rgb(0 0 0 / 6%);
+  --shadow-md: 0 1px 2px rgb(0 0 0 / 6%), 0 4px 12px rgb(0 0 0 / 5%);
+  --shadow-lg: 0 8px 28px rgb(0 0 0 / 12%);
+}
+
+/* ---------------------------------------------------------------------------
+ * The other six palettes, light mode (DESIGN.md §2.3).
+ * Each one declares its core colours only; zone, fill, hover and the green
+ * ramp are derived above and follow the palette automatically.
+ * ------------------------------------------------------------------------- */
+
+:root[data-palette="nord"] {
+  --background: #eceff4;
+  --sidebar: #e5e9f0;
+  --surface: #f8f9fb;
+  --selected: #d8dee9;
+  --text-primary: #2e3440;
+  --text-secondary: #4c566a;
+  /* The provisional value of DESIGN.md §2.3 (#4f7a3a) measured 4.36:1 on the
+     Nord background, below the 4.5:1 of §2.4, so its OKLCH lightness moved
+     down (0.532 → 0.492) with the hue and the chroma untouched. It moved
+     down once more (0.4917 → 0.4831) so that `primary-text` reaches 4.5:1
+     on `selected` (the hue and the chroma are still the ones of #446e2e). */
+  --primary: oklch(0.4831 0.1048 136.09);
+  --primary-foreground: #fff;
+}
+
+:root[data-palette="catppuccin"] {
+  --background: #eff1f5;
+  --sidebar: #e6e9ef;
+  --surface: #ffffff;
+  --selected: #dce0e8;
+  --text-primary: #4c4f69;
+  --text-secondary: #5c5f77;
+  /* The lightness moved down (0.5218 → 0.4834) so that `primary-text`
+     reaches 4.5:1 on `selected`; the hue and the chroma are the ones of
+     #2f7d1f. */
+  --primary: oklch(0.4834 0.1489 140.61);
+  --primary-foreground: #fff;
+}
+
+:root[data-palette="gruvbox"] {
+  --background: #fbf1c7;
+  --sidebar: #f2e5bc;
+  --surface: #fdf6dc;
+  --selected: #ebdbb2;
+  --text-primary: #3c3836;
+  --text-secondary: #5f554d;
+  --primary: #66620c;
+  --primary-foreground: #fff;
+}
+
+:root[data-palette="solarized"] {
+  --background: #fdf6e3;
+  --sidebar: #eee8d5;
+  --surface: #fffbf0;
+  --selected: #e6dfc8;
+  --text-primary: #073642;
+  --text-secondary: #4f6369;
+  --primary: #586800;
+  --primary-foreground: #fff;
+}
+
+:root[data-palette="tokyo"] {
+  --background: #e6e7ed;
+  --sidebar: #dcdee6;
+  --surface: #f2f3f7;
+  --selected: #d0d3de;
+  --text-primary: #343b58;
+  --text-secondary: #565a6e;
+  /* The lightness moved down (0.4866 → 0.4574) so that `primary-text`
+     reaches 4.5:1 on `selected`; the hue and the chroma are the ones of
+     #3f6e1a. */
+  --primary: oklch(0.4574 0.1244 134.5);
+  --primary-foreground: #fff;
+}
+
+:root[data-palette="one"] {
+  --background: #fafafa;
+  --sidebar: #f0f0f1;
+  --surface: #ffffff;
+  --selected: #e5e5e6;
+  --text-primary: #383a42;
+  --text-secondary: #5c5f69;
+  /* The lightness moved down (0.5309 → 0.4955) so that `primary-text`
+     reaches 4.5:1 on `selected`; the hue and the chroma are the ones of
+     #3d7d3c. */
+  --primary: oklch(0.4955 0.1177 143.41);
+  --primary-foreground: #fff;
+}
+
+/* ---------------------------------------------------------------------------
+ * Neutro: dark mode (DESIGN.md §2.1).
+ * ------------------------------------------------------------------------- */
+:root.dark,
+:root[data-palette="neutro"].dark {
+  color-scheme: dark;
+
+  /* Core colours */
+  --background: oklch(0.185 0 0);
+  --sidebar: oklch(0.145 0 0);
+  --surface: oklch(0.245 0 0);
+  --selected: oklch(0.27 0 0);
+  --text-primary: oklch(0.965 0 0);
+  --text-secondary: oklch(0.72 0 0);
+  --primary: #22c55e;
+  --primary-foreground: oklch(0.16 0 0);
+
+  /* Derived (DESIGN.md §2.3) with the relative colour syntax: the steps
+     land on the §2.1 values (zone 0.205, fill 0.29, hover 0.25) and the
+     `primary-hover` is the primary with a 26 % of white (it was 22 %: the
+     Solarized palette needed a lighter `primary-text` to reach 4.5:1 on
+     `selected`): L 0.7948, C 0.1421, H 149.57 ≈ #4ade80. */
+  --zone: oklch(from var(--background) calc(l + 0.02) c h);
+  --fill: oklch(from var(--surface) calc(l + 0.045) c h);
+  --hover: oklch(from var(--surface) calc(l + 0.005) c h);
+  --primary-hover: oklch(from var(--primary) calc(l * 0.74 + 0.26) calc(c * 0.74) h);
+  --primary-text: var(--primary-hover);
+  --focus: var(--primary-hover);
+  --primary-subtle: color-mix(in oklch, var(--primary) 12%, transparent);
+
+  /* Palette-independent (DESIGN.md §2.1) */
+  /* The lightness moved up (0.76 → 0.87) so that the error reaches 4.5:1
+     as text on the surfaces of the palettes whose dark surfaces are lighter
+     (Nord, Gruvbox, Catppuccin and One); the hue and the chroma are the ones
+     of §2.1. The label of the solid button is `--error-foreground`. */
+  --error: oklch(0.87 0.14 25);
+  --error-fill: rgb(248 113 113 / 16%);
+  /* The label of the solid error button: the error of the dark theme is a
+     light red, and white on it measured 2.27:1, so the label is almost
+     black here (mirrors `--primary-foreground`). */
+  --error-foreground: oklch(0.16 0 0);
+  /* The lightness moved up (0.8 → 0.814) so that the warning reaches 4.5:1
+     on its own chip over the Nord surface; the hue and the chroma are the
+     ones of §2.1. */
+  --warning: oklch(0.814 0.15 80);
+  /* The alpha of the hairline follows the light theme: 44 % is the smallest
+     that reaches 3:1 against every surface it is drawn on (the tightest
+     pair is Nord's `fill`, 3.02:1; at 43 % it is 2.97:1). */
+  --rule: rgb(255 255 255 / 44%);
+
+  /* Elevation (DESIGN.md §2.2) */
+  --shadow-sm: 0 1px 2px rgb(0 0 0 / 35%);
+  --shadow-md: 0 1px 2px rgb(0 0 0 / 40%), 0 4px 12px rgb(0 0 0 / 25%);
+  --shadow-lg: 0 8px 28px rgb(0 0 0 / 50%);
+}
+
+/* ---------------------------------------------------------------------------
+ * The other six palettes, dark mode (DESIGN.md §2.3).
+ * ------------------------------------------------------------------------- */
+
+:root[data-palette="nord"].dark {
+  --background: #2e3440;
+  --sidebar: #272c36;
+  --surface: #3b4252;
+  --selected: #434c5e;
+  --text-primary: #eceff4;
+  --text-secondary: #c0c7d4;
+  --primary: #a3be8c;
+  --primary-foreground: #2e3440;
+}
+
+:root[data-palette="catppuccin"].dark {
+  --background: #1e1e2e;
+  --sidebar: #181825;
+  --surface: #313244;
+  --selected: #45475a;
+  --text-primary: #cdd6f4;
+  /* The lightness moved up (0.7510 → 0.7844) so that `text-secondary`
+     reaches 4.5:1 on `selected`; the hue and the chroma are the ones of
+     #a6adc8. */
+  --text-secondary: oklch(0.7844 0.0396 273.93);
+  --primary: #a6e3a1;
+  --primary-foreground: #1e1e2e;
+}
+
+:root[data-palette="gruvbox"].dark {
+  --background: #282828;
+  --sidebar: #1d2021;
+  --surface: #3c3836;
+  --selected: #504945;
+  --text-primary: #ebdbb2;
+  /* The lightness moved up (0.7564 → 0.793) so that `text-secondary`
+     reaches 4.5:1 on `selected`; the hue and the chroma are the ones of
+     #bdae93. */
+  --text-secondary: oklch(0.793 0.041 82.28);
+  --primary: #b8bb26;
+  --primary-foreground: #282828;
+}
+
+:root[data-palette="solarized"].dark {
+  --background: #002b36;
+  --sidebar: #00212b;
+  --surface: #073642;
+  --selected: #0d4552;
+  --text-primary: #eee8d5;
+  --text-secondary: #a3b1b1;
+  --primary: #859900;
+  --primary-foreground: #002b36;
+}
+
+:root[data-palette="tokyo"].dark {
+  --background: #1a1b26;
+  --sidebar: #16161e;
+  --surface: #24283b;
+  --selected: #2f3549;
+  --text-primary: #c0caf5;
+  --text-secondary: #9aa5ce;
+  --primary: #9ece6a;
+  --primary-foreground: #1a1b26;
+}
+
+:root[data-palette="one"].dark {
+  --background: #282c34;
+  --sidebar: #21252b;
+  --surface: #2f343e;
+  --selected: #3a404b;
+  --text-primary: #d7dae0;
+  /* The lightness moved up (0.7341 → 0.7455) so that `text-secondary`
+     reaches 4.5:1 on `selected`; the hue and the chroma are the ones of
+     #a3a9b6. */
+  --text-secondary: oklch(0.7455 0.0199 265.94);
+  --primary: #98c379;
+  --primary-foreground: #282c34;
+}
+
+/* ---------------------------------------------------------------------------
+ * Shape (DESIGN.md §4).
+ * ------------------------------------------------------------------------- */
+:root {
+  --radius-sm: 6px; /* chips, kbd, checkbox, table cells */
+  --radius-md: 8px; /* buttons, inputs, nav items, hovered rows */
+  --radius-lg: 10px; /* cards */
+  --radius-xl: 12px; /* zones, tables, panels, popovers, menus, modals, drawer */
+  --radius-full: 9999px; /* avatars and dots */
+
+  /* Legacy alias: the cards of the app use `rounded-[var(--radius)]`. */
+  --radius: var(--radius-lg);
+}
+
+/* ---------------------------------------------------------------------------
+ * Motion (DESIGN.md §7): hover and state changes are 120–200 ms, panels and
+ * popovers 200–300 ms.
+ * ------------------------------------------------------------------------- */
+:root {
+  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+  --ease-out-strong: cubic-bezier(0.23, 1, 0.32, 1);
+  --duration-drawer: 250ms;
+  --duration-hover: 150ms;
+}
+
+/* ---------------------------------------------------------------------------
+ * Typography (DESIGN.md §3): one family, Inter, self-hosted.
+ * ------------------------------------------------------------------------- */
+:root {
+  --font-family: "Inter Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-family-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+/* ---------------------------------------------------------------------------
+ * Brand green ramp (DESIGN.md §2 keeps the brand greens in hex).
+ * The semantic `primary` token above is what the UI uses; the ramp is still
+ * referenced by the login screen and by the kanban focus ring.
+ * ------------------------------------------------------------------------- */
+:root {
+  --color-primary-50: #f0fdf4;
+  --color-primary-100: #dcfce7;
+  --color-primary-200: #bbf7d0;
+  --color-primary-300: #86efac;
+  --color-primary-400: #4ade80;
+  --color-primary-500: #22c55e; /* the accent of the dark theme */
+  --color-primary-600: #16a34a;
+  --color-primary-700: #15803d; /* the accent of the light theme */
+  --color-primary-800: #166534;
+  --color-primary-900: #14532d;
+}
+
+/* ---------------------------------------------------------------------------
+ * Data colours (DESIGN.md §1): the eight swatches of types, clients, tags and
+ * accounts. They are data, not accent, and they never compete with the green.
+ * ------------------------------------------------------------------------- */
+:root {
+  --color-data-blue: #3b82f6;
+  --color-data-green: #22c55e;
+  --color-data-pink: #db2777;
+  --color-data-cyan: #0891b2;
+  --color-data-amber: #d97706;
+  --color-data-purple: #7c3aed;
+  --color-data-red: #dc2626;
+  --color-data-gray: #3f3f46;
+
+  /* The text over a solid chip of the data colour. White on the data colour
+     does not reach AA on four of the eight tokens (blue 3.68, green 2.28,
+     cyan 3.68, amber 3.19), so every token declares the foreground that does
+     reach it (WCAG AA, R-25). */
+  --color-data-blue-fg: oklch(0.18 0 0);
+  --color-data-green-fg: oklch(0.18 0 0);
+  --color-data-pink-fg: #ffffff;
+  --color-data-cyan-fg: oklch(0.18 0 0);
+  --color-data-amber-fg: oklch(0.18 0 0);
+  --color-data-purple-fg: #ffffff;
+  --color-data-red-fg: #ffffff;
+  --color-data-gray-fg: #ffffff;
+}

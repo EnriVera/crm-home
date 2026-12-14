@@ -1,6 +1,6 @@
 import { sql } from "kysely";
 import type { ClientRepository } from "../../domain/ports/client-repository";
-import type { ClientRow } from "../../domain/tasks/types";
+import type { ClientRow } from "../../domain/types";
 import type { Database } from "./database";
 import { mapClientRow, type ClientDbRow } from "./_mappers";
 
@@ -9,15 +9,15 @@ import { mapClientRow, type ClientDbRow } from "./_mappers";
  * de /clients:
  *
  *  - `list`: filtro por user + search ILIKE sobre `clie_name`, cap a
- *    `min(limit, 50)` (mismo criterio que el lookup para no devolver
- *    respuestas gigantes).
+ *    `min(limit, 100)` (el `max` del contrato `clientLimitSchema`: con
+ *    un tope menor la grilla pierde clientes que el usuario sí tiene).
  *  - `findById`: filtro por user + id + `clie_deleted_at IS NULL`. Retorna
  *    `null` si no existe o está borrado (los callers lo traducen a 404).
  *  - `insert`: genera UUID vía `gen_random_uuid()`, setea timestamps via
  *    `DEFAULT NOW()`. Retorna la fila creada.
  *  - `update`: solo actualiza los campos provistos (los `undefined` se
- *    omiten del UPDATE). Si no se pasa ningún campo, es no-op y retorna
- *    la fila sin cambios.
+ *    omiten del UPDATE). Si no se pasa ningún campo, no cambia el nombre,
+ *    el email ni el teléfono: solo se refresca `clie_updated_at`.
  *  - `softDelete`: setea `clie_deleted_at = NOW()`. Idempotente.
  *
  * Multi-tenant isolation: TODAS las queries filtran por `clie_user_id`
@@ -32,13 +32,19 @@ export class KyselyClientRepository implements ClientRepository {
     search: string;
     limit: number;
   }): Promise<ClientRow[]> {
-    const cappedLimit = Math.min(params.limit, 50);
-    const rows = await this.db
+    const cappedLimit = Math.min(Math.max(params.limit, 1), 100);
+    const search = params.search.trim();
+    const base = this.db
       .selectFrom("client")
       .selectAll()
       .where("clie_user_id", "=", params.userId)
-      .where("clie_deleted_at", "is", null)
-      .where("clie_name", "ilike", `%${params.search}%`)
+      .where("clie_deleted_at", "is", null);
+    // Una search vacía (o solo espacios) matchea todos los clientes del
+    // usuario: el filtro se omite en vez de escanear con `%   %`.
+    const rows = await (search.length > 0
+      ? base.where("clie_name", "ilike", `%${search}%`)
+      : base
+    )
       .limit(cappedLimit)
       .execute();
     return rows.map((row) => mapClientRow(row as ClientDbRow));
@@ -73,7 +79,9 @@ export class KyselyClientRepository implements ClientRepository {
         clie_email: params.email,
         clie_phone: params.phone,
         clie_areaphone: null,
-        clie_updated_at: sql<Date>`NOW()`,
+        // El mismo reloj que usa el update: el default `NOW()` de la base
+        // y el reloj de la app no tienen por qué coincidir.
+        clie_updated_at: new Date(),
       })
       .returningAll()
       .executeTakeFirstOrThrow();

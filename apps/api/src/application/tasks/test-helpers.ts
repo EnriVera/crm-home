@@ -34,7 +34,7 @@ import type {
   TaskRow,
   TaskStateRow,
   TypeCategoriesClientRow,
-} from "../../domain/tasks/types";
+} from "../../domain/types";
 
 // ─── In-memory ports ────────────────────────────────────────────────────────
 
@@ -156,7 +156,7 @@ export class InMemoryTaskStateRepository implements TaskStateRepository {
 export class InMemoryClientLookupRepository implements ClientLookupRepository {
   rows = new Map<string, ClientRow>();
 
-  async searchByNamePrefix(params: {
+  async searchByName(params: {
     userId: string;
     query: string;
     limit: number;
@@ -275,6 +275,7 @@ export function makeTask(overrides: Partial<TaskRow> = {}): TaskRow {
     categoryId: null,
     stateId: "state-1",
     kanbanOrder: 0,
+    dueDate: null,
     createdAt: new Date(0),
     updatedAt: new Date(0),
     deletedAt: null,
@@ -290,6 +291,7 @@ export function makeTaskState(
     userId: "u1",
     name: "Pendiente",
     order: 0,
+    color: null,
     createdAt: new Date(0),
     deletedAt: null,
     ...overrides,

@@ -1,25 +1,25 @@
-import type { H3Event } from "h3";
-import { readValidatedBody } from "h3";
 import { z } from "zod";
+import {
+  listMovementsInputSchema,
+  createIncomeInputSchema,
+  updateIncomeInputSchema,
+  removeIncomeInputSchema,
+  getIncomeInputSchema,
+} from "@crm/contract/finance";
 import { ListIncomes } from "../../application/incomes/list-incomes";
 import { CreateIncome } from "../../application/incomes/create-income";
 import { UpdateIncome } from "../../application/incomes/update-income";
 import { RemoveIncome } from "../../application/incomes/remove-income";
-import {
-  IncomeNotFound,
-  InvalidIncomeInput,
-} from "../../application/incomes/errors";
-import { mapTaskErrorToStatus } from "../tasks/error-mapping";
-import { readUserId } from "../tasks/tasks-routes";
+import { IncomeNotFound } from "../../application/incomes/errors";
+import type { ProcedureOptions } from "../rpc-context";
+import { requireUserId } from "../request-user";
 
 /**
- * Entry HTTP del módulo `incomes`.
+ * Procedures oRPC del contexto `incomes`.
  *
- * Sigue el patrón de `clients-routes.ts`: lee `userId` desde el header
- * `X-User-Id` (inyectado por el dispatch wrapper) y devuelve el output
- * envuelto en un Response JSON. Los errores se mapean vía
- * `mapTaskErrorToStatus` (compartido entre módulos por ahora; TODO
- * extraer a http/helpers.ts cuando haya un 4to módulo con errores custom).
+ * Antes eran handlers `H3Event` servidos por la tabla de dispatch del
+ * router; ahora son procedures oRPC que el servidor implementa contra el
+ * contract (`packages/contract/src/finance/contracts.ts`).
  */
 
 export interface IncomesRouteDependencies {
@@ -29,51 +29,11 @@ export interface IncomesRouteDependencies {
   removeIncome: RemoveIncome;
 }
 
-// amount: NUMERIC(19,4) como string decimal-safe
-const amountSchema = z
-  .string()
-  .regex(/^\d+(\.\d{1,4})?$/, {
-    message: "amount must be decimal with up to 4 fraction digits",
-  })
-  .refine((v) => Number(v) > 0, { message: "amount must be > 0" });
-
-const dateSchema = z
-  .string()
-  .regex(/^\d{4}-\d{2}-\d{2}$/, { message: "date must be YYYY-MM-DD" });
-
-const listIncomesInputSchema = z.object({
-  search: z.string().max(100).default(""),
-  date_from: dateSchema.nullable().default(null),
-  date_to: dateSchema.nullable().default(null),
-  limit: z.number().int().min(1).max(100).default(50),
-});
-
-const getIncomeInputSchema = z.object({
-  inco_id: z.string().uuid(),
-});
-
-const createIncomeInputSchema = z.object({
-  inco_account_id: z.string().uuid(),
-  inco_amount: amountSchema,
-  inco_currency_id: z.string().uuid(),
-  inco_description: z.string().max(500).nullable().default(null),
-  inco_category: z.string().max(100).nullable().default(null),
-  inco_date: dateSchema,
-});
-
-const updateIncomeInputSchema = z.object({
-  inco_id: z.string().uuid(),
-  inco_account_id: z.string().uuid().optional(),
-  inco_amount: amountSchema.optional(),
-  inco_currency_id: z.string().uuid().optional(),
-  inco_description: z.string().max(500).nullable().optional(),
-  inco_category: z.string().max(100).nullable().optional(),
-  inco_date: dateSchema.optional(),
-});
-
-const removeIncomeInputSchema = z.object({
-  inco_id: z.string().uuid(),
-});
+type ListMovementsInput = z.infer<typeof listMovementsInputSchema>;
+type CreateIncomeInput = z.infer<typeof createIncomeInputSchema>;
+type UpdateIncomeInput = z.infer<typeof updateIncomeInputSchema>;
+type RemoveIncomeInput = z.infer<typeof removeIncomeInputSchema>;
+type GetIncomeInput = z.infer<typeof getIncomeInputSchema>;
 
 function mapIncomeRowToContract(row: {
   id: string;
@@ -99,31 +59,22 @@ function mapIncomeRowToContract(row: {
   };
 }
 
-export function createListIncomesHandler(deps: IncomesRouteDependencies) {
-  return async (event: H3Event): Promise<Response> => {
-    try {
-      const userId = readUserId(event);
-      const body = await readValidatedBody(event, listIncomesInputSchema.parse);
+export function createIncomeProcedures(deps: IncomesRouteDependencies) {
+  return {
+    list: async ({ input, context }: ProcedureOptions<ListMovementsInput>) => {
+      const userId = await requireUserId(context);
       const rows = await deps.listIncomes.execute({
         userId,
-        search: body.search,
-        dateFrom: body.date_from,
-        dateTo: body.date_to,
-        limit: body.limit,
+        search: input.search,
+        dateFrom: input.date_from,
+        dateTo: input.date_to,
+        limit: input.limit,
       });
-      return Response.json(rows.map(mapIncomeRowToContract));
-    } catch (err) {
-      const { status, body } = mapTaskErrorToStatus(err);
-      return Response.json(body, { status });
-    }
-  };
-}
+      return rows.map(mapIncomeRowToContract);
+    },
 
-export function createGetIncomeHandler(deps: IncomesRouteDependencies) {
-  return async (event: H3Event): Promise<Response> => {
-    try {
-      const userId = readUserId(event);
-      const body = await readValidatedBody(event, getIncomeInputSchema.parse);
+    get: async ({ input, context }: ProcedureOptions<GetIncomeInput>) => {
+      const userId = await requireUserId(context);
       const result = await deps.listIncomes.execute({
         userId,
         search: "",
@@ -131,116 +82,58 @@ export function createGetIncomeHandler(deps: IncomesRouteDependencies) {
         dateTo: null,
         limit: 100,
       });
-      const found = result.find((row) => row.id === body.inco_id);
+      const found = result.find((row) => row.id === input.inco_id);
       if (!found) {
-        return Response.json(
-          {
-            defined: true,
-            code: "INCOME_NOT_FOUND",
-            message: "Income not found",
-          },
-          { status: 404 },
-        );
+        throw new IncomeNotFound();
       }
-      return Response.json(mapIncomeRowToContract(found));
-    } catch (err) {
-      const { status, body } = mapTaskErrorToStatus(err);
-      return Response.json(body, { status });
-    }
-  };
-}
+      return mapIncomeRowToContract(found);
+    },
 
-export function createIncomeHandler(deps: IncomesRouteDependencies) {
-  return async (event: H3Event): Promise<Response> => {
-    try {
-      const userId = readUserId(event);
-      const body = await readValidatedBody(
-        event,
-        createIncomeInputSchema.parse,
-      );
+    create: async ({
+      input,
+      context,
+    }: ProcedureOptions<CreateIncomeInput>) => {
+      const userId = await requireUserId(context);
       const row = await deps.createIncome.execute({
         userId,
-        accountId: body.inco_account_id,
-        amount: body.inco_amount,
-        currencyId: body.inco_currency_id,
-        description: body.inco_description ?? null,
-        category: body.inco_category ?? null,
-        date: body.inco_date,
+        accountId: input.inco_account_id,
+        amount: input.inco_amount,
+        currencyId: input.inco_currency_id,
+        description: input.inco_description ?? null,
+        category: input.inco_category ?? null,
+        date: input.inco_date,
       });
-      return Response.json(mapIncomeRowToContract(row), { status: 201 });
-    } catch (err) {
-      if (err instanceof InvalidIncomeInput) {
-        return Response.json(
-          { defined: true, code: "INVALID_INCOME_INPUT", message: err.message },
-          { status: 400 },
-        );
-      }
-      const { status, body } = mapTaskErrorToStatus(err);
-      return Response.json(body, { status });
-    }
-  };
-}
+      return mapIncomeRowToContract(row);
+    },
 
-export function updateIncomeHandler(deps: IncomesRouteDependencies) {
-  return async (event: H3Event): Promise<Response> => {
-    try {
-      const userId = readUserId(event);
-      const body = await readValidatedBody(
-        event,
-        updateIncomeInputSchema.parse,
-      );
+    update: async ({
+      input,
+      context,
+    }: ProcedureOptions<UpdateIncomeInput>) => {
+      const userId = await requireUserId(context);
       const row = await deps.updateIncome.execute({
         userId,
-        incomeId: body.inco_id,
-        accountId: body.inco_account_id,
-        amount: body.inco_amount,
-        currencyId: body.inco_currency_id,
-        description: body.inco_description,
-        category: body.inco_category,
-        date: body.inco_date,
+        incomeId: input.inco_id,
+        accountId: input.inco_account_id,
+        amount: input.inco_amount,
+        currencyId: input.inco_currency_id,
+        description: input.inco_description,
+        category: input.inco_category,
+        date: input.inco_date,
       });
-      return Response.json(mapIncomeRowToContract(row));
-    } catch (err) {
-      if (err instanceof InvalidIncomeInput) {
-        return Response.json(
-          { defined: true, code: "INVALID_INCOME_INPUT", message: err.message },
-          { status: 400 },
-        );
-      }
-      if (err instanceof IncomeNotFound) {
-        return Response.json(
-          { defined: true, code: "INCOME_NOT_FOUND", message: err.message },
-          { status: 404 },
-        );
-      }
-      const { status, body } = mapTaskErrorToStatus(err);
-      return Response.json(body, { status });
-    }
-  };
-}
+      return mapIncomeRowToContract(row);
+    },
 
-export function removeIncomeHandler(deps: IncomesRouteDependencies) {
-  return async (event: H3Event): Promise<Response> => {
-    try {
-      const userId = readUserId(event);
-      const body = await readValidatedBody(
-        event,
-        removeIncomeInputSchema.parse,
-      );
+    remove: async ({
+      input,
+      context,
+    }: ProcedureOptions<RemoveIncomeInput>) => {
+      const userId = await requireUserId(context);
       await deps.removeIncome.execute({
         userId,
-        incomeId: body.inco_id,
+        incomeId: input.inco_id,
       });
-      return Response.json({ ok: true });
-    } catch (err) {
-      if (err instanceof IncomeNotFound) {
-        return Response.json(
-          { defined: true, code: "INCOME_NOT_FOUND", message: err.message },
-          { status: 404 },
-        );
-      }
-      const { status, body } = mapTaskErrorToStatus(err);
-      return Response.json(body, { status });
-    }
+      return { ok: true as const };
+    },
   };
 }

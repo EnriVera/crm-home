@@ -1,7 +1,10 @@
 import { describe, expect, test } from "bun:test";
 import { GetSession } from "./get-session";
 import type { Clock } from "../../domain/ports/clock";
-import type { Session, SessionRepository } from "../../domain/ports/session-repository";
+import type {
+  Session,
+  SessionRepository,
+} from "../../domain/ports/session-repository";
 import type { TokenHasher } from "../../domain/ports/token-hasher";
 import type { User, UserRepository } from "../../domain/ports/user-repository";
 
@@ -63,18 +66,39 @@ class InMemoryUserRepository implements UserRepository {
   }
 
   async markEmailVerified(_id: string): Promise<void> {}
+
+  async updateTheme(id: string, theme: string): Promise<void> {
+    const user = this.users.find((u) => u.id === id);
+    if (user !== undefined) {
+      user.theme = theme;
+    }
+  }
+
+  async updateProfile(
+    id: string,
+    profile: { name: string; studio: string | null },
+  ): Promise<void> {
+    const user = this.users.find((u) => u.id === id);
+    if (user !== undefined) {
+      user.name = profile.name;
+      user.studio = profile.studio;
+    }
+  }
 }
 
-function createUseCase(overrides: {
-  clock?: Clock;
-  sessionRepository?: InMemorySessionRepository;
-  userRepository?: InMemoryUserRepository;
-  tokenHasher?: TokenHasher;
-} = {}) {
+function createUseCase(
+  overrides: {
+    clock?: Clock;
+    sessionRepository?: InMemorySessionRepository;
+    userRepository?: InMemoryUserRepository;
+    tokenHasher?: TokenHasher;
+  } = {},
+) {
   const now = new Date("2025-01-15T12:00:00.000Z");
   const sessionRepository =
     overrides.sessionRepository ?? new InMemorySessionRepository();
-  const userRepository = overrides.userRepository ?? new InMemoryUserRepository();
+  const userRepository =
+    overrides.userRepository ?? new InMemoryUserRepository();
   return {
     now,
     sessionRepository,
@@ -147,6 +171,7 @@ describe("GetSession", () => {
       theme: "system",
       emailVerified: true,
       acceptedTermsAt: now,
+      studio: null,
       termsVersion: "1.0",
     });
     await sessionRepository.create({
@@ -168,6 +193,8 @@ describe("GetSession", () => {
         id: "user-1",
         email: "ana@example.com",
         name: "Ana",
+        studio: null,
+        userTheme: "system",
       },
     });
   });
@@ -183,6 +210,7 @@ describe("GetSession", () => {
       theme: "system",
       emailVerified: true,
       acceptedTermsAt: now,
+      studio: null,
       termsVersion: "1.0",
     });
     await sessionRepository.create({
@@ -216,6 +244,7 @@ describe("GetSession", () => {
       theme: "system",
       emailVerified: true,
       acceptedTermsAt: now,
+      studio: null,
       termsVersion: "1.0",
     });
     await sessionRepository.create({
@@ -257,6 +286,7 @@ describe("GetSession", () => {
       theme: "system",
       emailVerified: true,
       acceptedTermsAt: now,
+      studio: null,
       termsVersion: "1.0",
     });
     const originalExpiresAt = new Date(
@@ -277,6 +307,8 @@ describe("GetSession", () => {
     const result = await useCase.execute({ token: "token-1" });
 
     expect(result!.renewed).toBeUndefined();
-    expect(repo.sessions[0]!.expiresAt.getTime()).toBe(originalExpiresAt.getTime());
+    expect(repo.sessions[0]!.expiresAt.getTime()).toBe(
+      originalExpiresAt.getTime(),
+    );
   });
 });

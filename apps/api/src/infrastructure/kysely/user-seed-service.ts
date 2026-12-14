@@ -37,9 +37,7 @@ export class KyselyUserSeedService implements UserSeedService {
       .select("curr_id")
       .where("curr_symbol", "=", "$")
       .limit(1)
-      .executeTakeFirstOrThrow(
-        () => new Error("ARS currency not found"),
-      );
+      .executeTakeFirstOrThrow(() => new Error("ARS currency not found"));
 
     await db
       .insertInto("task_state")
@@ -74,14 +72,16 @@ export class KyselyUserSeedService implements UserSeedService {
         acco_icon: "wallet",
         acco_color: "#64748b",
         acco_curr_id: ars.curr_id,
-        acco_initial_amount: 0,
+        acco_initial_amount: "0",
       })
       .execute();
 
     const types = [
-      { module: "Tasks", name: "Tarea" },
-      { module: "Schedule", name: "Evento" },
-      { module: "Clients", name: "Cliente" },
+      { modules: ["tasks"], name: "Tarea" },
+      // El módulo del timer es `time` (S4): `schedules` es el namespace de
+      // las reglas recurrentes de cobro, que todavía no tienen tipos.
+      { modules: ["time"], name: "Evento" },
+      { modules: ["incomes"], name: "Ingreso" },
     ];
 
     for (const type of types) {
@@ -92,7 +92,7 @@ export class KyselyUserSeedService implements UserSeedService {
           type_id: typeId,
           type_user_id: userId,
           type_name: type.name,
-          type_module: type.module,
+          type_modules: type.modules,
         })
         .execute();
 
@@ -114,6 +114,7 @@ export class KyselyUserSeedService implements UserSeedService {
       theme: "system",
       emailVerified: true,
       acceptedTermsAt: now,
+      studio: null,
       termsVersion: "1.0",
     };
   }

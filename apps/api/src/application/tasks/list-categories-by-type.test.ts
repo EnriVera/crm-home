@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, test } from "bun:test";
 import { InMemoryCategoryLookupRepository, makeTask } from "./test-helpers";
-import type { CategoryRow } from "../../domain/tasks/types";
+import type { CategoryRow } from "../../domain/types";
 import { ListCategoriesByType } from "./list-categories-by-type";
 
 function makeCategory(overrides: Partial<CategoryRow>): CategoryRow {
@@ -9,6 +9,7 @@ function makeCategory(overrides: Partial<CategoryRow>): CategoryRow {
     userId: "u1",
     name: "General",
     typeId: "type-1",
+    color: null,
     createdAt: new Date(0),
     deletedAt: null,
     ...overrides,
