@@ -7,27 +7,28 @@ import { sql } from "kysely";
 import type { Database } from "./database";
 
 /**
- * Adapter of the `task_settings` table (migración `014`).
+ * Adapter of the `task_settings` table (migration `014`).
  *
  * The table holds ONE ROW PER USER: `tase_user_id` is the primary key, so
- * "one row per user" is a fact the database enforces y no una convención
- * que el código recuerda.
+ * "one row per user" is a fact the database enforces and not a convention
+ * the code remembers.
  *
- * La fila puede NO existir: el backfill `014b` sembró los usuarios que ya
- * existían, y un usuario creado después no tiene fila hasta que crea su
- * primera tarea. Por eso `ensureForUser` existe: crea la fila con los
- * defaults de la migración (`CRM` y 1) y devuelve lo que hay.
+ * The row may NOT exist: the backfill `014b` seeded the users that already
+ * existed, and a user created afterwards has no row until they create
+ * their first task. That is why `ensureForUser` exists: it creates the row
+ * with the defaults of the migration (`CRM` and 1) and returns what is
+ * there.
  */
 export class KyselyTaskSettingsRepository implements TaskSettingsRepository {
   constructor(private readonly db: Database) {}
 
   /**
-   * La fila del usuario, creándola si no existe.
+   * The row of the user, creating it when it does not exist.
    *
-   * El `INSERT ... ON CONFLICT DO NOTHING` es idempotente: una fila que ya
-   * existe conserva la key que el usuario eligió (y su contador), que es
-   * lo que el producto quiere. La fila que se crea tiene los defaults de
-   * la migración: key `CRM` y contador 1.
+   * The `INSERT ... ON CONFLICT DO NOTHING` is idempotent: a row that
+   * already exists keeps the key the user chose (and its counter), which is
+   * what the product wants. The row that is created has the defaults of the
+   * migration: key `CRM` and counter 1.
    */
   async ensureForUser(params: {
     userId: string;
@@ -42,16 +43,16 @@ export class KyselyTaskSettingsRepository implements TaskSettingsRepository {
 
     const row = await this.readRow(db, params.userId);
     if (!row) {
-      // No puede pasar: la fila está ahí o la acabamos de crear. Si
-      // pasara, es mejor fallar acá que devolver una fila inventada.
+      // It cannot happen: the row is there or we have just created it. If
+      // it did, failing here is better than returning an invented row.
       throw new Error(
-        `task_settings: la fila del usuario ${params.userId} no existe después de crearla`,
+        `task_settings: the row of the user ${params.userId} does not exist after creating it`,
       );
     }
     return row;
   }
 
-  /** La fila del usuario, o `null` si no tiene (nunca creó una tarea). */
+  /** The row of the user, or `null` when there is none (never created a task). */
   async findForUser(params: {
     userId: string;
     trx?: Transaction;

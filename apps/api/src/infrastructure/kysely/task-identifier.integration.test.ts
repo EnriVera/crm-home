@@ -17,32 +17,32 @@ import { KyselyTaskStateRepository } from "./task-state-repository";
 import { KyselyTransactionManager } from "./transaction-manager";
 
 /**
- * EL REPARTO DEL NÚMERO Y DEL IDENTIFICADOR, CONTRA UNA BASE REAL (S6, S6b,
- * S7, S12).
+ * THE NUMBER AND THE IDENTIFIER, AGAINST A REAL DATABASE (S6, S6b, S7,
+ * S12).
  *
- * `S7` no se prueba leyendo el código: se prueba creando tasks DE VERDAD
- * EN PARALELO contra una base real y comprobando que ningún identificador
- * se repite. Un bucle secuencial no probaría nada (nunca habría dos
- * tareas compitiendo por el mismo número), así que las tasks se crean con
- * `Promise.all`: cada una abre su propia transacción y su propia conexión,
- * y todas compiten por el mismo contador.
+ * `S7` is not proven by reading the code: it is proven by creating tasks
+ * REALLY IN PARALLEL against a real database and checking that no
+ * identifier repeats. A sequential loop would prove nothing (there would
+ * never be two tasks competing for the same number), so the tasks are
+ * created with `Promise.all`: each one opens its own transaction and its
+ * own connection, and they all compete for the same counter.
  *
- * El caso difícil es `S6b`: un proyecto con la MISMA key que la cuenta
- * (decisión del owner, L11). Los dos contadores (`proj_next_number` y
- * `tase_next_task_number`) sirven el mismo espacio de números, así que
- * las tasks del proyecto y las tasks sueltas del usuario comparten la
- * numeración. Si cada contador advanced por su cuenta, dos tasks del
- * mismo usuario recibirían el mismo nombre y el índice único
- * `uq_task_user_identifier` rechazaría la segunda, en frente del usuario.
+ * The hard case is `S6b`: a project with the SAME key as the account
+ * (owner decision, L11). The two counters (`proj_next_number` and
+ * `tase_next_task_number`) serve the same number space, so the tasks of
+ * the project and the loose tasks of the user share the numbering. If
+ * each counter advanced on its own, two tasks of the same user would get
+ * the same name and the unique index `uq_task_user_identifier` would
+ * reject the second one, in front of the user.
  *
- * Y el test se deja PROBAR que las transacciones se solaparon de verdad
- * (`maxInFlight > 1`): un test de concurrencia que en realidad corre
- * secuencialmente no prueba nada, y greens así son peores que un rojo.
+ * And the test lets itself PROVE that the transactions really overlapped
+ * (`maxInFlight > 1`): a concurrency test that actually runs sequentially
+ * proves nothing, and greens like that are worse than a red.
  */
 describeIntegration("KyselyTaskIdentifierAssigner (integration)", () => {
-  /** Cuántas tasks se crean AL MISMO TIEMPO en cada ronda. */
+  /** How many tasks are created AT THE SAME TIME in each round. */
   const CONCURRENT = 8;
-  /** Cuántas rondas: una carrera necesita repetitions para verse. */
+  /** How many rounds: a race needs repetitions to show up. */
   const ROUNDS = 20;
 
   let db: Database;
@@ -139,7 +139,7 @@ describeIntegration("KyselyTaskIdentifierAssigner (integration)", () => {
     });
   }
 
-  // ─── S7: la concurrencia real ───────────────────────────────────────────
+  // ─── S7: the real concurrency ───────────────────────────────────────────
 
   test("S7: tasks creadas AL MISMO TIEMPO reciben identificadores distintos", async () => {
     const userId = await seedUser();
@@ -165,10 +165,10 @@ describeIntegration("KyselyTaskIdentifierAssigner (integration)", () => {
       expect(new Set(numbers).size).toBe(CONCURRENT);
     }
 
-    // La prueba no es vacía: las transacciones se solaparon DE VERDAD.
+    // The test is not empty: the transactions REALLY overlapped.
     expect(probe.maxInFlight).toBeGreaterThan(1);
 
-    // Y la base lo confirma: ningún identificador repetido.
+    // And the database confirms it: no identifier repeated.
     const counted = await sql<{ total: string; distinct: string }>`
       SELECT count(*)::text AS total,
              count(DISTINCT task_identifier)::text AS distinct
@@ -183,8 +183,8 @@ describeIntegration("KyselyTaskIdentifierAssigner (integration)", () => {
   test("S6b: un espacio servido por DOS contadores reparte números distintos", async () => {
     const userId = await seedUser();
     const stateId = await seedTaskState(userId);
-    // El owner decidió que un proyecto puede llevar la key de la cuenta
-    // (L11): los dos contadores sirven el MISMO espacio.
+    // The owner decided that a project can carry the key of the account
+    // (L11): the two counters serve the SAME space.
     const projectId = await seedProject(userId, "CRM");
     const sut = createTask(taskRepository);
     probe.reset();
@@ -197,8 +197,8 @@ describeIntegration("KyselyTaskIdentifierAssigner (integration)", () => {
             title: `T${round}-${index}`,
             typeId: null,
             stateId,
-            // La mitad suelta, la mitad en el proyecto: las dos compiten
-            // por el mismo espacio de números.
+            // Half loose, half in the project: they compete for the same
+            // number space.
             projectId: index % 2 === 0 ? projectId : null,
           }),
         ),
@@ -213,8 +213,8 @@ describeIntegration("KyselyTaskIdentifierAssigner (integration)", () => {
 
     expect(probe.maxInFlight).toBeGreaterThan(1);
 
-    // Los DOS contadores del espacio quedaron en el mismo lugar: es lo que
-    // hace que el próximo número no repita un nombre.
+    // The TWO counters of the space ended up in the same place: that is
+    // what keeps the next number from repeating a name.
     const settings = await sql<{ tase_next_task_number: number }>`
       SELECT tase_next_task_number
         FROM task_settings
@@ -240,7 +240,7 @@ describeIntegration("KyselyTaskIdentifierAssigner (integration)", () => {
     expect(counted.rows[0]?.distinct).toBe(String(ROUNDS * CONCURRENT));
   });
 
-  // ─── S6: el número y el insert son la misma unidad de trabajo ──────────
+  // ─── S6: the number and the insert are the same unit of work ──────────
 
   test("un insert que falla NO quema el número", async () => {
     const userId = await seedUser();
@@ -256,10 +256,10 @@ describeIntegration("KyselyTaskIdentifierAssigner (integration)", () => {
       }),
     ).rejects.toThrow("boom");
 
-    // El contador quedó como estaba: la transacción entera se revirtió.
-    // La fila de settings puede no existir siquiera (su creación era parte
-    // de la misma transacción): lo que importa es que el contador NO
-    // avanzó.
+    // The counter is where it was: the whole transaction was rolled back.
+    // The row of the settings may not even exist (its creation was part of
+    // the same transaction): what matters is that the counter did NOT
+    // advance.
     const counter = await sql<{ tase_next_task_number: number }>`
       SELECT tase_next_task_number
         FROM task_settings
@@ -267,7 +267,7 @@ describeIntegration("KyselyTaskIdentifierAssigner (integration)", () => {
     `.execute(db);
     expect(counter.rows[0]?.tase_next_task_number ?? 1).toBe(1);
 
-    // Y el número que el insert fallido había tomado sigue libre.
+    // And the number the failed insert had taken is still free.
     const sut = createTask(taskRepository);
     const result = await sut.execute({
       userId,
@@ -311,7 +311,7 @@ describeIntegration("KyselyTaskIdentifierAssigner (integration)", () => {
     expect(after.rows[0]?.tase_next_task_number).toBe(2);
   });
 
-  // ─── S12: mayúsculas ────────────────────────────────────────────────────
+  // ─── S12: uppercase ────────────────────────────────────────────────────
 
   test("S12: el identificador se guarda en MAYÚSCULAS aunque la key esté en minúscula", async () => {
     const userId = await seedUser();
@@ -351,6 +351,79 @@ describeIntegration("KyselyTaskIdentifierAssigner (integration)", () => {
     ]);
   });
 
+  test("una key con espacios avanza el contador del espacio", async () => {
+    const userId = await seedUser();
+    const stateId = await seedTaskState(userId);
+    // The key as the user left it, with spaces: ' CRM '. The code
+    // normalizes it to 'CRM', so the database has to compare it the same
+    // way. If it does not, the counter of the space stops advancing and
+    // the uniqueness of the identifiers is left to the safety net alone.
+    await sql`
+      INSERT INTO task_settings (tase_user_id, tase_task_key)
+      VALUES (${userId}, ' CRM ')
+    `.execute(db);
+
+    const sut = createTask(taskRepository);
+    const first = await sut.execute({
+      userId,
+      title: "Primera",
+      typeId: null,
+      stateId,
+    });
+    expect(first.identifier).toBe("CRM-1");
+    expect(first.number).toBe(1);
+
+    const counter = await sql<{ tase_next_task_number: number }>`
+      SELECT tase_next_task_number
+        FROM task_settings
+       WHERE tase_user_id = ${userId}
+    `.execute(db);
+    expect(counter.rows[0]?.tase_next_task_number).toBe(2);
+
+    // And it keeps advancing: the counter did not stay on the number it
+    // already used.
+    const second = await sut.execute({
+      userId,
+      title: "Segunda",
+      typeId: null,
+      stateId,
+    });
+    expect(second.identifier).toBe("CRM-2");
+    expect(second.number).toBe(2);
+
+    const counterAfter = await sql<{ tase_next_task_number: number }>`
+      SELECT tase_next_task_number
+        FROM task_settings
+       WHERE tase_user_id = ${userId}
+    `.execute(db);
+    expect(counterAfter.rows[0]?.tase_next_task_number).toBe(3);
+  });
+
+  test("una key de proyecto con espacios avanza el contador del proyecto", async () => {
+    const userId = await seedUser();
+    const stateId = await seedTaskState(userId);
+    const projectId = await seedProject(userId, " web ");
+
+    const sut = createTask(taskRepository);
+    const result = await sut.execute({
+      userId,
+      title: "En proyecto",
+      typeId: null,
+      stateId,
+      projectId,
+    });
+
+    expect(result.identifier).toBe("WEB-1");
+    expect(result.number).toBe(1);
+
+    const project = await sql<{ proj_next_number: number }>`
+      SELECT proj_next_number
+        FROM project
+       WHERE proj_id = ${projectId}
+    `.execute(db);
+    expect(project.rows[0]?.proj_next_number).toBe(2);
+  });
+
   test("el proyecto de otro usuario no se usa", async () => {
     const userId = await seedUser();
     const otherUserId = await seedUser();
@@ -371,11 +444,11 @@ describeIntegration("KyselyTaskIdentifierAssigner (integration)", () => {
 });
 
 /**
- * Cuenta cuántas transacciones están vivas a la vez.
+ * Counts how many transactions are alive at the same time.
  *
- * Sirve para PROBAR que el test de concurrencia es real: si las
- * transacciones no se solapan, el test pasa por casualidad y no prueba
- * nada. Un test que no puede fallar es peor que un test que falla.
+ * It serves to PROVE that the concurrency test is real: if the
+ * transactions do not overlap, the test passes by chance and proves
+ * nothing. A test that cannot fail is worse than a test that fails.
  */
 class ConcurrencyProbe implements TransactionManager {
   inFlight = 0;
@@ -383,7 +456,7 @@ class ConcurrencyProbe implements TransactionManager {
 
   constructor(private readonly inner: TransactionManager) {}
 
-  /** Empieza a contar de cero: una ronda no hereda la de la anterior. */
+  /** Starts counting from zero: a round does not inherit the one before it. */
   reset(): void {
     this.maxInFlight = 0;
   }
@@ -400,11 +473,12 @@ class ConcurrencyProbe implements TransactionManager {
 }
 
 /**
- * Un repositorio de tasks cuyo insert SIEMPRE falla.
+ * A repository of tasks whose insert ALWAYS fails.
  *
- * Sirve para probar qué pasa con el número cuando el insert se cae: si el
- * reparto del número no compartiera la transacción del insert, el número
- * quedaría quemado (la próxima task recibiría el mismo nombre).
+ * It serves to prove what happens with the number when the insert falls:
+ * if the assignment of the number did not share the transaction of the
+ * insert, the number would be burned (the next task would get the same
+ * name).
  */
 class FailingInsertTaskRepository implements TaskRepository {
   async findById(_id: string): Promise<TaskRow | undefined> {

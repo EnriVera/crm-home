@@ -5,75 +5,98 @@ import type {
 } from "../../domain/ports/task-settings-repository";
 import { TaskProjectNotFoundError } from "../../domain/ports/task-settings-repository";
 import type { Transaction } from "../../domain/ports/transaction";
-import { sql } from "kysely";
+import { sql, type RawBuilder } from "kysely";
 import type { Database } from "./database";
 
 /**
- * The key of a task identifier, UPPERCASE.
+ * The key of a task identifier, UPPERCASE and without the whitespace that
+ * surrounds it.
  *
- * `S12`: el índice único `uq_task_user_identifier` es CASE SENSITIVE, así
- * que `CRM-1` y `crm-1` serían dos identificadores distintos del mismo
- * usuario y la promesa de `S4` ("dos tasks de un usuario nunca comparten
- * identificador") dejaría de proteger nada. Lo que se guarda es la key en
- * mayúsculas, siempre.
+ * `S12`: the unique index `uq_task_user_identifier` is CASE SENSITIVE, so
+ * `CRM-1` and `crm-1` would be two different identifiers of the same user
+ * and the promise of `S4` ("two tasks of one user can never share an
+ * identifier") would stop protecting anything. What is stored is the key in
+ * uppercase, always.
  *
- * La comparación de keys también es case INSENSITIVE (`upper()` de los dos
- * lados): dos proyectos del mismo usuario pueden tener `web` y `WEB` —el
- * índice de keys también es case sensitive— y son el MISMO espacio de
- * números.
+ * The comparison of the keys is case INSENSITIVE too (`upper()` on both
+ * sides): two projects of the same user can hold `web` and `WEB` (the index
+ * of the keys is case sensitive as well) and they are the SAME number
+ * space.
+ *
+ * The whitespace is part of the rule because the key is compared in the
+ * database as well, and the database has to compare it the same way: a key
+ * stored as `' CRM '` is the key `'CRM'` for the code, so the SQL that
+ * looks for it trims it too. A comparison that does not trim misses, the
+ * counter of the space stops advancing, and the uniqueness of the
+ * identifiers is left to the used-number net alone.
  */
 export function normalizeTaskKey(value: string): string {
   return value.trim().toUpperCase();
 }
 
-/** El identificador de una task: `<KEY>-<n>`, con la key en MAYÚSCULAS. */
+/**
+ * The SQL counterpart of `normalizeTaskKey`: the whitespace trimmed and the
+ * text uppercased.
+ *
+ * The same rule written twice, and the two halves have to stay the same.
+ * The column is a literal of this file, never something that comes from the
+ * outside.
+ */
+function normalizedKeySql(
+  column: "tase_task_key" | "proj_key",
+): RawBuilder<string> {
+  return sql<string>`upper(regexp_replace(${sql.raw(column)}, '^\\s+|\\s+$', '', 'g'))`;
+}
+
+/** The identifier of a task: `<KEY>-<n>`, with the key in UPPERCASE. */
 export function buildTaskIdentifier(key: string, number: number): string {
   return `${normalizeTaskKey(key)}-${number}`;
 }
 
 export interface TaskIdentifierAssignerDependencies {
   db: Database;
-  /** La fila de `task_settings` del usuario (la crea si no existe). */
+  /** The row of `task_settings` of the user (it creates it when missing). */
   taskSettingsRepository: TaskSettingsRepository;
 }
 
 /**
- * Adapter que reparte los números y los identificadores de las tasks.
+ * Adapter that hands out the numbers and the identifiers of the tasks.
  *
- * EL NÚMERO SE REPARTE DENTRO DEL ESPACIO DE KEYS, NO DENTRO DE UNA
- * COLUMNA DE CONTADOR:
+ * THE NUMBER IS HANDED OUT INSIDE THE KEY SPACE, NOT INSIDE ONE COUNTER
+ * COLUMN:
  *
- * El identificador es único por USUARIO (`uq_task_user_identifier` es
- * `(task_user_id, task_identifier)`), así que los nombres que un usuario
- * puede usar son los de su espacio de keys: el par (usuario, KEY). Y ese
- * espacio puede estar servido por DOS contadores distintos:
+ * The identifier is unique per USER (`uq_task_user_identifier` is
+ * `(task_user_id, task_identifier)`), so the names one user can use are the
+ * ones of their key space: the pair (user, KEY). And that space can be
+ * served by TWO different counters:
  *
- * - `task_settings.tase_next_task_number` (la cuenta), y
- * - `project.proj_next_number` (cada proyecto),
+ * - `task_settings.tase_next_task_number` (the account), and
+ * - `project.proj_next_number` (each project),
  *
- * porque un proyecto puede llevar la misma key que la cuenta (decisión del
- * owner, L11: "Sí: se permite y el contador se comparte"). Con dos
- * contadores sirviendo un espacio, si cada uno avanzara por su cuenta dos
- * tasks del mismo usuario recibirían el mismo nombre, y el índice único
- * rechazaría la segunda, en frente del usuario.
+ * because a project can carry the same key as the account (owner decision,
+ * L11: "Yes: it is allowed and the counter is shared"). With two counters
+ * serving one space, if each of them advanced on its own two tasks of the
+ * same user would get the same name, and the unique index would reject the
+ * second one, in front of the user.
  *
- * POR QUÉ ES ATÓMICO:
+ * WHY IT IS ATOMIC:
  *
- * 1. La fila de `task_settings` del usuario se BLOQUEA (`FOR UPDATE`).
- *    Todas las asignaciones de ese usuario pasan por ese lock, así que dos
- *    tasks nunca leen el mismo contador a la vez. El orden de los locks es
- *    siempre el mismo (settings, después proyectos), así que no hay
+ * 1. The row of `task_settings` of the user is LOCKED (`FOR UPDATE`).
+ *    Every assignment of that user goes through that lock, so two tasks
+ *    never read the same counter at the same time. The order of the locks
+ *    is always the same (settings, then projects), so there is no
  *    deadlock.
- * 2. El número siguiente es el MAYOR de TODOS los contadores del espacio
- *    (los de los proyectos con esa key y el de la cuenta cuando su key es
- *    la del espacio) y del número más alto ya usado en el espacio. No se
- *    avanza un contador: se avanza el ESPACIO.
- * 3. Después se avanza TODOS los contadores del espacio al mismo valor.
- *    Así los dos contadores que sirven el espacio quedan sincronizados y
- *    la próxima asignación ve el mismo número desde cualquiera de los dos.
+ * 2. The next number is the GREATEST of ALL the counters of the space (the
+ *    ones of the projects with that key and the one of the account when
+ *    its key is the one of the space) and of the highest number already
+ *    used in the space. No counter is advanced: the SPACE is advanced.
+ * 3. Then EVERY counter of the space is advanced to the same value. The two
+ *    counters that serve the space end up in sync and the next assignment
+ *    sees the same number from either of them.
  *
- * Y el paso entero corre DENTRO de la transacción que inserta la task: el
- * número se reparte y la task que lo lleva existe, o no se reparte nada.
+ * And the whole step runs INSIDE the transaction that inserts the task: the
+ * number is handed out and the task that carries it exists, or nothing is
+ * handed out at all.
  */
 export class KyselyTaskIdentifierAssigner implements TaskIdentifierAssigner {
   constructor(private readonly deps: TaskIdentifierAssignerDependencies) {}
@@ -86,23 +109,24 @@ export class KyselyTaskIdentifierAssigner implements TaskIdentifierAssigner {
     const { userId, projectId } = params;
     const trx = params.trx;
     if (!trx) {
-      // Fuera de una transacción el lock se suelta al terminar la
-      // sentencia: dos asignaciones simultáneas leerían el mismo
-      // contador. La transacción es la que hace la asignación atómica
-      // con el insert de la task (S6).
+      // Outside a transaction the lock is released when the statement
+      // ends: two simultaneous assignments would read the same counter.
+      // The transaction is what makes the assignment atomic with the
+      // insert of the task (S6).
       throw new Error(
-        "TaskIdentifierAssigner.assign necesita la transacción del insert de la task",
+        "TaskIdentifierAssigner.assign needs the transaction of the insert of the task",
       );
     }
     const db = this.resolve(trx);
 
-    // 1. La fila de settings del usuario. Un usuario creado después de la
-    //    migración no tiene fila: se crea con los defaults (`CRM` y 1).
+    // 1. The row of the settings of the user. A user created after the
+    //    migration has no row: it is created with the defaults (`CRM` and
+    //    1).
     await this.deps.taskSettingsRepository.ensureForUser({ userId, trx });
 
-    // 2. EL LOCK. Todas las asignaciones de este usuario se serializan
-    //    acá: es lo que hace que dos tasks nunca repartan el mismo
-    //    número, aunque el espacio lo sirvan dos contadores.
+    // 2. THE LOCK. Every assignment of this user is serialized here: it is
+    //    what makes two tasks never hand out the same number, even when
+    //    the space is served by two counters.
     const settings = await sql<{
       tase_task_key: string;
       tase_next_task_number: number;
@@ -115,15 +139,15 @@ export class KyselyTaskIdentifierAssigner implements TaskIdentifierAssigner {
     const settingsRow = settings.rows[0];
     if (!settingsRow) {
       throw new Error(
-        `task_settings: la fila del usuario ${userId} no existe después de crearla`,
+        `task_settings: the row of the user ${userId} does not exist after creating it`,
       );
     }
     const accountKey = normalizeTaskKey(settingsRow.tase_task_key);
 
-    // 3. La key del espacio: la del proyecto de la task, o la de la
-    //    cuenta. El proyecto tiene que ser del usuario y no estar
-    //    borrado: una task de un proyecto ajeno tomaría la key (y el
-    //    contador) de un proyecto que no es suyo.
+    // 3. The key of the space: the one of the project of the task, or the
+    //    one of the account. The project has to belong to the user and not
+    //    be deleted: a task of a project of somebody else would take the
+    //    key (and the counter) of a project that is not theirs.
     let key = accountKey;
     if (projectId) {
       const project = await sql<{ proj_key: string }>`
@@ -137,17 +161,17 @@ export class KyselyTaskIdentifierAssigner implements TaskIdentifierAssigner {
       const projectRow = project.rows[0];
       if (!projectRow) {
         throw new TaskProjectNotFoundError(
-          `El proyecto ${projectId} no existe`,
+          `The project ${projectId} does not exist`,
         );
       }
       key = normalizeTaskKey(projectRow.proj_key);
     }
 
-    // 4. Los contadores del espacio: los de los proyectos del usuario
-    //    cuya key es la del espacio (borrados included: sus tasks existen
-    //    y sus nombres cuentan) y el de la cuenta cuando su key es la del
-    //    espacio. Se bloquean todos, en orden de id, para que el bloqueo
-    //    sea siempre el mismo.
+    // 4. The counters of the space: the ones of the projects of the user
+    //    whose key is the one of the space (deleted ones included: their
+    //    tasks exist and their names count) and the one of the account
+    //    when its key is the one of the space. All of them are locked, in
+    //    order of id, so the order of the locks is always the same.
     const counters = await sql<{
       proj_id: string;
       proj_next_number: number;
@@ -155,7 +179,7 @@ export class KyselyTaskIdentifierAssigner implements TaskIdentifierAssigner {
       SELECT proj_id, proj_next_number
         FROM project
        WHERE proj_user_id = ${userId}
-         AND upper(proj_key) = ${key}
+         AND ${normalizedKeySql("proj_key")} = ${key}
        ORDER BY proj_id
          FOR UPDATE
     `.execute(db);
@@ -168,39 +192,40 @@ export class KyselyTaskIdentifierAssigner implements TaskIdentifierAssigner {
       spaceCounters.push(counter.proj_next_number);
     }
 
-    // 5. El número más alto ya usado en el espacio. Los contadores son la
-    //    fuente, pero este número es la red de seguridad: si un contador
-    //    quedó atrás (un proyecto creado con la key de un espacio que ya
-    //    tenía tasks), el número nunca se repite igual.
+    // 5. The highest number already used in the space. The counters are the
+    //    source, but this number is the safety net: if a counter lagged
+    //    behind (a project created with the key of a space that already had
+    //    tasks), the number is never repeated.
     const used = await sql<{ max_number: number | null }>`
       SELECT max(task_number) AS max_number
         FROM task
        WHERE task_user_id = ${userId}
          AND task_number IS NOT NULL
-         AND starts_with(task_identifier, ${`${key}-`})
+         AND starts_with(upper(task_identifier), ${`${key}-`})
     `.execute(db);
     const maxUsed = used.rows[0]?.max_number ?? 0;
 
-    // 6. El número siguiente del espacio: el mayor de todos sus
-    //    contadores y del número más alto ya usado, más uno.
+    // 6. The next number of the space: the greatest of all its counters
+    //    and of the highest number already used, plus one.
     const next = Math.max(1, ...spaceCounters, maxUsed + 1);
 
-    // 7. Se avanza EL ESPACIO: todos sus contadores quedan en el mismo
-    //    valor. Si sólo se avanzara el contador del scope de la task, el
-    //    otro contador del espacio quedaría atrás y la próxima task de ese
-    //    scope repetiría el nombre (L11: el contador se comparte).
+    // 7. THE SPACE is advanced: all of its counters end up in the same
+    //    value. If only the counter of the scope of the task were
+    //    advanced, the other counter of the space would lag behind and the
+    //    next task of that scope would repeat the name (L11: the counter
+    //    is shared).
     await sql`
       UPDATE task_settings
          SET tase_next_task_number = ${next + 1}
        WHERE tase_user_id = ${userId}
-         AND upper(tase_task_key) = ${key}
+         AND ${normalizedKeySql("tase_task_key")} = ${key}
     `.execute(db);
 
     await sql`
       UPDATE project
          SET proj_next_number = ${next + 1}
        WHERE proj_user_id = ${userId}
-         AND upper(proj_key) = ${key}
+         AND ${normalizedKeySql("proj_key")} = ${key}
     `.execute(db);
 
     return {

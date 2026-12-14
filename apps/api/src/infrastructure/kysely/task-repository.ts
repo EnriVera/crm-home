@@ -1,4 +1,5 @@
 import type { TaskRepository } from "../../domain/ports/task-repository";
+import { TaskIdentifierImmutableError } from "../../domain/ports/task-settings-repository";
 import type { Transaction } from "../../domain/ports/transaction";
 import type {
   MoveTaskParams,
@@ -23,25 +24,24 @@ export class KyselyTaskRepository implements TaskRepository {
   }
 
   /**
-   * Las tasks del usuario, opcionalmente filtradas por un término de
-   * búsqueda.
+   * The tasks of the user, optionally filtered by a search term.
    *
-   * El filtro de búsqueda lo aplica la BASE, no el caso de uso: la columna
-   * `task_search` de la migración `014` es un TSVECTOR generado con
-   * `to_tsvector('simple', title || ' ' || description)` y tiene su índice
-   * GIN `idx_task_search`.
+   * The database applies the filter, not the use case: the column
+   * `task_search` of the migration `014` is a TSVECTOR generated with
+   * `to_tsvector('simple', title || ' ' || description)` and it has its
+   * GIN index `idx_task_search`.
    *
-   * La consulta usa la MISMA configuración de texto que la columna ('simple'):
-   * si el `to_tsvector` de la columna y el `to_tsquery` de la consulta
-   * usaran configuraciones distintas, el índice GIN no serviría y las
-   * coincidencias serían incorrectas.
+   * The query uses the SAME text configuration as the column (`simple`): if
+   * the `to_tsvector` of the column and the `to_tsquery` of the query used
+   * different configurations, the GIN index would not serve and the matches
+   * would be wrong.
    *
-   * `websearch_to_tsquery` (y no `to_tsquery`) porque nunca falla con la
-   * entrada de un usuario: acepta comillas y guiones sin lanzar errores de
-   * sintaxis.
+   * `websearch_to_tsquery` (and not `to_tsquery`) because it never fails
+   * with the input of a user: it accepts quotes and dashes without raising
+   * a syntax error.
    *
-   * Un término ausente (o vacío) NO filtra: devuelve todas las tasks del
-   * usuario.
+   * A missing term (or an empty one) does NOT filter: it returns every
+   * task of the user.
    */
   async listByUser(
     userId: string,
@@ -72,8 +72,8 @@ export class KyselyTaskRepository implements TaskRepository {
     trx?: Transaction,
   ): Promise<TaskRow[]> {
     const db = this.resolve(trx);
-    // Usa el índice idx_task_kanban compuesto (task_user_id, task_tast_id,
-    // task_kanban_order) para orden estable.
+    // Uses the composite index idx_task_kanban (task_user_id, task_tast_id,
+    // task_kanban_order) for a stable order.
     const rows = await db
       .selectFrom("task")
       .selectAll()
@@ -87,9 +87,9 @@ export class KyselyTaskRepository implements TaskRepository {
 
   async insert(task: TaskRow, trx?: Transaction): Promise<void> {
     const db = this.resolve(trx);
-    // `task_type_id` se escribe siempre: `null` cuando la task no tiene
-    // tipo (PRD-v5 §12.1-3). Omitir la columna dejaría el DEFAULT de la
-    // base, no "sin tipo".
+    // `task_type_id` is always written: `null` when the task has no type
+    // (PRD-v5 §12.1-3). Leaving the column out would leave the DEFAULT of
+    // the database, not "no type".
     await db
       .insertInto("task")
       .values({
@@ -105,20 +105,20 @@ export class KyselyTaskRepository implements TaskRepository {
         task_due_date: task.dueDate,
         task_created_at: task.createdAt,
         task_updated_at: task.updatedAt,
-        // Campos lineales (migración 014). Los que la fila de dominio no
-        // trae se escriben en NULL: la task nace sin ellos, que es lo que
-        // hacen las tareas que ya existen en la base.
+        // The linear fields (migration 014). The ones the domain row does
+        // not bring are written as NULL: the task is born without them,
+        // which is what the tasks that already exist in the database do.
         task_proj_id: task.projectId ?? null,
         task_number: task.number ?? null,
         task_identifier: task.identifier ?? null,
-        // La prioridad es NOT NULL con DEFAULT 0: si la fila no la trae,
-        // la omite y la base pone la suya.
+        // The priority is NOT NULL with DEFAULT 0: when the row does not
+        // bring it, it is left out and the database puts its own.
         task_priority: task.priority,
         task_estimate: task.estimate ?? null,
         task_parent_id: task.parentId ?? null,
-        // La fecha de inicio es una columna DATE: el literal "YYYY-MM-DD"
-        // casteado a date (un Date en UTC se correría un día en las zonas
-        // horarias negativas).
+        // The start date is a DATE column: the literal "YYYY-MM-DD" cast
+        // to date (a Date in UTC would move a day in the negative time
+        // zones).
         task_start_date: task.startDate
           ? sql<Date>`${task.startDate}::date`
           : null,
@@ -128,14 +128,23 @@ export class KyselyTaskRepository implements TaskRepository {
         task_archived_at: task.archivedAt ?? null,
         task_billable: task.billable ?? null,
         task_hourly_rate: task.hourlyRate ?? null,
-        // `task_search` NO se escribe: es una columna GENERATED y Postgres
-        // rechaza cualquier escritura a ella.
+        // `task_search` is NOT written: it is a GENERATED column and
+        // Postgres rejects any write to it.
       })
       .execute();
   }
 
   async update(id: string, patch: TaskPatch, trx?: Transaction): Promise<void> {
     const db = this.resolve(trx);
+    // The identifier and the number are ASSIGNED: the task receives them
+    // when it is created and they are never edited. A patch that carries
+    // them is refused, and the refusal is loud: a lowercase identifier
+    // would be a second identifier of the same user (the unique index is
+    // case sensitive) and a number next to another identifier would break
+    // the pair that the used-number net reads.
+    if (patch.identifier !== undefined || patch.number !== undefined) {
+      throw new TaskIdentifierImmutableError();
+    }
     const set: Partial<{
       task_title: string;
       task_description: string | null;
@@ -145,8 +154,6 @@ export class KyselyTaskRepository implements TaskRepository {
       task_tast_id: string;
       task_due_date: Date | null;
       task_proj_id: string | null;
-      task_number: number | null;
-      task_identifier: string | null;
       task_priority: number;
       task_estimate: string | null;
       task_parent_id: string | null;
@@ -162,19 +169,17 @@ export class KyselyTaskRepository implements TaskRepository {
     if (patch.description !== undefined)
       set.task_description = patch.description;
     if (patch.clientId !== undefined) set.task_clie_id = patch.clientId;
-    // `typeId` acepta `null` explícito (quitar el tipo) y `string` (poner
-    // uno nuevo). `undefined` = no tocar el campo.
+    // `typeId` accepts an explicit `null` (remove the type) and a `string`
+    // (set a new one). `undefined` = do not touch the field.
     if (patch.typeId !== undefined) set.task_type_id = patch.typeId;
     if (patch.categoryId !== undefined) set.task_cate_id = patch.categoryId;
     if (patch.stateId !== undefined) set.task_tast_id = patch.stateId;
-    // `dueDate` acepta `null` explícito (quitar el vencimiento) y `Date`
-    // (ponerlo). `undefined` = no tocar el campo.
+    // `dueDate` accepts an explicit `null` (remove the due date) and a
+    // `Date` (set it). `undefined` = do not touch the field.
     if (patch.dueDate !== undefined) set.task_due_date = patch.dueDate;
-    // Campos lineales (migración 014): `undefined` = no tocar el campo,
-    // `null` = vaciarlo.
+    // The linear fields (migration 014): `undefined` = do not touch the
+    // field, `null` = empty it.
     if (patch.projectId !== undefined) set.task_proj_id = patch.projectId;
-    if (patch.number !== undefined) set.task_number = patch.number;
-    if (patch.identifier !== undefined) set.task_identifier = patch.identifier;
     if (patch.priority !== undefined) set.task_priority = patch.priority;
     if (patch.estimate !== undefined) set.task_estimate = patch.estimate;
     if (patch.parentId !== undefined) set.task_parent_id = patch.parentId;
@@ -205,8 +210,8 @@ export class KyselyTaskRepository implements TaskRepository {
 
   async moveTask(params: MoveTaskParams, trx?: Transaction): Promise<void> {
     const db = this.resolve(trx);
-    // UPDATE atómico: cambia estado y conserva orden (que se persiste
-    // en la llamada separada a persistOrders).
+    // Atomic UPDATE: it changes the state and keeps the order (which is
+    // persisted in the separate call to persistOrders).
     await db
       .updateTable("task")
       .set({ task_tast_id: params.targetStateId })

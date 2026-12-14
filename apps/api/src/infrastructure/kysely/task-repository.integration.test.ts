@@ -1,5 +1,6 @@
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { sql } from "kysely";
+import { TaskIdentifierImmutableError } from "../../domain/ports/task-settings-repository";
 import { cleanupAuthTables, cleanupTasksTables } from "./test-cleanup";
 import { describeIntegration, openTestDatabase } from "./test-db.helper";
 import { resolveTestDatabaseUrl } from "./test-db";
@@ -215,11 +216,11 @@ describeIntegration("KyselyTaskRepository (integration)", () => {
       deletedAt: null,
     });
 
-    // `undefined` = no tocar el campo.
+    // `undefined` = do not touch the field.
     await repository.update(taskId, { title: "Otro título" });
     expect((await repository.findById(taskId))?.typeId).toBe(typeId);
 
-    // `null` = quitar el tipo.
+    // `null` = remove the type.
     await repository.update(taskId, { typeId: null });
     const found = await repository.findById(taskId);
     expect(found?.typeId).toBeNull();
@@ -233,7 +234,7 @@ describeIntegration("KyselyTaskRepository (integration)", () => {
     const stateId = await seedTaskState(userId);
     const projectId = await seedProject(userId);
 
-    // El padre es otra task del mismo usuario (FK `task_parent_id`).
+    // The parent is another task of the same user (FK `task_parent_id`).
     const parentId = crypto.randomUUID();
     await repository.insert({
       id: parentId,
@@ -272,7 +273,7 @@ describeIntegration("KyselyTaskRepository (integration)", () => {
       number: 7,
       identifier: "ACME-7",
       priority: 3,
-      // NUMERIC(6,2) y NUMERIC(19,4) llegan de pg como strings.
+      // NUMERIC(6,2) and NUMERIC(19,4) arrive from pg as strings.
       estimate: "6.50",
       parentId,
       startDate: "2026-01-05",
@@ -369,13 +370,65 @@ describeIntegration("KyselyTaskRepository (integration)", () => {
     expect(updated?.billable).toBe(true);
     expect(updated?.startDate).toBe("2026-03-01");
 
-    // `undefined` = no tocar el campo: los valores siguen ahí.
+    // `undefined` = do not touch the field: the values are still there.
     await repository.update(taskId, { title: "Otro título" });
     const untouched = await repository.findById(taskId);
     expect(untouched?.title).toBe("Otro título");
     expect(untouched?.priority).toBe(5);
     expect(untouched?.estimate).toBe("2.25");
     expect(untouched?.startDate).toBe("2026-03-01");
+  });
+
+  test("el identificador y el número NO se pueden editar: la task los recibe y no los pierde", async () => {
+    const userId = await seedUser();
+    const stateId = await seedTaskState(userId);
+
+    const taskId = crypto.randomUUID();
+    await repository.insert({
+      id: taskId,
+      userId,
+      title: "Tarea con nombre",
+      description: null,
+      clientId: null,
+      typeId: null,
+      categoryId: null,
+      stateId,
+      kanbanOrder: 1024,
+      dueDate: null,
+      createdAt: new Date(),
+      updatedAt: new Date(),
+      deletedAt: null,
+      number: 1,
+      identifier: "CRM-1",
+    });
+
+    // The identifier is handed out when the task is created and is never
+    // edited: a patch could write it in lowercase (`crm-2`), which the
+    // unique index accepts as another identifier of the same user.
+    await expect(
+      repository.update(taskId, { identifier: "crm-2" }),
+    ).rejects.toBeInstanceOf(TaskIdentifierImmutableError);
+
+    // The number goes with the identifier: the two are refused together.
+    await expect(
+      repository.update(taskId, { number: 99 }),
+    ).rejects.toBeInstanceOf(TaskIdentifierImmutableError);
+
+    // And the row is where it was: the refusal writes nothing.
+    const found = await repository.findById(taskId);
+    expect(found?.identifier).toBe("CRM-1");
+    expect(found?.number).toBe(1);
+
+    const stored = await sql<{
+      task_identifier: string | null;
+      task_number: number | null;
+    }>`
+      SELECT task_identifier, task_number
+        FROM task
+       WHERE task_id = ${taskId}
+    `.execute(db);
+    expect(stored.rows[0]?.task_identifier).toBe("CRM-1");
+    expect(stored.rows[0]?.task_number).toBe(1);
   });
 
   test("el vector de búsqueda lo calcula la base: el adapter no lo escribe", async () => {
@@ -399,10 +452,10 @@ describeIntegration("KyselyTaskRepository (integration)", () => {
       deletedAt: null,
     });
 
-    // `task_search` es una columna GENERATED: Postgres la calcula y
-    // rechaza cualquier escritura. Si el adapter la escribiera, el insert
-    // fallaría; que el vector tenga las palabras del título y de la
-    // descripción prueba que lo calculó la base.
+    // `task_search` is a GENERATED column: Postgres computes it and
+    // rejects any write to it. If the adapter wrote it, the insert would
+    // fail; that the vector holds the words of the title and of the
+    // description proves that the database computed it.
     const stored = await sql<{ task_search: string }>`
       SELECT task_search::text AS task_search FROM task WHERE task_id = ${taskId}
     `.execute(db);
@@ -453,7 +506,7 @@ describeIntegration("KyselyTaskRepository (integration)", () => {
       [groceriesId, rentId, rebillingId].sort(),
     );
 
-    // La palabra completa coincide, y el case no importa.
+    // The whole word matches, and the case does not matter.
     const byGroceries = await repository.listByUser(
       userId,
       undefined,
@@ -464,26 +517,27 @@ describeIntegration("KyselyTaskRepository (integration)", () => {
     const byUpper = await repository.listByUser(userId, undefined, "GROCERIES");
     expect(byUpper.map((t) => t.id)).toEqual([groceriesId]);
 
-    // La columna `task_search` también cubre la DESCRIPCIÓN: el término
-    // "invoice" no está en ningún título, está en la descripción de una.
+    // The column `task_search` also covers the DESCRIPTION: the term
+    // "invoice" is in no title, it is in the description of one.
     const byInvoice = await repository.listByUser(userId, undefined, "invoice");
     expect(byInvoice.map((t) => t.id)).toEqual([rentId]);
 
-    // Texto completo, no substring: "bill" es una parte de "Rebilling" pero
-    // no es una palabra del título, así que NO coincide. Antes (filtro en
-    // memoria sobre el título) sí coincidía.
+    // Whole word, not substring: "bill" is a part of "Rebilling" but it
+    // is not a word of the title, so it does NOT match. Before (the filter
+    // in memory over the title) it did match.
     const byBill = await repository.listByUser(userId, undefined, "bill");
     expect(byBill.map((t) => t.id)).toEqual([]);
   });
 
   test("la condición de búsqueda la responde el índice GIN idx_task_search", async () => {
-    // La MISMA expresión que usa el adapter cuando hay término:
-    // `task_search @@ websearch_to_tsquery('simple', ?)`. Si esa expresión
-    // dejara de ser indexable, el filtro de la base volvería a recorrer
-    // todas las filas.
+    // The SAME expression the adapter uses when there is a term:
+    // `task_search @@ websearch_to_tsquery('simple', ?)`. If that expression
+    // stopped being indexable, the filter of the database would go back to
+    // reading every row.
     const plan = await db.transaction().execute(async (trx) => {
-      // Con una tabla chica el planner elige un seq scan (es más barato):
-      // lo que se prueba acá es que la CONSULTA puede usar el índice GIN.
+      // With a small table the planner chooses a seq scan (it is
+      // cheaper): what is proven here is that the QUERY can use the GIN
+      // index.
       await sql`SET LOCAL enable_seqscan = off`.execute(trx);
       const result = await sql<{ "QUERY PLAN": string }>`
         EXPLAIN (COSTS OFF)
@@ -498,13 +552,14 @@ describeIntegration("KyselyTaskRepository (integration)", () => {
   });
 
   test("el vector de búsqueda no se puede escribir (garantía de tipo)", () => {
-    // `task_search` es GENERATED: Postgres rechaza la escritura. El tipo
-    // lo dice también (`GeneratedAlways` = `ColumnType<string, never,
-    // never>`), así que un caller no puede intentarlo.
+    // `task_search` is GENERATED: Postgres rejects the write. The type
+    // says it too (`GeneratedAlways` = `ColumnType<string, never,
+    // never>`), so a caller cannot try it.
     //
-    // Una garantía de tipos no se puede observar en runtime: se fija con
-    // `@ts-expect-error`. Si el tipo dejara de proteger la columna, la
-    // directiva quedaría sin uso y `tsc` (el lint de la API) fallaría.
+    // A guarantee of types cannot be observed at runtime: it is pinned
+    // with `@ts-expect-error`. If the type stopped protecting the column,
+    // the directive would be unused and `tsc` (the lint of the API) would
+    // fail.
     const forbidden = async () => {
       await db
         .insertInto("task")
@@ -514,7 +569,7 @@ describeIntegration("KyselyTaskRepository (integration)", () => {
           task_title: "No se puede escribir",
           task_tast_id: crypto.randomUUID(),
           task_kanban_order: 1024,
-          // @ts-expect-error `task_search` es GENERATED: el tipo no la deja escribir.
+          // @ts-expect-error `task_search` is GENERATED: the type does not let it be written.
           task_search: "escrito a mano",
         })
         .execute();
@@ -522,7 +577,7 @@ describeIntegration("KyselyTaskRepository (integration)", () => {
       await db
         .updateTable("task")
         .set({
-          // @ts-expect-error `task_search` es GENERATED: el tipo no la deja escribir.
+          // @ts-expect-error `task_search` is GENERATED: the type does not let it be written.
           task_search: "escrito a mano",
         })
         .execute();
@@ -531,8 +586,8 @@ describeIntegration("KyselyTaskRepository (integration)", () => {
     expect(typeof forbidden).toBe("function");
   });
 
-  // El adapter de los estados no tiene archivo de test propio entre las
-  // superficies de este cambio: la prueba de la categoría vive acá.
+  // The adapter of the states has no test file of its own among the
+  // surfaces of this change: the proof of the category lives here.
   test("la categoría del estado se escribe y se lee de vuelta", async () => {
     const userId = await seedUser();
 
@@ -551,7 +606,7 @@ describeIntegration("KyselyTaskRepository (integration)", () => {
     const found = await stateRepository.findById(stateId);
     expect(found?.category).toBe("canceled");
 
-    // Sin categoría, la base pone la suya (`unstarted`).
+    // Without a category, the database puts its own (`unstarted`).
     const otherId = crypto.randomUUID();
     await stateRepository.insert({
       id: otherId,

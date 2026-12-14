@@ -146,7 +146,7 @@ describe("CreateTask", () => {
     expect(result.categoryId).toBeNull();
   });
 
-  // ─── El número y el identificador (S6, S6b, S12) ────────────────────────
+  // ─── The number and the identifier (S6, S6b, S12) ────────────────────────
 
   test("la task recibe el número y el identificador de la cuenta", async () => {
     await stateRepo.insert(makeTaskState({ id: "state-1" }));
@@ -209,8 +209,8 @@ describe("CreateTask", () => {
 
   test("la cuenta y un proyecto con la MISMA key comparten el espacio de números (S6b)", async () => {
     await stateRepo.insert(makeTaskState({ id: "state-1" }));
-    // El owner decidió que un proyecto puede llevar la key de la cuenta
-    // (L11): los dos contadores sirven el mismo espacio.
+    // The owner decided that a project can carry the key of the account
+    // (L11): the two counters serve the same space.
     assigner.accountKeys.set("u1", "CRM");
     assigner.projectKeys.set("proj-1", "CRM");
 

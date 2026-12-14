@@ -97,12 +97,33 @@ export class TaskProjectNotFoundError extends Error {
 }
 
 /**
+ * Someone tried to patch the identifier of a task, or its number.
+ *
+ * The identifier is ASSIGNED, never edited: it is handed out inside the
+ * transaction that creates the task, it is the name of the task in its key
+ * space (`CRM-7`) and it is what the unique index `uq_task_user_identifier`
+ * protects. A patch could write it in lowercase (`crm-7`), which the index
+ * accepts as a DIFFERENT identifier of the same user, and it could write a
+ * number that does not belong to the identifier next to it. The two fields
+ * are therefore refused together, and the refusal is loud: a call that
+ * cannot happen is a bug of the caller, not something to correct quietly.
+ */
+export class TaskIdentifierImmutableError extends Error {
+  readonly code = "TASK_IDENTIFIER_IMMUTABLE";
+
+  constructor(message = "The identifier of a task is assigned and cannot be edited") {
+    super(message);
+    this.name = "TaskIdentifierImmutableError";
+  }
+}
+
+/**
  * Port that assigns the number and the identifier of a task.
  *
  * WHY IT IS A PORT AND NOT A DETAIL OF THE USE CASE:
  *
- * The assignment has to be ATOMIC inside the key space — the pair (user,
- * UPPERCASE key) — and not inside one counter column. A project may carry
+ * The assignment has to be ATOMIC inside the key space (the pair of user
+ * and UPPERCASE key), and not inside one counter column. A project may carry
  * the same key as the account (owner decision, L11), so two independent
  * counters (`project.proj_next_number` and
  * `task_settings.tase_next_task_number`) can serve the SAME key space. If
