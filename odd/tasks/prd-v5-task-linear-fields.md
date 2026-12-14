@@ -94,12 +94,12 @@ rows, and the API suite passes unmodified.
 
 | ID | Specs | Route | Commit |
 | --- | --- | --- | --- |
-| T1 | S1, S2, S3, S4, S5 | worker — the migration and its integration test | — |
-| T2 | S8 | worker, after T1 — backfill and counter seeding | — |
-| T3 | S9 | worker, after T1 — types, mapper, port, adapter | — |
+| T1 | S1, S2, S3, S4, S5 | worker — the migration and its integration test | `06444cf` |
+| T2 | S8 | worker, after T1 — backfill and counter seeding | `b2e0eb2` |
+| T3 | S9 | worker, after T1 — types, mapper, port, adapter | `34b83ff` |
 | T4 | S6, S7 | worker, after T3 — identifier assignment in the transaction | — |
 | T5 | S10 | inline, after T3 — the search filter and its comment | — |
-| T1b | S2, S3, S4, S11 | worker — the four regression tests the verifier named | — |
+| T1b | S2, S3, S4, S11 | worker — the four regression tests the verifier named | `4cb77df` |
 | T6 | S7, S11 | independent verifier — concurrency and reversibility | T1 half done, L8 |
 | T7 | S12 | worker, with T4 — uppercase normalization of the identifier | — |
 | T8 | S13 | owner decision, then inline — the search configuration | — |
@@ -179,3 +179,25 @@ refuted. Four advisories became specs or tasks:
 - a manual `down` does not touch the Kysely ledger, so `migrateToLatest` will
   not re-apply the migration. Shared with every other migration in the repo.
 The four regression tests the verifier named became T1b.
+
+L9. T2 numbers inside the KEY SPACE — the pair (user, uppercase key) — and not
+per project, which deviates from a literal reading of S6. The reason is a
+conflict between two indexes that already exist: the identifier is unique per
+USER, while the key of a project is unique case SENSITIVELY, so one user can
+hold `web` and `WEB`, a soft-deleted project frees its key, and a project can
+be keyed `CRM` like the account. Per project, two tasks of one user would get
+the same name and the migration would abort on the index.
+
+This leaves a consequence T4 has to answer: after the backfill, two scopes
+that share a key space hold the SAME counter value, and they are independent
+columns. So the runtime assignment of S6 either increments atomically per key
+space, or the product forbids a project from sharing the account key. That is
+a decision, not an implementation detail, and the backfill cannot make it.
+
+L10. Two parallel workers on one worktree shared the test database, and while
+one of them created, deleted and recreated its migration file, the database
+kept a dangling ledger row and 27 unrelated suites failed with `previously
+executed migration 014b is missing`, plus one deadlock from two suites running
+against the same database. The file surfaces were disjoint; the database was
+not. Disjoint edit surfaces are not isolation when the work touches shared
+external state.
