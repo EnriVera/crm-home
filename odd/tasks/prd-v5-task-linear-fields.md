@@ -263,3 +263,29 @@ What T4 leaves open, none of it a defect of T4:
 - two tables that PREDATE this feature, `project` and `timer_run`, point at
   `"user"` and are still deleted privately by their own suites instead of by
   the shared cleanup helper. The same latent gap that cost nine suites here.
+
+L15. The independent verification of T4 **produced no verdict**: its budget
+expired before a single experiment ran, so S6, S6b, S7 and S12 have the
+writer's own proof and the native review, and no independent experiment. That
+is recorded as a gap, not rounded up to a pass.
+
+Reading the code, that review did find three real defects, fixed in `95cd209`:
+- the key was trimmed and uppercased in TypeScript but only uppercased in SQL,
+  so a key stored as ` CRM ` never matched its own space and its counter
+  stopped advancing in silence;
+- `update` could store a lowercase identifier and could set the identifier and
+  the number independently. It now refuses: the pair is assigned once and
+  never edited. Refusal over silent normalization, because normalizing accepts
+  a call that must never happen and still lets the two drift apart;
+- six files carried Spanish comments. Translated, and seven files added to the
+  comment-style guard so the next one is caught by a check.
+
+Still open from that review, none of it blocking:
+- migration `014b` compares keys with `upper()` and no trim, the same shape as
+  the defect above. It is historical and the runtime no longer depends on its
+  seeding, because the used-number net protects uniqueness;
+- the in-memory fake still merges any patch, identifier included, so it would
+  not catch a caller the real adapter refuses. The refusal is enforced at
+  runtime, not in the type: `TaskPatch` still carries both fields;
+- the insert path still writes the identifier verbatim; its only production
+  caller is `CreateTask`, which takes it from the assigner.
