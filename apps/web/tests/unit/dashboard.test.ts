@@ -3,41 +3,44 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ref } from "vue";
 import DashboardView from "~/ui/views/dashboard.vue";
 
-const { dashboardState, loadMock, timerState, stopMock } = await vi.hoisted(
-  async () => {
-    // Dynamic import on purpose: vi.hoisted runs before the module imports are
-    // evaluated, so a static `import { ref } from "vue"` would not be available
-    // yet. Same pattern as tests/unit/login.test.ts.
-    const { ref } = await import("vue");
-    return {
-      dashboardState: {
-        states: ref([]),
-        tallies: ref([]),
-        recentTasks: ref([]),
-        totalTasks: ref(0),
-        clients: ref([]),
-        types: ref([]),
-        categories: ref([]),
-        currentTimer: ref(null),
-        isEmpty: ref(true),
-        isLoading: ref(false),
-        error: ref(null),
-        incomeTotals: ref([]),
-        expenseTotals: ref([]),
-        financeSeries: ref([]),
-        weekSeconds: ref(0),
-        activity: ref([]),
-      },
-      loadMock: vi.fn(),
-      timerState: {
-        elapsedSeconds: ref(0),
-        history: ref([]),
-        syncMock: vi.fn(),
-      },
-      stopMock: vi.fn(),
-    };
-  },
-);
+const { dashboardState, loadMock, timerState, stopMock, currenciesMock, accountsMock } =
+  await vi.hoisted(
+    async () => {
+      // Dynamic import on purpose: vi.hoisted runs before the module imports are
+      // evaluated, so a static `import { ref } from "vue"` would not be available
+      // yet. Same pattern as tests/unit/login.test.ts.
+      const { ref } = await import("vue");
+      return {
+        dashboardState: {
+          states: ref([]),
+          tallies: ref([]),
+          recentTasks: ref([]),
+          totalTasks: ref(0),
+          clients: ref([]),
+          types: ref([]),
+          categories: ref([]),
+          currentTimer: ref(null),
+          isEmpty: ref(true),
+          isLoading: ref(false),
+          error: ref(null),
+          incomeTotals: ref([]),
+          expenseTotals: ref([]),
+          financeSeries: ref([]),
+          weekSeconds: ref(0),
+          activity: ref([]),
+        },
+        loadMock: vi.fn(),
+        timerState: {
+          elapsedSeconds: ref(0),
+          history: ref([]),
+          syncMock: vi.fn(),
+        },
+        stopMock: vi.fn(),
+        currenciesMock: vi.fn(),
+        accountsMock: vi.fn(),
+      };
+    },
+  );
 
 vi.mock("~/shared/composables/use-dashboard", () => ({
   useDashboard: () => ({
@@ -58,6 +61,19 @@ vi.mock("~/shared/composables/use-timer", () => ({
   }),
 }));
 
+/**
+ * The money of the user. The money cards need it to name the zero of a
+ * month without movements (S1): a card with a label and no figure reads
+ * as broken, not as empty.
+ */
+vi.mock("~/infrastructure/config/orpc-config", () => ({
+  listCurrencies: currenciesMock,
+}));
+
+vi.mock("~/infrastructure/finance/orpc-finance", () => ({
+  listAccounts: accountsMock,
+}));
+
 const MESSAGES: Record<string, string> = {
   "dashboard.title": "Dashboard",
   "dashboard.subtitle": "Resumen de tu actividad al {date}",
@@ -69,7 +85,7 @@ const MESSAGES: Record<string, string> = {
   "dashboard.stats.incomeHint": "Movimientos de este mes",
   "dashboard.stats.expense": "Gastos del mes",
   "dashboard.stats.expenseHint": "Movimientos de este mes",
-  "dashboard.stats.activeTasks": "Tareas activas",
+  "dashboard.stats.activeTasks": "Tareas",
   "dashboard.stats.tasksHint": "Tareas en total",
   "dashboard.stats.clients": "Clientes",
   "dashboard.stats.hoursHint": "{time} registradas esta semana",
@@ -128,6 +144,23 @@ describe("dashboard view", () => {
   beforeEach(() => {
     loadMock.mockReset();
     stopMock.mockReset();
+    currenciesMock.mockReset();
+    currenciesMock.mockResolvedValue([
+      { id: "curr-ars", name: "Peso argentino", symbol: "$", decimals: 2 },
+    ]);
+    accountsMock.mockReset();
+    accountsMock.mockResolvedValue([
+      {
+        id: "acc-1",
+        name: "Efectivo",
+        icon: "wallet",
+        color: "#64748b",
+        currencyId: "curr-ars",
+        initialAmount: 0,
+        balance: 0,
+        createdAt: new Date(),
+      },
+    ]);
     dashboardState.states.value = [];
     dashboardState.tallies.value = [];
     dashboardState.recentTasks.value = [];
@@ -141,6 +174,7 @@ describe("dashboard view", () => {
     dashboardState.error.value = null;
     dashboardState.incomeTotals.value = [];
     dashboardState.expenseTotals.value = [];
+    dashboardState.financeSeries.value = [];
     dashboardState.weekSeconds.value = 0;
     dashboardState.activity.value = [];
     timerState.elapsedSeconds.value = 0;
@@ -164,7 +198,7 @@ describe("dashboard view", () => {
 
     renderDashboard();
 
-    const tallies = screen.getByTestId("dashboard-tallies");
+    const tallies = await screen.findByTestId("dashboard-tallies");
     expect(tallies.textContent).toContain("Pendiente");
     expect(tallies.textContent).toContain("En progreso");
     expect(tallies.textContent).toContain("2");
@@ -186,7 +220,7 @@ describe("dashboard view", () => {
 
     renderDashboard();
 
-    const stats = screen.getByTestId("dashboard-stats");
+    const stats = await screen.findByTestId("dashboard-stats");
     expect(stats.textContent).toContain("$ 1840000");
     expect(stats.textContent).toContain("$ 486000");
     expect(stats.textContent).toContain("12");
@@ -204,7 +238,7 @@ describe("dashboard view", () => {
 
     renderDashboard();
 
-    const totals = screen.getAllByTestId("dashboard-income-total");
+    const totals = await screen.findAllByTestId("dashboard-income-total");
     expect(totals).toHaveLength(2);
     expect(totals[0]?.textContent).toContain("$ 950");
     expect(totals[1]?.textContent).toContain("€ 2500");
@@ -214,14 +248,44 @@ describe("dashboard view", () => {
     );
   });
 
-  it("shows no money figure when the user has no movements", async () => {
+  it("shows the zero of a month without movements", async () => {
+    dashboardState.totalTasks.value = 3;
+    dashboardState.clients.value = [{ id: "c1", name: "Acme Studio" }];
+    dashboardState.isEmpty.value = false;
+
+    renderDashboard();
+
+    // The month had no money: the card says the zero of the month instead
+    // of showing nothing (a card with a label and no figure reads broken).
+    await waitFor(() =>
+      expect(screen.getAllByTestId("dashboard-income-total")).toHaveLength(1),
+    );
+    expect(screen.getAllByTestId("dashboard-income-total")[0]?.textContent).toContain(
+      "$ 0",
+    );
+    expect(
+      screen.getAllByTestId("dashboard-expense-total")[0]?.textContent,
+    ).toContain("$ 0");
+  });
+
+  it("does not count a coin that the user has no account in", async () => {
+    // The list of coins of the app is global; the money of the user is in
+    // his accounts, so a coin nobody uses is not his money.
+    currenciesMock.mockResolvedValue([
+      { id: "curr-ars", name: "Peso argentino", symbol: "$", decimals: 2 },
+      { id: "curr-eur", name: "Euro", symbol: "€", decimals: 2 },
+    ]);
     dashboardState.totalTasks.value = 3;
     dashboardState.isEmpty.value = false;
 
     renderDashboard();
 
-    expect(screen.queryAllByTestId("dashboard-income-total")).toHaveLength(0);
-    expect(screen.queryAllByTestId("dashboard-expense-total")).toHaveLength(0);
+    await waitFor(() =>
+      expect(screen.getAllByTestId("dashboard-income-total")).toHaveLength(1),
+    );
+    expect(
+      screen.getAllByTestId("dashboard-income-total")[0]?.textContent,
+    ).toContain("$ 0");
   });
 
   it("does NOT render the timer card when there is no running timer", async () => {
@@ -277,16 +341,96 @@ describe("dashboard view", () => {
 
     renderDashboard();
 
-    const activity = screen.getByTestId("dashboard-activity");
+    const activity = await screen.findByTestId("dashboard-activity");
     expect(activity.textContent).toContain("Auditoría web");
   });
 
-  it("offers the two calls to action when the user has no tasks", async () => {
+  it("offers ONE call to action when the user has no tasks", async () => {
     renderDashboard();
 
-    const empty = screen.getByTestId("dashboard-empty");
+    const empty = await screen.findByTestId("dashboard-empty");
     expect(empty.textContent).toContain("Creá tu primera tarea");
-    expect(empty.textContent).toContain("Iniciá tu primer timer");
+    // The second invitation of the old hero is gone: the timer has its own
+    // screen in the navigation.
+    expect(empty.textContent).not.toContain("Iniciá tu primer timer");
+    // The header does not repeat the same action with a second solid button.
+    expect(screen.queryByTestId("dashboard-new-task")).toBeNull();
+  });
+
+  it("draws the plus of the new task as an icon, not as text", async () => {
+    dashboardState.totalTasks.value = 3;
+    dashboardState.isEmpty.value = false;
+
+    renderDashboard();
+
+    const button = await screen.findByTestId("dashboard-new-task");
+    expect(button.textContent).toContain("Nueva tarea");
+    expect(button.textContent).not.toContain("+");
+    expect(button.querySelector("svg")).not.toBeNull();
+  });
+
+  it("shows ONE invitation and no empty boxes to a user with nothing", async () => {
+    renderDashboard();
+
+    await screen.findByTestId("dashboard-empty");
+    expect(screen.queryByTestId("dashboard-stats")).toBeNull();
+    expect(screen.queryByTestId("dashboard-chart")).toBeNull();
+    expect(screen.queryByTestId("dashboard-recent")).toBeNull();
+    expect(screen.queryByTestId("dashboard-activity")).toBeNull();
+    expect(screen.queryByTestId("dashboard-tallies")).toBeNull();
+  });
+
+  it("shows the numbers of a user with data, zeros included", async () => {
+    dashboardState.totalTasks.value = 3;
+    dashboardState.clients.value = [{ id: "c1", name: "Acme Studio" }];
+    dashboardState.recentTasks.value = [
+      {
+        id: "task-1",
+        title: "Diseño de logo",
+        stateId: "s1",
+        updatedAt: new Date(),
+        clientId: null,
+        typeId: null,
+        categoryId: null,
+      },
+    ];
+    dashboardState.tallies.value = [
+      { state: { id: "s1", name: "Pendiente", order: 1 }, count: 3 },
+    ];
+    dashboardState.isEmpty.value = false;
+
+    renderDashboard();
+
+    const stats = await screen.findByTestId("dashboard-stats");
+    expect(stats.textContent).toContain("3");
+    expect(screen.getByTestId("dashboard-clients-total").textContent).toContain(
+      "1",
+    );
+    // The zero of the counts is information: the user has tasks.
+    expect(screen.getByTestId("dashboard-tasks-total").textContent).toContain("3");
+  });
+
+  it("does not show the sections that have nothing to show", async () => {
+    dashboardState.totalTasks.value = 3;
+    dashboardState.isEmpty.value = false;
+
+    renderDashboard();
+
+    await screen.findByTestId("dashboard-stats");
+    // No movements to graph and no timer runs: those sections are not there.
+    expect(screen.queryByTestId("dashboard-chart")).toBeNull();
+    expect(screen.queryByTestId("dashboard-activity")).toBeNull();
+    expect(screen.queryByTestId("dashboard-recent")).toBeNull();
+  });
+
+  it("shows the loading state instead of an empty screen", async () => {
+    dashboardState.isLoading.value = true;
+
+    renderDashboard();
+
+    expect(screen.getByTestId("dashboard-loading")).not.toBeNull();
+    // The invitation does not flash while the data comes.
+    expect(screen.queryByTestId("dashboard-empty")).toBeNull();
   });
 
   it("shows the load failure inline instead of an empty screen", async () => {

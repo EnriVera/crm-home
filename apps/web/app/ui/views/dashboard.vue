@@ -3,7 +3,8 @@ import { computed, onMounted, ref } from "vue";
 import { stateNameOf } from "~/domain/task/dashboard";
 import { dataColorFgVar, dataColorVar } from "~/domain/config/entities";
 import { formatRelativeTime, recentActivity } from "~/domain/dashboard/summary";
-import { PhCheckSquare, PhTimer } from "~/shared/vendor/icons";
+import { monthFigures, useDashboardMoney } from "~/shared/composables/dashboard-month-money";
+import { PhPlus, PhTimer } from "~/shared/vendor/icons";
 import { useDashboard } from "~/shared/composables/use-dashboard";
 import { useTimer } from "~/shared/composables/use-timer";
 import FinanceBars from "~/ui/organisms/finance-bars.vue";
@@ -29,6 +30,12 @@ const {
   formatMoney,
 } = useDashboard();
 
+// The money of the user: the money cards need it to draw the zero of a
+// month without movements (S1). The movements of the last six months
+// already come with the dashboard; the names of the money come with this
+// list, so the card can say the zero of the month instead of nothing.
+const { money, load: loadMoney } = useDashboardMoney();
+
 // The timer: the same composable as /time, so the dashboard clock
 // cannot drift from the timer screen (PRD-v4 §8.3: the "Timer activo" card).
 const { run, history, elapsedSeconds, sync, stop } = useTimer();
@@ -36,12 +43,75 @@ const activity = computed(() => recentActivity(history.value));
 
 const stopping = ref(false);
 
+// The screen is drawn when everything it needs has arrived: the tasks, the
+// money and the timer. Before that it says it is loading, so the
+// invitation of an empty dashboard does not flash while the data comes.
+const ready = ref(false);
+
 onMounted(async () => {
-  await Promise.all([load(), sync()]);
+  await Promise.all([load(), loadMoney(), sync()]);
+  ready.value = true;
 });
 
 const today = computed(() =>
   new Intl.DateTimeFormat(locale.value, { dateStyle: "long" }).format(new Date()),
+);
+
+/**
+ * The label of the action, without the plus of the message: the plus is
+ * an icon now (S13), and a text "+" next to a drawn plus would say the
+ * same thing twice.
+ */
+const newTaskLabel = computed(() => t("dashboard.newTask").replace(/^\+\s*/, ""));
+
+/**
+ * The figures of the money of the month (S1).
+ *
+ * The totals of the month come with the currency of every movement that
+ * happened; the currencies that did not move show the zero of the month.
+ */
+const incomeFigures = computed(() =>
+  monthFigures(incomeTotals.value, money.value),
+);
+const expenseFigures = computed(() =>
+  monthFigures(expenseTotals.value, money.value),
+);
+
+/**
+ * What the screen shows (S3).
+ *
+ * A user with nothing needs ONE invitation, not six boxes that say the
+ * same thing. The rest of the screen comes back with the data: a section
+ * with nothing to show is not a box, it is noise.
+ */
+const hasMoney = computed(
+  () => incomeTotals.value.length > 0 || expenseTotals.value.length > 0,
+);
+const hasData = computed(
+  () =>
+    totalTasks.value > 0 ||
+    clients.value.length > 0 ||
+    hasMoney.value ||
+    activity.value.length > 0,
+);
+// The invitation: a user with no task has one thing to do.
+const showInvitation = computed(
+  () => ready.value && !isLoading.value && !error.value && isEmpty.value,
+);
+// The numbers: they are information once the user has something, zeros
+// included (a task in no column is a fact the user needs).
+const showSummary = computed(() => ready.value && !isLoading.value && hasData.value);
+const showChart = computed(
+  () => ready.value && !isLoading.value && financeSeries.value.length > 0,
+);
+const showRecent = computed(
+  () => ready.value && !isLoading.value && recentTasks.value.length > 0,
+);
+const showActivity = computed(
+  () => ready.value && !isLoading.value && activity.value.length > 0,
+);
+const showTallies = computed(
+  () => ready.value && !isLoading.value && totalTasks.value > 0 && tallies.value.length > 0,
 );
 
 function stateName(stateId: string) {
@@ -80,11 +150,19 @@ async function onStop() {
           {{ t("dashboard.subtitle", { date: today }) }}
         </p>
       </div>
+      <!--
+        The one solid action of the screen (S2). While the user has no task
+        the invitation below owns it: two solid buttons for the same action
+        are two invitations to one thing.
+      -->
       <NuxtLink
+        v-if="ready && !showInvitation"
         to="/tasks"
-        class="rounded-[var(--radius)] bg-accent px-4 py-2 text-sm font-semibold text-accent-fg transition duration-100 ease-out hover:bg-accent-hover active:scale-[0.97]"
+        class="inline-flex items-center gap-2 rounded-full bg-accent px-4 py-2.5 text-sm font-semibold text-accent-fg transition-colors hover:bg-accent-hover"
+        data-testid="dashboard-new-task"
       >
-        {{ t("dashboard.newTask") }}
+        <PhPlus :size="16" weight="bold" />
+        {{ newTaskLabel }}
       </NuxtLink>
     </header>
 
@@ -92,36 +170,38 @@ async function onStop() {
       {{ t(error) }}
     </p>
 
-    <!-- An empty dashboard explains what to do (PRD-v2 §8.2). -->
+    <p
+      v-if="!ready && !error"
+      class="mt-6 text-sm text-text-2"
+      data-testid="dashboard-loading"
+    >
+      {{ t("common.loading") }}
+    </p>
+
+    <!--
+      The invitation (S3): one thing to do, not six boxes that say the
+      same. The screen comes back with the data.
+    -->
     <div
-      v-if="!isLoading && isEmpty"
+      v-if="showInvitation"
       class="mt-6 rounded-[var(--radius)] border border-border bg-surface p-8 text-center"
       data-testid="dashboard-empty"
     >
-      <span
-        class="mx-auto grid size-12 place-items-center rounded-full bg-primary-50 text-primary-700"
-        aria-hidden="true"
-      >
-        <PhCheckSquare :size="24" weight="bold" />
-      </span>
-      <h2 class="mt-4 text-base font-semibold text-text">
+      <h2 class="text-base font-semibold text-text">
         {{ t("dashboard.emptyTitle") }}
       </h2>
-      <div class="mt-4 flex flex-wrap justify-center gap-3">
+      <div class="mt-4 flex justify-center">
         <NuxtLink
           to="/tasks"
-          class="rounded-[var(--radius)] bg-accent px-4 py-2 text-sm font-semibold text-accent-fg transition duration-100 ease-out hover:bg-accent-hover"
+          class="inline-flex items-center gap-2 rounded-full bg-accent px-4 py-2.5 text-sm font-semibold text-accent-fg transition-colors hover:bg-accent-hover"
+          data-testid="dashboard-empty-create-task"
         >
+          <PhPlus :size="16" weight="bold" />
           {{ t("dashboard.emptyCreateTask") }}
-        </NuxtLink>
-        <NuxtLink
-          to="/time"
-          class="rounded-[var(--radius)] border border-border px-4 py-2 text-sm font-medium text-text transition-colors hover:bg-surface-2"
-        >
-          {{ t("dashboard.emptyStartTimer") }}
         </NuxtLink>
       </div>
     </div>
+
     <!-- The timer card only shows when there is a running timer,
          PRD-v4 §8.3 — absence of data, not a placeholder). -->
     <article
@@ -143,77 +223,87 @@ async function onStop() {
       />
     </article>
 
-    <!-- The month in numbers (PRD-v4 §8.3). -->
+    <!--
+      The month in numbers (S1): the money is the protagonist of the
+      screen and the counts are its context. Every figure is a real one:
+      the month with no money shows its zero, not an empty card.
+    -->
     <section
-      class="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4"
+      v-if="showSummary"
+      class="mt-6 grid gap-4 lg:grid-cols-12"
       :aria-label="t('dashboard.stats.ariaLabel')"
       data-testid="dashboard-stats"
     >
-      <article class="rounded-[var(--radius)] border border-border bg-surface p-5">
-        <p class="text-xs font-medium uppercase tracking-wide text-text-2">
-          {{ t("dashboard.stats.income") }}
-        </p>
-        <div class="mt-2 space-y-1">
-          <p
-            v-for="total in incomeTotals"
-            :key="total.currencyId"
-            class="text-2xl font-semibold tabular-nums text-text"
-            data-testid="dashboard-income-total"
-          >
-            {{ formatMoney(total.amount, total.symbol) }}
-          </p>
+      <div
+        class="rounded-[var(--radius)] border border-border bg-surface p-5 lg:col-span-8"
+      >
+        <div class="grid gap-5 sm:grid-cols-2">
+          <div>
+            <p class="text-xs font-medium uppercase tracking-wide text-text-2">
+              {{ t("dashboard.stats.income") }}
+            </p>
+            <div class="mt-2 space-y-1">
+              <p
+                v-for="total in incomeFigures"
+                :key="total.currencyId"
+                class="text-2xl font-semibold tabular-nums text-text"
+                data-testid="dashboard-income-total"
+              >
+                {{ formatMoney(total.amount, total.symbol) }}
+              </p>
+            </div>
+          </div>
+          <div>
+            <p class="text-xs font-medium uppercase tracking-wide text-text-2">
+              {{ t("dashboard.stats.expense") }}
+            </p>
+            <div class="mt-2 space-y-1">
+              <p
+                v-for="total in expenseFigures"
+                :key="total.currencyId"
+                class="text-2xl font-semibold tabular-nums text-text"
+                data-testid="dashboard-expense-total"
+              >
+                {{ formatMoney(total.amount, total.symbol) }}
+              </p>
+            </div>
+          </div>
         </div>
-        <p class="mt-1 text-xs text-text-2">
-          {{ t("dashboard.stats.incomeHint") }}
-        </p>
-      </article>
+      </div>
 
-      <article class="rounded-[var(--radius)] border border-border bg-surface p-5">
-        <p class="text-xs font-medium uppercase tracking-wide text-text-2">
-          {{ t("dashboard.stats.expense") }}
-        </p>
-        <div class="mt-2 space-y-1">
-          <p
-            v-for="total in expenseTotals"
-            :key="total.currencyId"
-            class="text-2xl font-semibold tabular-nums text-text"
-            data-testid="dashboard-expense-total"
-          >
-            {{ formatMoney(total.amount, total.symbol) }}
-          </p>
+      <div
+        class="rounded-[var(--radius)] border border-border bg-surface p-5 lg:col-span-4"
+      >
+        <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-1">
+          <div>
+            <p class="text-xs font-medium uppercase tracking-wide text-text-2">
+              {{ t("dashboard.stats.activeTasks") }}
+            </p>
+            <p
+              class="mt-2 text-xl font-semibold tabular-nums text-text"
+              data-testid="dashboard-tasks-total"
+            >
+              {{ totalTasks }}
+            </p>
+          </div>
+          <div>
+            <p class="text-xs font-medium uppercase tracking-wide text-text-2">
+              {{ t("dashboard.stats.clients") }}
+            </p>
+            <p
+              class="mt-2 text-xl font-semibold tabular-nums text-text"
+              data-testid="dashboard-clients-total"
+            >
+              {{ clients.length }}
+            </p>
+          </div>
         </div>
-        <p class="mt-1 text-xs text-text-2">
-          {{ t("dashboard.stats.expenseHint") }}
-        </p>
-      </article>
-
-      <article class="rounded-[var(--radius)] border border-border bg-surface p-5">
-        <p class="text-xs font-medium uppercase tracking-wide text-text-2">
-          {{ t("dashboard.stats.activeTasks") }}
-        </p>
-        <p class="mt-2 text-2xl font-semibold tabular-nums text-text">
-          {{ totalTasks }}
-        </p>
-        <p class="mt-1 text-xs text-text-2">
-          {{ t("dashboard.stats.tasksHint") }}
-        </p>
-      </article>
-
-      <article class="rounded-[var(--radius)] border border-border bg-surface p-5">
-        <p class="text-xs font-medium uppercase tracking-wide text-text-2">
-          {{ t("dashboard.stats.clients") }}
-        </p>
-        <p class="mt-2 text-2xl font-semibold tabular-nums text-text">
-          {{ clients.length }}
-        </p>
-        <p class="mt-1 text-xs text-text-2">
-          {{ t("dashboard.stats.clientsHint") }}
-        </p>
-      </article>
+      </div>
     </section>
 
     <!-- Ingresos vs gastos (PRD-v2 §8.2, Fase 2). -->
     <section
+      v-if="showChart"
       class="mt-6 rounded-[var(--radius)] border border-border bg-surface p-5"
       aria-labelledby="dashboard-chart-title"
       data-testid="dashboard-chart"
@@ -240,19 +330,15 @@ async function onStop() {
         </p>
         <FinanceBars :series="serie" />
       </div>
-
-      <p
-        v-if="financeSeries.length === 0"
-        class="mt-4 text-sm text-text-2"
-        data-testid="dashboard-chart-empty"
-      >
-        {{ t("dashboard.chart.empty") }}
-      </p>
     </section>
 
-    <div class="mt-6 grid gap-4 lg:grid-cols-3">
+    <div v-if="showRecent || showActivity" class="mt-6 grid gap-4 lg:grid-cols-3">
       <!-- The tasks that come next (2/3 of the width). -->
-      <section class="lg:col-span-2" aria-labelledby="dashboard-recent-title">
+      <section
+        v-if="showRecent"
+        :class="showActivity ? 'lg:col-span-2' : 'lg:col-span-3'"
+        aria-labelledby="dashboard-recent-title"
+      >
         <div class="flex items-baseline justify-between gap-4">
           <h2
             id="dashboard-recent-title"
@@ -272,13 +358,7 @@ async function onStop() {
           class="mt-3 rounded-[var(--radius)] border border-border bg-surface"
           data-testid="dashboard-recent"
         >
-          <p v-if="isLoading" class="px-5 py-4 text-sm text-text-2">
-            {{ t("common.loading") }}
-          </p>
-          <p v-else-if="recentTasks.length === 0" class="px-5 py-4 text-sm text-text-2">
-            {{ t("dashboard.recentEmpty") }}
-          </p>
-          <ul v-else>
+          <ul>
             <li
               v-for="task in recentTasks"
               :key="task.id"
@@ -326,7 +406,10 @@ async function onStop() {
       </section>
 
       <!-- The last movements of the timer (1/3 of the width). -->
-      <section aria-labelledby="dashboard-activity-title">
+      <section
+        v-if="showActivity"
+        aria-labelledby="dashboard-activity-title"
+      >
         <h2
           id="dashboard-activity-title"
           class="text-sm font-semibold uppercase tracking-wide text-text-2"
@@ -337,10 +420,7 @@ async function onStop() {
           class="mt-3 rounded-[var(--radius)] border border-border bg-surface p-5"
           data-testid="dashboard-activity"
         >
-          <p v-if="activity.length === 0" class="text-sm text-text-2">
-            {{ t("dashboard.activityEmpty") }}
-          </p>
-          <ul v-else class="space-y-4">
+          <ul class="space-y-4">
             <li
               v-for="item in activity"
               :key="item.id"
@@ -367,7 +447,11 @@ async function onStop() {
     </div>
 
     <!-- How many tasks each column has (PRD-v2 §8.2). -->
-    <section class="mt-6" aria-labelledby="dashboard-states-title">
+    <section
+      v-if="showTallies"
+      class="mt-6"
+      aria-labelledby="dashboard-states-title"
+    >
       <div class="flex items-baseline justify-between gap-4">
         <h2
           id="dashboard-states-title"
