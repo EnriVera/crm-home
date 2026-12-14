@@ -107,7 +107,7 @@ rows, and the API suite passes unmodified.
 | T2 | S8 | worker, after T1 — backfill and counter seeding | `b2e0eb2` |
 | T3 | S9 | worker, after T1 — types, mapper, port, adapter | `34b83ff` |
 | T4 | S6, S6b, S7 | worker, after T3 — identifier assignment, atomic per key space | — |
-| T5 | S10 | inline, after T3 — the search filter and its comment | — |
+| T5 | S10 | worker, after T3 — the search filter and its comment | `e6b371f` |
 | T1b | S2, S3, S4, S11 | worker — the four regression tests the verifier named | `4cb77df` |
 | T6 | S7, S11 | independent verifier — concurrency and reversibility | T1 half done, L8 |
 | T7 | S12 | worker, with T4 — uppercase normalization of the identifier | — |
@@ -220,3 +220,24 @@ L11. Two owner decisions, asked after T2 surfaced them:
   the collision with a validation — was declined, so nothing validates the key
   and the atomicity is the only thing standing between two tasks and the same
   name.
+
+L12. T5 moved the search into the database, which changes what a search
+returns. Recorded here because it is user-visible and nobody asked for it
+directly — it is the consequence of fixing the comment that lied:
+- a fragment inside a word stops matching ("bill" no longer finds
+  "Rebilling"); full text matches words, not substrings;
+- the description is searched too, where before only the title was;
+- several words are AND and order-independent;
+- `websearch_to_tsquery` gives the user a syntax: quotes search a phrase, a
+  leading dash excludes a term;
+- with `simple` (L11) there is no stemming and accents are kept.
+Together with L11 this makes the search strict: whole words, as written. The
+surface that offers it has to say so, which is what S13 requires.
+
+L13. The in-memory repository of the unit tests ignored the new search
+argument, so any later unit test passing a term would have received every row
+and passed while proving nothing. It now approximates the database semantics
+(whole words, all of them, any order, title and description, case-insensitive)
+and says in its docblock that the real semantics live in the integration test.
+A fake that silently ignores an argument is worse than one that does not have
+it.
