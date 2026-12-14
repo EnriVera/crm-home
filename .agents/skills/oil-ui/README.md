@@ -1,103 +1,184 @@
-English · [中文](README.zh-CN.md)
+English · [中文](README.zh-CN.md) · [日本語](README.ja.md) · [한국어](https://ui.oiloil.org/ko/?utm_source=github&utm_medium=referral&utm_campaign=readme-en&utm_content=lang-bar) · [Deutsch](https://ui.oiloil.org/de/?utm_source=github&utm_medium=referral&utm_campaign=readme-en&utm_content=lang-bar) · [Español](https://ui.oiloil.org/es/?utm_source=github&utm_medium=referral&utm_campaign=readme-en&utm_content=lang-bar)
+
+# Oil UI
+
+[![GitHub Stars](https://img.shields.io/github/stars/oil-oil/oil-ui?style=flat-square&color=292e2b)](https://github.com/oil-oil/oil-ui/stargazers) [![Latest Release](https://img.shields.io/github/v/release/oil-oil/oil-ui?style=flat-square&color=4a5d4e&label=version)](https://github.com/oil-oil/oil-ui/releases) [![License: MIT](https://img.shields.io/github/license/oil-oil/oil-ui?style=flat-square&color=60675f)](LICENSE) [![skills.sh](https://img.shields.io/badge/skills.sh-install-4a5d4e?style=flat-square)](https://www.skills.sh/oil-oil/oil-ui/oil-ui) [![Live Gallery](https://img.shields.io/badge/live_gallery-141_examples-3d5a45?style=flat-square)](https://ui.oiloil.org/en/?utm_source=github&utm_medium=referral&utm_campaign=readme-en&utm_content=badge-gallery) [![Blind Benchmark](https://img.shields.io/badge/blind_test-15_runs-5b533b?style=flat-square)](https://ui.oiloil.org/en/guide/ui-design-skills-tested/?utm_source=github&utm_medium=referral&utm_campaign=readme-en&utm_content=badge-benchmark)
+
+Full-lifecycle UI/UX design skill for AI coding agents—covering **0→1 interface design**, **on-demand 3-direction comparison**, **screenshot recreation**, **isolated real-browser review**, **existing-codebase renovation**, and **`DESIGN.md` governance** across Claude Code, Codex, Cursor, and any `SKILL.md`-compatible agent.
+
+**[Browse 141 Examples →](https://ui.oiloil.org/en/?utm_source=github&utm_medium=referral&utm_campaign=readme-en&utm_content=hero-cta-gallery)** · **[Core Workflows](#core-workflows)** · **[Quick Start (90s)](#quick-start)** · **[Walkthrough](https://ui.oiloil.org/en/intro/?utm_source=github&utm_medium=referral&utm_campaign=readme-en&utm_content=hero-cta-intro)** · **[Benchmark](https://ui.oiloil.org/en/guide/ui-design-skills-tested/?utm_source=github&utm_medium=referral&utm_campaign=readme-en&utm_content=hero-cta-benchmark)**
 
 <p align="center">
-  <img src="./assets/readme/hero.en.webp" width="100%" alt="oil-ui: push AI UI design to its limits. A person pins a yellow pushpin to the middle of three previews in different styles">
+  <a href="https://ui.oiloil.org/en/?utm_source=github&utm_medium=referral&utm_campaign=readme-en&utm_content=hero-banner"><img src="./assets/readme/hero.en.webp" width="100%" alt="Oil UI: one brief for Orvo (an AI website and app builder with human experts) turned into three genuinely distinct English landing pages — 01 Launch Garden, 02 Open Doorway, and 03 Side by Side"></a>
 </p>
 
-<p align="center">
-  <a href="https://ui.oiloil.org/en/?utm_source=github&utm_medium=referral&utm_campaign=readme-en"><img src="./assets/readme/showcase.en.webp" width="100%" alt="Gallery highlights: an English learning app, a music year in review, hardware and component library websites, a project management tool, a ride-hailing app, a voice assistant, a checkout flow, and a film camera"></a>
-</p>
+---
 
-Oil UI is an interface design skill for AI agents. It explores a few genuinely different design directions side by side, lets you choose one, then refines it against real screenshots. It works for websites, apps, dashboards, and components. See more designs at [ui.oiloil.org](https://ui.oiloil.org/en/?utm_source=github&utm_medium=referral&utm_campaign=readme-en).
+## Core Workflows
 
-## How it designs
+Oil UI is not just a comparison generator—by default it recommends one clear visual direction and builds cleanly, switching workflows to match whatever UI task you hand it:
 
-1. **Understand what the product is.** Before drawing anything, it names the product category, finds two or three peers with the most distinctive styles, and looks at what they do and why. Then it decides what to keep and what to change.
-2. **Turn “premium” and “clean” into real decisions.** Everyone uses these words, but they don't tell you what to put on the screen. It first sets the tone from the subject, audience, and brand voice, such as lively or calm, polished or raw, dense or airy. Then it turns that tone into visible choices: which typefaces, how much white space, and how much of the page uses color.
-3. **Start each direction from something concrete.** That could be a material in its setting, a scene, a character, or the visual language of another field. Ideas come from the product itself, not from adjectives like “minimal” or “bold.”
-4. **Decide who the first screen is for.** On pages where people browse, shop, or get work done, the first screen should be the content itself. Only pages meant to persuade need a designed opening layout, settled before the copy is written.
-5. **Make the directions truly different.** Of layout, typography, color, and key imagery, any two directions may share at most one. Once the previews exist, it puts them side by side and squints at the light and dark shapes of each first screen. If two look alike, it changes the layout instead of just swapping colors.
-6. **Leave one moment people remember.** Instead of pushing every part of the page, it makes one or two details exceptional, such as the response to a tap, a successful payment, AI at work, or a 404 page. Everything else stays quiet.
-7. **You decide what looks right.** The previews go on one comparison page. You pick one and say what you like and dislike, and it tightens the design around your feedback before going further.
-8. **Trust the real screen.** When a page is done, it opens it at desktop and mobile sizes and checks screenshots. You can also bring in a reviewer who hasn't seen the work in progress. Last comes a round of subtraction: one focal point per page, and no copy, lines, or boxes that don't help you understand it.
+| Workflow | What it does | Edition |
+| --- | --- | --- |
+| **0→1 interface design** | Recommends one clear visual direction by default and builds responsive websites, apps, dashboards, or components | **Open Source** *(multi-page rollout & workspace depth in Pro)* |
+| **On-demand 3-direction comparison** | Generates an offline side-by-side HTML comparison page from one brief so you pick before full build | **Open Source** |
+| **Screenshot & prototype recreation** | Rebuilds layouts faithfully from screenshots with mobile adaptation; supports interactive pacing & real-time 3D scenes | **Open Source** *(prototype-to-code mapping audit in Pro)* |
+| **Isolated real-browser review & UX check** | Read-only visual scoring on desktop/mobile screenshots + lightweight UX walkthrough without touching files *(gracefully skips browser steps when unavailable)* | **Open Source** *(multi-round 9/10 polish & risk probes in Pro)* |
+| **Existing-project UI & flow makeover** | Diagnoses live screens and renovates UI, flows, or new features from shared tokens/components without breaking business logic | **Pro** *(open source triages intent)* |
+| **`DESIGN.md` governance & deep polish** | Consolidates conflicting design docs into one `DESIGN.md`, runs structured revision rounds, and polishes single components | **Pro** *(open source flags conflicts)* |
+| **Companion specialized skills** | Free motion craft & frame-by-frame checker (`oil-motion-effect`); art-directed brand landing anchors (`oil-art-landing`) | **`oil-motion-effect`: Open Source** · **`oil-art-landing`: Pro** |
 
-For more usable interfaces, existing project redesigns, or effects such as light trails and dot patterns, see [Oil UI Pro](https://ui.oiloil.org/en/pro/?utm_source=github&utm_medium=referral&utm_campaign=readme-en). The differences are listed [below](#open-source-and-pro).
+---
 
-## Installation
+## Quick Start
 
-Send this to an agent that can install skills:
+**Explore online first (no install):** Open any of the [141 interactive live examples](https://ui.oiloil.org/en/?utm_source=github&utm_medium=referral&utm_campaign=readme-en&utm_content=quickstart-gallery) (each includes the prompt and model used), or step through the [interactive walkthrough](https://ui.oiloil.org/en/intro/?utm_source=github&utm_medium=referral&utm_campaign=readme-en&utm_content=quickstart-intro).
 
-```text
-Install this skill for me: run npx skills add oil-oil/oil-ui
-```
+**Run locally (~90 seconds):**
 
-Or run this in your terminal:
+### 1. Install the skill
 
 ```bash
-npx skills add oil-oil/oil-ui
+npx skills add oil-oil/oil-ui --skill oil-ui
 ```
 
-It's ready to use right after installation, with nothing to configure. When a new version is out, your agent mentions it at the end of a reply; ask it to update whenever you like. If you already have Oil UI Pro, you don't need the open-source version. Installing both makes them compete for the same requests.
+Or paste this into an agent that installs skills:
 
-If you use DeepSeek Harness, install the native plugin [dsh-oil-ui](https://github.com/oil-oil/dsh-oil-ui) (`dsh plugin --profile web add github:oil-oil/dsh-oil-ui`; it includes the free edition and automatically detects a local Oil UI Pro installation).
+```text
+Install oil-ui for me by running: npx skills add oil-oil/oil-ui --skill oil-ui
+```
 
-## Usage
+<details>
+<summary>Target specific hosts (Claude Code, Cursor, Codex, DeepSeek Harness) or install manually</summary>
 
-Tell your agent what you need, for example:
+- **Install to a specific host** (add `-g` for user-global instead of project-local):
+  ```bash
+  npx skills add oil-oil/oil-ui --skill oil-ui -a claude-code
+  npx skills add oil-oil/oil-ui --skill oil-ui -a cursor
+  npx skills add oil-oil/oil-ui --skill oil-ui -a codex
+  ```
+- **DeepSeek Harness**: Install the native plugin [dsh-oil-ui](https://github.com/oil-oil/dsh-oil-ui) (`dsh plugin --profile web add github:oil-oil/dsh-oil-ui`), which bundles the open-source edition and detects local Oil UI Pro installations automatically.
+- **Manual install**: Clone `oil-oil/oil-ui` and copy `SKILL.md`, `references/`, `assets/`, and `scripts/` into your host's skill directory (for example `~/.claude/skills/oil-ui` or `.cursor/skills/oil-ui`).
+- *Already have Oil UI Pro?* Do not install the open-source edition alongside it—both match the same requests.
 
-- “Use oil-ui to explore a few design directions for this course booking product and build pages I can preview.”
-- “Create three designs with different typography, colors, and compositions. Put them on a comparison page so I can choose.”
-- “Polish this page using the project’s existing design guidelines.”
-- “Review this homepage and explain what to change and how. Leave the files untouched.”
-- “Recreate this page from the screenshot and add a mobile layout too.”
+</details>
 
-Share any brand assets, screenshots, or existing project you have. It can start without references and only asks you questions when the deliverable is unclear.
+### 2. Send a prompt for any UI workflow
 
-Intermediate candidates, screenshots, and media caches live in the project’s `.oil-ui` workspace. Final code and production assets are still written back to the project, and existing project conventions take precedence.
+- **0→1 single direction (default):**
+  ```text
+  Use oil-ui to design and build a responsive pricing page for our team collaboration tool. Recommend one clear direction first before coding.
+  ```
+- **3-direction comparison (reproduces the hero above):**
+  ```text
+  Use oil-ui to explore 3 distinct design directions for Orvo, an AI website & app builder with human experts on call. Put them on a side-by-side comparison page so I can pick one before building the full responsive page.
+  ```
+- **Read-only visual & UX review:** `"Use oil-ui to review this homepage on desktop and mobile screenshots and list what to fix and why. Leave files untouched."`
+- **Screenshot recreation:** `"Use oil-ui to recreate this page faithfully from the screenshot and add a 390px mobile layout."`
+- **Existing-project polish:** `"Use oil-ui to diagnose visual clutter on this existing page and propose improvements that follow our current design system without breaking logic."`
 
-## Built-in style comparison page
+Share any brand assets, screenshots, or existing files you have. Intermediate drafts and screenshots stay in `.oil-ui`; final code and production assets are written directly to your project.
+
+---
+
+## What the Open-Source Edition Does
+
+### 1. Side-by-side 3-direction comparison
+
+By default, Oil UI recommends one clear direction and confirms before building. When you ask to compare, it generates a portable offline HTML comparison page (`scripts/build_explorer.py`) where any two directions may share **at most one trait** across layout, typography, palette, and visual anchor—preventing color-swapped clones.
 
 <p align="center">
-  <img src="./assets/readme/proof-mona-lisa.webp" width="100%" alt="Style comparison page: three directions for the same Mona Lisa exhibition page, titled Thirty Centimeters, Extra! 1911, and Sfumato">
+  <img src="./assets/readme/proof-compare.en.webp" width="100%" alt="Built-in English style comparison page showing three genuinely distinct directions for Atelier Volders De Drievoet: 01 Grain and Tenon, 02 River Timber, and 03 The Wedged Oak, with Compare/Single and Desktop 1280/Mobile 390 controls">
 </p>
 
-When you want to compare designs, it puts them side by side on one page. They can be HTML files, images, or running development pages, and the current version can go first as a baseline. You can switch between desktop and mobile sizes, open each one at actual size, and browse with the arrow keys. Click “Select” on the one you like, paste the copied sentence into your agent, and it carries on from there.
+Candidates can be HTML files, images, or running `localhost` dev servers (with the current version placed first as a baseline). Toggle `Desktop 1280` and `Mobile 390`, inspect any candidate at actual size, navigate with arrow keys, and click **Select** to copy a ready-to-paste choice back to your agent.
 
-## Open source and Pro
+### 2. Real-browser inspection & lightweight UX walkthrough
+
+1. **Name the product and pick a concrete north star.** Before writing CSS, Oil UI identifies the product category, studies real peers, and anchors the design in a concrete material, setting, or visual system instead of generic adjectives.
+2. **Match screen one to the user's task.** Dashboards, tools, and catalogs open directly on real content and controls; only persuasion and brand pages get a choreographed opening layout.
+3. **Inspect real desktop & mobile screens.** After building, it opens desktop and mobile viewports (`scripts/shoot.mjs`), dispatches an isolated reviewer without build-history bias to score hierarchy and readability, and runs a lightweight UX walkthrough across primary flows.
+4. **Finish with a subtraction pass.** Strips decorative filler while keeping one or two memorable moments sharp.
+
+> **Host capability & fallback:** Visual screenshot scoring requires an agent with image viewing plus local Chrome/Chromium/Edge (Node.js 22+); interactive walkthroughs require a runnable preview. On hosts without vision or a local browser, Oil UI still delivers the direction, layout, and code cleanly and skips screenshot-dependent checks rather than fabricating results.
+
+### 3. Real outputs across product forms
 
 <p align="center">
-  <img src="./assets/readme/proof-van-gogh.webp" width="100%" alt="Full version style comparison page: three directions for a Van Gogh exhibition page, titled To Theo, Brushstrokes, and East Window">
+  <a href="https://ui.oiloil.org/en/?utm_source=github&utm_medium=referral&utm_campaign=readme-en&utm_content=showcase-banner"><img src="./assets/readme/showcase.en.webp" width="100%" alt="Nine real English interfaces built with Oil UI: Tide surf app, Fieldwork Type foundry, Lumen Studio dashboard, Vesper API billing console, Luma sleep app, Still audio player widget, Off Hours tea store, Dispatch API docs, and Roam trip planner"></a>
 </p>
 
-The open-source version takes a new page from a blank start to a good-looking design. Pro builds on that: it makes interfaces easier to use, improves existing projects, and raises the quality bar with stricter review and polishing.
+### 4. Included open-source motion skill: `oil-motion-effect`
 
-| | Oil UI (open source) | Oil UI Pro |
+Give AI-built interfaces tactile motion instead of sluggish default fades: presses respond immediately, popovers originate from their trigger, exits settle cleanly, and spring presets stay crisp without bouncy overshoot. Includes `motion_check.mjs` to flag boilerplate CSS/JS transitions and capture frame-by-frame contact sheets.
+
+```bash
+npx skills add oil-oil/oil-ui --full-depth --skill oil-motion-effect
+```
+
+*(`--full-depth` is required because `oil-motion-effect` lives in `skills/oil-motion-effect/` alongside the root `oil-ui` skill.)*
+
+**[Explore interactive motion demos & guide →](https://ui.oiloil.org/en/motion-effect/?utm_source=github&utm_medium=referral&utm_campaign=readme-en&utm_content=motion-effect)**
+
+### 5. Benchmarks & playbooks
+
+- **[4 UI Design Skills Tested (15 Blind Runs & Live Demos)](https://ui.oiloil.org/en/guide/ui-design-skills-tested/?utm_source=github&utm_medium=referral&utm_campaign=readme-en&utm_content=guide-benchmark)**: Same model, same task brief, 15 independent generations across Oil UI, `frontend-design`, `UI UX Pro Max`, `Impeccable`, and a no-skill control, with screenshots and live HTML demos.
+- **[Refreshing Existing Project UI Without Breaking Logic](https://ui.oiloil.org/en/guide/existing-project-ui-renovation/?utm_source=github&utm_medium=referral&utm_campaign=readme-en&utm_content=guide-renovation)**: Three-step brownfield workflow (clear noise, fix layout, trim clicks) plus extracting a repo-wide `DESIGN.md`.
+- **[Fixing Generic "AI Slop" UI](https://ui.oiloil.org/en/guide/fix-ai-ui-slop/?utm_source=github&utm_medium=referral&utm_campaign=readme-en&utm_content=guide-antislop)**: Concrete subtraction checklist for removing eyebrow pills, 4px accent bars, nested card wrappers, and invented metrics.
+- **Agent & scenario guides**: [Claude Code](https://ui.oiloil.org/en/guide/claude-code-ui-design/?utm_source=github&utm_medium=referral&utm_campaign=readme-en&utm_content=guide-claude) · [OpenAI Codex](https://ui.oiloil.org/en/guide/codex-ui-design/?utm_source=github&utm_medium=referral&utm_campaign=readme-en&utm_content=guide-codex) · [SaaS Landing Pages](https://ui.oiloil.org/en/guide/landing-page-design/?utm_source=github&utm_medium=referral&utm_campaign=readme-en&utm_content=guide-landing) · [Dashboards & Workspaces](https://ui.oiloil.org/en/guide/dashboard-workspace-design/?utm_source=github&utm_medium=referral&utm_campaign=readme-en&utm_content=guide-dashboard) · [Interactive Walkthrough](https://ui.oiloil.org/en/intro/?utm_source=github&utm_medium=referral&utm_campaign=readme-en&utm_content=guide-intro)
+
+---
+
+<a id="oil-ui-vs-oil-ui-pro"></a>
+<a id="open-source-and-pro"></a>
+
+## Open Source vs. Oil UI Pro
+
+The open-source edition covers designing a new page from a blank start through visual review and a lightweight UX walkthrough. Upgrade to **Oil UI Pro** when you are renovating an existing codebase without breaking logic, governing a shared `DESIGN.md` across multi-page products, running optional multi-round polish loops, or building art-directed brand landing pages.
+
+| Capability | Oil UI (Open Source) | Oil UI Pro |
 | --- | :---: | :---: |
-| Design direction: product category, tone, distinct directions, comparison page | ✓ | ✓ |
-| Visuals: hierarchy, typography, color, spacing, imagery, and motion | ✓ | ✓ |
-| Memorable moments and scroll storytelling (parallax, continuous shots) | ✓ | ✓ |
-| Screenshot recreation | ✓ | ✓ |
-| Pacing, feel, generated assets, and real-time 3D for mini-games | ✓ | ✓ |
-| Independent review | Visual scoring and a lightweight UX walkthrough | Repeated review and revision aiming for 9/10; checks whether directions overlap; autonomous risk probes and same-path UX rechecks |
-| Polish: checks for AI design defaults, a detail checklist, and how to simplify | | ✓ |
-| Usability: interactions and states, forms, dialogs and popovers, desktop and mobile layouts | | ✓ |
-| Dashboards and tools: workspace layouts chosen for the product, with one style throughout | | ✓ |
-| Existing projects: separate approaches for a UI refresh, a flow fix, and a new feature | Tells you which one you need | ✓ |
-| Polish a single component to the extreme | | ✓ |
-| 19 card prototypes with code and spatial expansion containers | | ✓ |
-| Effects such as light trails, dot patterns, and flowing gradients | | ✓ |
-| Scene layouts, visuals, and state checks for mini-games | | ✓ |
+| Design direction: category framing, tone, distinct directions, comparison page | ✓ | ✓ |
+| Visual craft: hierarchy, typography, color, spacing, imagery, scroll storytelling | ✓ | ✓ |
+| Screenshot recreation & real-time 3D / pacing for interactive mini-games | ✓ | ✓ |
+| Companion open-source motion skill (`oil-motion-effect`) | ✓ (manual install) | ✓ (auto-installed) |
+| Independent review | 1-round visual score + lightweight UX walkthrough | Blind review + optional multi-round 9/10 polish, overlap checks & autonomous UX risk probes |
+| Usability depth: forms, states, dialogs/popovers, full desktop & mobile rules | | ✓ |
+| Dashboards & workspaces: object-led layouts held consistent across the app | | ✓ |
+| Existing codebases: separate paths for UI refresh, flow fix, and new features | Identifies which path fits | ✓ |
+| Prototype to production code: component mapping table & side-by-side audit | Avoids raw copy-paste | ✓ |
+| Design system governance: write `DESIGN.md` & consolidate conflicting rules | Flags conflicts | ✓ |
+| Multi-page sets, structured revision rounds & single-component deep polish | | ✓ |
+| 19 coded card prototypes, spatial expansion containers & SVG/shader effects | | ✓ |
+| Included free companion `oil-art-landing` (desktop & mobile visual anchors) | | ✓ |
 
-Oil UI Pro costs $9.99: a one-time purchase with lifetime updates. Purchase it at [ui.oiloil.org/pro](https://ui.oiloil.org/en/pro/?utm_source=github&utm_medium=referral&utm_campaign=readme-en).
+### Included Free with Pro: `oil-art-landing`
 
-## Version checks
+Beyond product UI and workspaces, **Oil UI Pro** includes the standalone companion skill **`oil-art-landing`** at no extra cost: a library of desktop and mobile visual anchors (infrared film, polar glacier, X-ray darkroom, sunlit conservatory, fluted glass, cotton letterpress, terracotta dunes, optical ice, indigo shibori, and more) with a derivation grammar to compare 3 directions and hand off clean foreground-occlusion layers into live code. **[Explore 20 interactive live examples →](https://ui.oiloil.org/en/art-landing/?utm_source=github&utm_medium=referral&utm_campaign=readme-en&utm_content=pro-art-landing)**
 
-Each time it is used, the Skill checks for a newer version, going online at most once every 10 minutes. It only reads the public version list at ui.oiloil.org and uploads nothing from your project. By default it only tells you about an update; it downloads and replaces nothing unless you explicitly ask it to update. Results are cached in `~/.local/state/oil/` (or `XDG_STATE_HOME` when set; `%LOCALAPPDATA%\oil\` on Windows). It needs Python 3. Set `OIL_NO_UPDATE_CHECK=1` to turn it off.
+<p align="center">
+  <a href="https://ui.oiloil.org/en/art-landing/?utm_source=github&utm_medium=referral&utm_campaign=readme-en&utm_content=pro-art-landing"><img src="./assets/readme/art-landing.webp" width="100%" alt="Oil Art Landing examples included with Oil UI Pro: Kova, Aperture, Helixa, Serre, Bryo, Quicksilver, Succin, and Duna desktop and mobile landing pages"></a>
+</p>
 
-## Use with
+**Pricing & install:** Oil UI Pro is a one-time purchase (**$19.99** with lifetime updates, 100 image-generation credits, `oil-art-landing` included free, and `oil-motion-effect` auto-installed). See **[current details & checkout at ui.oiloil.org/en/pro](https://ui.oiloil.org/en/pro/?utm_source=github&utm_medium=referral&utm_campaign=readme-en&utm_content=comparison-table-pro)**, or let your agent guide sign-in, payment, and setup:
 
-- [oil-motion](https://github.com/oil-oil/oil-motion): Turn generated videos or frame sequences into web animation controlled by scrolling or dragging, such as product teardowns or camera fly-throughs. Use it for a striking opening animation.
-- [oil-tone](https://github.com/oil-oil/oil-tone): Rewrites headings, descriptions and intro copy so they read naturally and clearly, in Chinese or English. Use it when the copy feels machine-written or awkward.
+```bash
+npx github:oil-oil/oil-cli install oil-ui-pro
+```
+
+---
+
+## Compatibility, Boundaries & Notes
+
+- **Compatible agents**: Claude Code, Cursor, Codex, Windsurf, Cline, Antigravity, OpenCode, GitHub Copilot, Roo Code, DeepSeek Harness ([dsh-oil-ui](https://github.com/oil-oil/dsh-oil-ui)), Kimi Code, Trae, and any `SKILL.md`-compatible agent.
+- **Runtime requirements**: Core workflow is host-neutral Markdown. Optional comparison generator (`scripts/build_explorer.py`) requires Python 3.10+; optional screenshot/media helpers require Node.js 22+ and local Chrome/Chromium/Edge.
+- **Scope**: Focused on UI/UX design, layout, and frontend polish. It does not rewrite backend APIs or unrelated business logic, and it leaves files untouched on read-only reviews.
+- **Version checks**: Checks `ui.oiloil.org`'s public version list at most once every 10 minutes and uploads nothing from your project. Notifies only—nothing is downloaded or replaced unless you explicitly ask to update. Cached in `~/.local/state/oil/` (`XDG_STATE_HOME` if set; `%LOCALAPPDATA%\oil\` on Windows); set `OIL_NO_UPDATE_CHECK=1` to disable.
+
+### Works well with
+
+- **[oil-tone](https://github.com/oil-oil/oil-tone)**: Rewrites headings, descriptions, and intro copy so they read naturally and clearly in English or Chinese.
+- **[Oil Studio](https://studio.oiloil.org/en/?utm_source=github&utm_medium=referral&utm_campaign=readme-en&utm_content=use-with-studio)**: Native Apple Silicon Mac screen recorder for auto-zoom UI product demo videos and transcript-based voice-over editing.
 
 ## License
 
