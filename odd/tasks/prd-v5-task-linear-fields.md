@@ -69,6 +69,17 @@ repository port (`domain/ports/task-repository.ts`) carry the new fields. The
 existing procedures keep their wire shape: a client that does not know about
 identifiers keeps working.
 
+S12. The identifier is stored normalized to uppercase. The unique index is
+case-sensitive, so without normalization `CRM-1` and `crm-1` are two different
+identifiers for the same user and the constraint of S4 stops protecting
+anything. `proj_key` already relies on the API for the same normalization.
+
+S13. The search configuration is a decision, not a default. `task_search` is
+built with the `simple` configuration, which keeps accents and applies no
+stemming: a search for "diseno" does not find "Diseño", and "facturas" does not
+find "factura". Either the configuration changes to `spanish` or the product
+accepts that and says so where a user can read it.
+
 S10. `list-tasks.ts:25-27` carries a comment claiming "El adapter aplica
 `ILIKE`" while `task-repository.ts:26-34` applies no search filter at all — the
 search runs in memory over the whole list. With `task_search` in place the
@@ -88,7 +99,10 @@ rows, and the API suite passes unmodified.
 | T3 | S9 | worker, after T1 — types, mapper, port, adapter | — |
 | T4 | S6, S7 | worker, after T3 — identifier assignment in the transaction | — |
 | T5 | S10 | inline, after T3 — the search filter and its comment | — |
-| T6 | S7, S11 | independent verifier — concurrency and reversibility | — |
+| T1b | S2, S3, S4, S11 | worker — the four regression tests the verifier named | — |
+| T6 | S7, S11 | independent verifier — concurrency and reversibility | T1 half done, L8 |
+| T7 | S12 | worker, with T4 — uppercase normalization of the identifier | — |
+| T8 | S13 | owner decision, then inline — the search configuration | — |
 
 ## Log
 
@@ -146,3 +160,22 @@ L7. The category of states that predate the migration is decided by
 -> `backlog`), because the order survives a rename and the name does not. A
 custom state outside the seeded order 1-3 becomes `backlog`; the rule is
 written in the migration's header docblock so it is discoverable from the file.
+
+L8. T1 was verified independently against a real database (commit `06444cf`)
+and by a native review (lineage `review-ab4295ee133edaeb`, lenses risk and
+reliability, approved). Verdict: S1, S2, S3, S4, S5 and the reversibility half
+of S11 all pass, proven by experiment and not by reading the code; the adapted
+011 test was proven non-vacuous (removing the helper makes it fail with
+`2BP01`, neutering 011's `down` makes its assertion bite). No blockers. The
+review's one finding, that the 011 test leaves the shared schema broken, was
+refuted. Four advisories became specs or tasks:
+- the unique index is case-sensitive, so `CRM-1` and `crm-1` coexist for one
+  user -> S12 and T7;
+- `task_search` uses the `simple` configuration: accents kept, no stemming, so
+  an unaccented query never finds an accented title -> S13 and T8;
+- `down` recreates `task_settings` empty, losing every user's counter, and
+  re-derives `tast_category` from `tast_order`, so a category the product had
+  set by hand silently reverts. Relevant to how T2 seeds the counter;
+- a manual `down` does not touch the Kysely ledger, so `migrateToLatest` will
+  not re-apply the migration. Shared with every other migration in the repo.
+The four regression tests the verifier named became T1b.
