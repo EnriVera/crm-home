@@ -95,10 +95,10 @@ claims a number it does not have.
 
 | ID | Specs | Route | Commit |
 | --- | --- | --- | --- |
-| T1 | S1, S2, S3, S13 | worker — the dashboard | — |
-| T2 | S4, S5 | worker — the three finance screens | — |
-| T3 | S6, S7, S12 | worker — the board | — |
-| T4 | S8, S9, S10, S11 | worker — the shell on a phone | — |
+| T1 | S1, S2, S3, S13 | worker — the dashboard | `f8a12a7` |
+| T2 | S4, S5 | worker — the three finance screens | `6e37070` |
+| T3 | S6, S7, S12 | worker — the board | `81ed558` |
+| T4 | S8, S9, S10, S11 | worker — the shell on a phone | `2fd7784` |
 | T5 | S15, S19 | worker, after T1-T4 — the skeletons | — |
 | T6 | S16, S17, S18 | worker, after T5 — the feedback and the motion | — |
 | T7 | S14 | inline — the license banner | — |
@@ -141,3 +141,35 @@ session said that, and the session mode chosen by the owner is `after`. The
 mode stays `after`; a worker may not infer a mode from the fact that it is
 implementing. Nothing it built depended on the difference, but the notice
 that tells the user which mode is active has to be true.
+
+L8. T1-T4 are committed. Nothing in this feature has been seen in a browser:
+the four workers were forbidden to start the dev server or run Playwright so
+they would not collide, so every layout decision is reasoned from the CSS and
+the unit contracts. T8 (real screens again) is the check that is still owed.
+
+L9. What the four workers found and did NOT fix, kept for the next session:
+- **the catalog** (`apps/web/i18n/i18n.config.ts`): the finance empty states
+  still invite in prose ("Cargá el primero"), `dashboard.newTask` still
+  carries the "+" the icon now draws, and `dashboard.recentEmpty`,
+  `dashboard.activityEmpty` and `dashboard.chart.empty` are now unused. The
+  proposed replacement copy states what appears there instead of repeating
+  the call to action.
+- **`use-dashboard.ts` hides the currencies it loads**: exposing them would
+  remove the two extra API calls the money fix pays.
+- **"Próximas tareas" lists the five most recently UPDATED tasks**, so the
+  title is wrong; `dashboard.recentTitle` ("Últimas tareas") already exists.
+- **The app contradicts DESIGN.md §4 and §8 in three places**: every card
+  carries `border border-border` where §4 asks for surface plus shadow; the
+  buttons are pills where §4 asks for 8 px; and the activity rows and the
+  category chip use a green icon tile, green outside the five uses of §1.
+  This is a decision for the whole app, not for one screen.
+- **`/clients` and `/config` still carry the triple invitation** (header
+  button, dashed tile, "Agregá el primero"). `/tasks` and the finance
+  screens are now consistent.
+- **With no account and no movement the currency symbol resolves to ""** and
+  the amount renders as a bare " 0". It needs a product decision on which
+  currency to assume.
+- **The dashboard's empty state is the only one in the app wrapped in a
+  card**; the others are a dashed line of text.
+- **`project` and `timer_run` are still deleted privately** by their own
+  suites instead of by the shared test cleanup.
