@@ -104,6 +104,8 @@ import { KyselyLoginRepository } from "../infrastructure/kysely/login-repository
 import { KyselySessionRepository } from "../infrastructure/kysely/session-repository";
 import { KyselyTaskRepository } from "../infrastructure/kysely/task-repository";
 import { KyselyTaskStateRepository } from "../infrastructure/kysely/task-state-repository";
+import { KyselyTaskSettingsRepository } from "../infrastructure/kysely/task-settings-repository";
+import { KyselyTaskIdentifierAssigner } from "../infrastructure/kysely/task-identifier";
 import { KyselyTransactionManager } from "../infrastructure/kysely/transaction-manager";
 import { KyselyTypeLookupRepository } from "../infrastructure/kysely/type-lookup-repository";
 import { KyselyUserRepository } from "../infrastructure/kysely/user-repository";
@@ -271,6 +273,12 @@ export function createCompositionRoot(
     // El gate `__attachment-not-in-composition.test.ts` rompe si lo cableamos.
     const taskRepository = new KyselyTaskRepository(db);
     const taskStateRepository = new KyselyTaskStateRepository(db);
+    // El reparto del número y el identificador de las tasks (S6/S6b).
+    const taskSettingsRepository = new KyselyTaskSettingsRepository(db);
+    const taskIdentifierAssigner = new KyselyTaskIdentifierAssigner({
+      db,
+      taskSettingsRepository,
+    });
     const clientLookupRepository = new KyselyClientLookupRepository(db);
     const clientRepository = new KyselyClientRepository(db);
     const incomeRepository = new KyselyIncomeRepository(db);
@@ -375,6 +383,10 @@ export function createCompositionRoot(
       taskStateRepository,
       idGenerator,
       clock,
+      // El reparto del número y el insert de la task son la misma
+      // transacción (S6).
+      transactionManager,
+      taskIdentifierAssigner,
     });
     const updateTask = new UpdateTask({ taskRepository });
     const moveTask = new MoveTask({

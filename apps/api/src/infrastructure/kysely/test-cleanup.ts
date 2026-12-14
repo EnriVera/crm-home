@@ -33,6 +33,10 @@ export async function cleanupAuthTables(db: Database): Promise<void> {
   await db.deleteFrom("transfer").execute();
   await db.deleteFrom("schedule").execute();
   await db.deleteFrom("accounts").execute();
+  // `task_settings` apunta a `"user"` (`task_settings_tase_user_id_fkey`):
+  // se borra antes que el usuario. Toda tabla que apunte a `"user"` tiene
+  // que entrar acá, en este orden, o el borrado del usuario falla.
+  await db.deleteFrom("task_settings").execute();
   await db.deleteFrom("user").execute();
 }
 
