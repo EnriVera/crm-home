@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { nextTick, reactive, ref, watch } from "vue";
+import { nextTick, onBeforeUnmount, onMounted, reactive, ref, watch } from "vue";
 import DragList from "~/shared/vendor/dnd/DragList.vue";
 import { sortColumns, type Task, type TaskColumn } from "~/domain/task/entities";
 import { dataColorVar } from "~/domain/config/entities";
@@ -7,14 +7,23 @@ import TaskCard from "~/ui/molecules/task-card.vue";
 import { PhPlus } from "~/shared/vendor/icons";
 
 /**
- * KanbanBoard (PRD-v4 §8.4): one column per task state, drag & drop
- * between and inside columns via vue-draggable-plus (the vendor wrapper
- * rule points at `vendor/dnd/` for this library — see tasks.vue, which
- * is the only consumer and keeps the import surface reviewed).
+ * The board of /tasks (PRD-v4 §8.4): one column per task state, drag & drop
+ * between and inside columns via vue-draggable-plus (the vendor wrapper rule
+ * points at `vendor/dnd/` for this library — the tasks screen is the only
+ * consumer and keeps the import surface reviewed).
  *
  * The board is a controlled view: the drag mutates local copies for the
  * visual, then emits `move` with the semantic intent; the parent applies
  * it optimistically and the resynced board flows back down.
+ *
+ * Geometry (design audit 003, S6 and S7):
+ * - The drop list keeps the 128 px of a full board (`min-h-32`) and the
+ *   empty column shows its hint INSIDE that area: the drop zone of an
+ *   empty column IS the dashed box, so an empty board reads as empty and
+ *   not as broken.
+ * - The columns share the width the board has, one share each, with a
+ *   floor of 224 px so a card never gets too narrow to read. Below the
+ *   desktop breakpoint the board scrolls sideways, one column at a time.
  *
  * Motion (PRD-v4 §11.5 #5/#6): the dragged card lifts (shadow + ring +
  * scale) and settles back on drop.
@@ -62,11 +71,19 @@ watch(
     for (const column of props.columns) {
       local[column.id] = [...(board.get(column.id) ?? [])];
     }
+    // The columns changed: the board may have grown or shrunk, so the
+    // scroll hint has to be read again.
+    void nextTick(updateScrollState);
   },
   { immediate: true, deep: true },
 );
 
 const orderedColumns = () => sortColumns(props.columns);
+
+/** Whether a column holds no task: it shows its hint inside the drop zone. */
+function isEmpty(columnId: string): boolean {
+  return (local[columnId] ?? []).length === 0;
+}
 
 interface DragEndEvent {
   item: HTMLElement;
@@ -110,14 +127,57 @@ function onEnd(event: DragEndEvent) {
     epoch.value += 1;
   });
 }
+
+/**
+ * The scroller of the board and what is still out of sight.
+ *
+ * On a phone the board scrolls sideways: the edge that has more board
+ * fades out, so the cut of a column reads as "there is more" and not as
+ * a broken line of text (design audit 003, S12).
+ */
+const scroller = ref<HTMLElement | null>(null);
+const canScrollLeft = ref(false);
+const canScrollRight = ref(false);
+
+function updateScrollState() {
+  const element = scroller.value;
+  if (!element) return;
+  canScrollLeft.value = element.scrollLeft > 1;
+  canScrollRight.value =
+    element.scrollLeft + element.clientWidth < element.scrollWidth - 1;
+}
+
+function onWindowResize() {
+  // The layout of the columns follows the window, so the hint is read
+  // after the browser reflowed.
+  requestAnimationFrame(updateScrollState);
+}
+
+onMounted(() => {
+  updateScrollState();
+  window.addEventListener("resize", onWindowResize);
+});
+
+onBeforeUnmount(() => {
+  window.removeEventListener("resize", onWindowResize);
+});
 </script>
 
 <template>
-  <div class="flex items-start gap-4 overflow-x-auto pb-4">
+  <div
+    ref="scroller"
+    class="flex snap-x snap-proximity items-start gap-4 overflow-x-auto pb-4"
+    :class="{
+      'board-fade-left': canScrollLeft,
+      'board-fade-right': canScrollRight,
+    }"
+    data-testid="kanban-board"
+    @scroll="updateScrollState"
+  >
     <section
       v-for="column in orderedColumns()"
       :key="`${column.id}:${epoch}`"
-      class="flex w-72 shrink-0 flex-col"
+      class="flex w-72 shrink-0 snap-start flex-col lg:w-auto lg:min-w-[14rem] lg:flex-1"
       :data-state-id="column.id"
       :data-testid="`kanban-column-${column.id}`"
     >
@@ -147,30 +207,41 @@ function onEnd(event: DragEndEvent) {
         </button>
       </header>
 
-      <DragList
-        v-model="local[column.id]!"
-        group="tasks"
-        class="flex min-h-32 flex-col gap-3 rounded-[var(--radius)] p-1"
-        :data-testid="`kanban-drop-${column.id}`"
-        @end="onEnd"
-      >
-        <template #item="{ item }">
-          <TaskCard
-            :task="item"
-            :client-name="item.clientId ? (clientNameById.get(item.clientId) ?? null) : null"
-            :category-name="item.categoryId ? (categoryNameById.get(item.categoryId) ?? null) : null"
-            :category-color="item.categoryId ? (categoryColorById?.get(item.categoryId) ?? null) : null"
-            @open="emit('open', $event)"
-          />
-        </template>
-      </DragList>
+      <!--
+        The drop zone and the empty hint share ONE cell: the hint sits on
+        top of the drop list (it does not take the pointer, so the list
+        still receives the drop) and the area it lives in is the dashed
+        box of the empty column. The space of a full board is never dead
+        space between the header and the drop zone.
+      -->
+      <div class="board-cell">
+        <DragList
+          v-model="local[column.id]!"
+          group="tasks"
+          class="flex min-h-32 flex-col gap-3 rounded-[var(--radius)] p-1"
+          :class="isEmpty(column.id) ? 'border border-dashed border-border' : ''"
+          :data-testid="`kanban-drop-${column.id}`"
+          @end="onEnd"
+        >
+          <template #item="{ item }">
+            <TaskCard
+              :task="item"
+              :client-name="item.clientId ? (clientNameById.get(item.clientId) ?? null) : null"
+              :category-name="item.categoryId ? (categoryNameById.get(item.categoryId) ?? null) : null"
+              :category-color="item.categoryId ? (categoryColorById?.get(item.categoryId) ?? null) : null"
+              @open="emit('open', $event)"
+            />
+          </template>
+        </DragList>
 
-      <p
-        v-if="(local[column.id] ?? []).length === 0"
-        class="rounded-[var(--radius)] border border-dashed border-border px-3 py-6 text-center text-xs text-text-2"
-      >
-        {{ t("tasks.emptyColumn") }}
-      </p>
+        <p
+          v-if="isEmpty(column.id)"
+          class="board-cell-hint px-3 text-center text-xs text-text-2"
+          :data-testid="`kanban-empty-${column.id}`"
+        >
+          {{ t("tasks.emptyColumn") }}
+        </p>
+      </div>
     </section>
   </div>
 </template>
@@ -186,5 +257,77 @@ function onEnd(event: DragEndEvent) {
   box-shadow: var(--shadow-elevation);
   outline: 2px solid var(--color-primary-300);
   outline-offset: 1px;
+}
+
+/*
+ * The cell of the drop zone: the drop list and the empty hint occupy it
+ * together, so the hint of an empty column lives inside the drop zone
+ * instead of under it.
+ */
+.board-cell {
+  display: grid;
+}
+
+.board-cell > * {
+  grid-area: 1 / 1;
+}
+
+/*
+ * The hint does not take the pointer: the drop lands on the list that
+ * lives under it.
+ */
+.board-cell-hint {
+  pointer-events: none;
+  align-self: center;
+  justify-self: center;
+  max-width: 90%;
+}
+
+/*
+ * The edge of the board that has more board fades out, so a column cut
+ * by the edge of a phone reads as "there is more" and not as a broken
+ * word. The mask paints no color of its own: it only takes the alpha
+ * of what is under it.
+ */
+.board-fade-left {
+  -webkit-mask-image: linear-gradient(
+    to right,
+    transparent 0,
+    #000 32px,
+    #000 100%
+  );
+  mask-image: linear-gradient(to right, transparent 0, #000 32px, #000 100%);
+}
+
+.board-fade-right {
+  -webkit-mask-image: linear-gradient(
+    to right,
+    #000 0,
+    #000 calc(100% - 32px),
+    transparent 100%
+  );
+  mask-image: linear-gradient(
+    to right,
+    #000 0,
+    #000 calc(100% - 32px),
+    transparent 100%
+  );
+}
+
+.board-fade-left.board-fade-right {
+  -webkit-mask-image: linear-gradient(
+    to right,
+    transparent 0,
+    #000 32px,
+    #000 calc(100% - 32px),
+    transparent 100%
+  );
+  mask-image: linear-gradient(
+    to right,
+    transparent 0,
+    #000 32px,
+    #000 calc(100% - 32px),
+    transparent 100%
+  );
 }
 </style>

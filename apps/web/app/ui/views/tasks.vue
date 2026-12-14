@@ -335,7 +335,7 @@ function categoryColor(task: Task): string | null {
         <div
           v-for="n in 3"
           :key="n"
-          class="h-64 w-72 shrink-0 animate-pulse rounded-[var(--radius)] bg-surface-2"
+          class="h-64 w-72 shrink-0 animate-pulse rounded-[var(--radius)] bg-surface-2 lg:w-auto lg:min-w-[14rem] lg:flex-1"
         />
       </div>
       <KanbanBoard
