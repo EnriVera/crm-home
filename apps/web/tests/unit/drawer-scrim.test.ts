@@ -174,10 +174,15 @@ describe("el scrim del drawer (F47)", () => {
   });
 
   it("el velo se pinta con el token y no con un color fijo", () => {
-    // The veil names the token of `tokens.css`: there is no colour
-    // written in the markup.
-    expect(EDIT_DRAWER_SOURCE).toContain("var(--scrim)");
+    // The veil paints the semantic utility of the token of `tokens.css`
+    // (`--color-scrim: var(--scrim)` in `main.css`): no colour is written
+    // in the markup, and no arbitrary value stands in for the utility.
+    expect(EDIT_DRAWER_SOURCE).toContain("bg-scrim");
     expect(EDIT_DRAWER_SOURCE).not.toContain("bg-black");
+    expect(EDIT_DRAWER_SOURCE).not.toContain("bg-[var(--scrim)]");
+    expect(
+      readFileSync(resolve(process.cwd(), "app/assets/css/main.css"), "utf8"),
+    ).toContain("--color-scrim: var(--scrim)");
   });
 
   /**

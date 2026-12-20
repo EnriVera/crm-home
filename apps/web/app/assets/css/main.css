@@ -46,6 +46,7 @@
   --color-error-foreground: var(--error-foreground);
   --color-warning: var(--warning);
   --color-rule: var(--rule);
+  --color-scrim: var(--scrim);
   /* No `success` token on purpose (T4): the accent is green (D1) and the
      semantic source declares no success token, so the old alias painted a
      success message with the accent and with the active state. The one call

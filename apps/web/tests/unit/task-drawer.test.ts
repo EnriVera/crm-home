@@ -454,7 +454,7 @@ describe("task-drawer", () => {
     expect(panel.className).toContain("inset-y-0");
 
     const overlay = await screen.findByTestId("drawer-overlay");
-    expect(overlay.className).toContain("bg-[var(--scrim)]");
+    expect(overlay.className).toContain("bg-scrim");
     expect(overlay.className).not.toContain("bg-black");
   });
 });

@@ -210,7 +210,7 @@ describe("edit-drawer", () => {
 
       // The veil paints the token of `tokens.css`: the class names it,
       // there is no colour written in the markup.
-      expect(overlay.className).toContain("bg-[var(--scrim)]");
+      expect(overlay.className).toContain("bg-scrim");
       expect(overlay.className).not.toContain("bg-black");
     });
 

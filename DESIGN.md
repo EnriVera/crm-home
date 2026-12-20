@@ -333,8 +333,8 @@ tales.
 
 - **Ningún color fuera de `tokens.css`.** No hay literales de color (hex, `rgb()`,
   `hsl()`, `oklch()`) en ningún `.vue`; el único hex de un `.vue` está dentro de un
-  comentario, en `finance-bars.vue`. Queda una excepción viva: el scrim del drawer es
-  `bg-black/40` (`edit-drawer.vue:178`), que no es un token. No hay regla de lint que
+  comentario, en `finance-bars.vue`. El scrim del drawer era la última excepción viva
+  (`bg-black/40`); hoy es `--scrim`, pintado con `bg-scrim`. No hay regla de lint que
   sostenga este ban: es convención más la guarda de alias.
 - **Ninguna utilidad de alias legacy** (`bg-accent`, `text-text`, `divide-border`…):
   Guard 3 de `eslint.config.ts` y `tests/unit/token-aliases.test.ts`, con el `ignores`
@@ -474,15 +474,14 @@ los runs del timer que apuntan a ella.
 Esto no es una regla: es la lista de lo que el código todavía no hace, para que nadie lo
 lea como si existiera.
 
-- **El vocabulario plano de filas.** No existen `<Button>`, `<SearchInput>`,
-  `<ViewSwitcher>` ni `<RecordRow>`; las cinco listas están escritas a mano.
+- **El vocabulario de filas no llega a las grillas**: `client-card.vue` y
+  `config-card.vue` siguen con sus botones de editar y borrar escritos a mano.
 - **La densidad**: los filtros de `/time` siguen en línea y no en popovers, `/tasks`
   conserva su toolbar de dos filas y el drawer no llega a ras.
 - **La regla de foco todavía no es de toda la app**: `tasks.vue:448` y los botones de los
   once archivos de §11 que siguen sin el patrón.
-- **"Ningún color fuera de `tokens.css`"** no tiene regla de lint; sobrevive un
-  `bg-black/40` en el scrim de `edit-drawer.vue`.
-- **`app-topbar.vue` documenta un atajo `[`** que ningún binding registra.
+- **"Ningún color fuera de `tokens.css`"** no tiene regla de lint. El scrim del drawer
+  ya es un token (`--scrim`) y no quedan excepciones conocidas.
 - **El acento de `PRODUCT.md`**: ese archivo sigue nombrando `#16a34a` como referencia
   del verde claro. El valor real es `#166534` (§2.5).
 

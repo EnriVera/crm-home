@@ -14,7 +14,7 @@ import ViewSwitcher from "~/ui/molecules/view-switcher.vue";
  * module keeps its own card design.
  *
  * The toolbar is made of the shared molecules (T9, S1): `search-input.vue`
- * and `view-switcher.vue`. The focus ring of those controls is the one of the repo: `focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus`.
+ * and `view-switcher.vue`, which own the focus ring of the repo.
  */
 const props = withDefaults(
   defineProps<{

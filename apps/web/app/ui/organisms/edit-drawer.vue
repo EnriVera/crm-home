@@ -13,7 +13,7 @@ import { PhX } from "~/shared/vendor/icons";
  * The panel is a place you went to, not a card over the page (F9, T10): it
  * has no radius and no shadow, and the hairline of its left edge is the
  * only boundary it needs. The veil behind it is a token (`--scrim` of
- * `tokens.css`), painted with `bg-[var(--scrim)]`: the semantic set of
+ * `tokens.css`), painted with `bg-scrim`: the semantic set of
  * `main.css` maps the tokens of the app into the theme of Tailwind under
  * their semantic names (`bg-surface`, `bg-zone`, ...) and the scrim is not
  * in that map yet.
@@ -184,7 +184,7 @@ function startResize(event: PointerEvent) {
     <Transition name="drawer-overlay">
       <div
         v-if="open"
-        class="fixed inset-0 z-40 bg-[var(--scrim)]"
+        class="fixed inset-0 z-40 bg-scrim"
         data-testid="drawer-overlay"
         @click="close"
       />

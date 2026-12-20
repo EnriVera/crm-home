@@ -41,7 +41,12 @@ const FINANCE_DRAWERS = [
 
 /** The surfaces of this task, relative to `apps/web`. */
 const OWNED_SOURCES = [
-  "app/ui/organisms/base-view.vue",
+  // The ring of the shared field and switcher lives in the molecules since
+  // the row vocabulary landed; base-view.vue only composes them, so it has no
+  // focusable control of its own to own.
+  "app/ui/molecules/search-input.vue",
+  "app/ui/molecules/view-switcher.vue",
+  "app/ui/molecules/button.vue",
   "app/ui/molecules/timer-bar.vue",
   "app/ui/organisms/client-drawer.vue",
   "app/ui/organisms/edit-drawer.vue",

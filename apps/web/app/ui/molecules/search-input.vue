@@ -10,7 +10,7 @@ import { PhMagnifyingGlass } from "~/shared/vendor/icons";
  * keyboard sees are written once.
  *
  * The ring is the pattern of the repo (F43): a keyboard user has to see
- * where the caret is, and `outline-none` would paint nothing.
+ * where the caret is, and a field that switches its ring off paints nothing.
  */
 defineProps<{
   /** The text of the field. */
