@@ -260,7 +260,14 @@ describe("time view", () => {
     await waitFor(() => expect(stopMock).toHaveBeenCalledTimes(1));
   });
   it("draws the day rail with the sessions of today", async () => {
-    const now = Date.now();
+    // The sessions must fall inside today whatever the hour the suite runs at,
+    // and `now - 5h` crosses midnight before 05:00. Anchor the clock to at
+    // least 06:00 of the local day so every offset below stays in the day the
+    // rail draws. (The sandbox runs UTC and the host does not: a test that
+    // only passes in one of the two is a broken test.)
+    const dayStart = new Date();
+    dayStart.setHours(0, 0, 0, 0);
+    const now = Math.max(Date.now(), dayStart.getTime() + 6 * 3_600_000);
     state.history.value = [
       {
         id: "r9",
@@ -286,6 +293,62 @@ describe("time view", () => {
     // The two lists of the screen are one: the rail and the sessions of the day.
     expect(screen.getAllByTestId("time-row")).toHaveLength(1);
     expect(screen.getAllByTestId("time-row")[0]?.textContent).toContain(
+      "Auditoría web",
+    );
+  });
+
+  it("keeps the search on screen and it still narrows the rail", async () => {
+    // The sessions must fall inside today whatever the hour the suite runs at,
+    // and `now - 5h` crosses midnight before 05:00. Anchor the clock to at
+    // least 06:00 of the local day so every offset below stays in the day the
+    // rail draws. (The sandbox runs UTC and the host does not: a test that
+    // only passes in one of the two is a broken test.)
+    const dayStart = new Date();
+    dayStart.setHours(0, 0, 0, 0);
+    const now = Math.max(Date.now(), dayStart.getTime() + 6 * 3_600_000);
+    state.history.value = [
+      {
+        id: "r9",
+        title: "Auditoría web",
+        taskId: "task-1",
+        clientId: "c1",
+        typeId: "t1",
+        categoryId: "k1",
+        start: new Date(now - 2 * 3_600_000),
+        end: new Date(now - 3_600_000),
+        durationSeconds: 3600,
+        origin: "manual",
+        lastHeartbeat: null,
+      },
+      {
+        id: "r10",
+        title: "Logo de Acme",
+        taskId: "task-2",
+        clientId: "c2",
+        typeId: "t2",
+        categoryId: "k2",
+        start: new Date(now - 5 * 3_600_000),
+        end: new Date(now - 4 * 3_600_000),
+        durationSeconds: 3600,
+        origin: "manual",
+        lastHeartbeat: null,
+      },
+    ];
+
+    render(TimeView);
+
+    // The search is the one control people reach for: it stays on screen
+    // and it cuts the rail of the day.
+    const search = screen.getByTestId("detail-search");
+    expect(search).toBeDefined();
+    expect(screen.getAllByTestId("time-rail-block")).toHaveLength(2);
+
+    await fireEvent.update(search, "Auditoría");
+
+    await waitFor(() =>
+      expect(screen.getAllByTestId("time-rail-block")).toHaveLength(1),
+    );
+    expect(screen.getAllByTestId("time-rail-block")[0]?.textContent).toContain(
       "Auditoría web",
     );
   });

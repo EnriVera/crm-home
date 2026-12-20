@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, ref, watch } from "vue";
+import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue";
 import {
   filterRuns,
   formatDay,
@@ -12,11 +12,16 @@ import { railTypeTotals, useTimeRail } from "~/composables/use-time-rail";
 import { useTimer } from "~/shared/composables/use-timer";
 import { useTimeFilters } from "~/shared/composables/use-time-filters";
 import { announce } from "~/shared/composables/use-announcer";
+import { useKeymap } from "~/composables/use-keymap";
 import { listTasks } from "~/infrastructure/task/orpc-task";
 import TimerBar from "~/ui/molecules/timer-bar.vue";
 import TimeRail from "~/ui/molecules/time-rail.vue";
 import TimeDonut from "~/ui/organisms/time-donut.vue";
-import { PhArrowCounterClockwise, PhPlay } from "~/shared/vendor/icons";
+import {
+  PhArrowCounterClockwise,
+  PhPlay,
+  PhSlidersHorizontal,
+} from "~/shared/vendor/icons";
 
 /**
  * /time: the timer and the day as a spatial object (S3, PRD-v4 §8.5).
@@ -103,6 +108,79 @@ const detailTaskId = ref<string | null>(null);
 // knows the search, the type, the category and the task, not the client.
 const detailClientId = ref<string | null>(null);
 
+/**
+ * The popover of the filters (T14, F31, D4).
+ *
+ * The subject of the screen is the day, so the four selects that cut it go
+ * behind one trigger, the way /tasks does it. The search stays on screen:
+ * it is the control people reach for.
+ *
+ * The scope of the popover is active only while it is open: an Escape that
+ * arrives while it was closed belongs to the screen, not to a popover
+ * nobody sees.
+ */
+const FILTER_SCOPE = "time";
+
+const filterOpen = ref(false);
+const filterRoot = ref<HTMLElement | null>(null);
+const filterTrigger = ref<HTMLButtonElement | null>(null);
+
+/** How many filters are on: the badge of the trigger of the popover. */
+const activeFilters = computed(
+  () =>
+    [detailTypeId, detailCategoryId, detailTaskId, detailClientId].filter(
+      (filter) => filter.value !== null,
+    ).length,
+);
+
+/**
+ * A click outside the popover closes it.
+ *
+ * The listener lives only while the popover is open: a listener that is
+ * always on would run on every click of the screen to do nothing.
+ */
+function onPointerDownOutside(event: PointerEvent) {
+  const root = filterRoot.value;
+  if (!root) return;
+  if (event.target instanceof Node && root.contains(event.target)) return;
+  filterOpen.value = false;
+}
+
+watch(filterOpen, (isOpen) => {
+  if (typeof document === "undefined") return;
+  if (isOpen) {
+    document.addEventListener("pointerdown", onPointerDownOutside);
+    return;
+  }
+  document.removeEventListener("pointerdown", onPointerDownOutside);
+});
+
+onBeforeUnmount(() => {
+  if (typeof document === "undefined") return;
+  document.removeEventListener("pointerdown", onPointerDownOutside);
+});
+
+/**
+ * The popover closes with Escape, in a scope of its own that is only
+ * active while it is open. The focus goes back to the trigger: a keyboard
+ * user that closed the popover must not be left with nowhere to go.
+ */
+useKeymap(
+  [
+    {
+      key: "Escape",
+      scope: FILTER_SCOPE,
+      description: t("shortcuts.time.closeFilter"),
+      handler: (event) => {
+        event.preventDefault();
+        filterOpen.value = false;
+        filterTrigger.value?.focus();
+      },
+    },
+  ],
+  { scope: () => (filterOpen.value ? FILTER_SCOPE : null) },
+);
+
 onMounted(async () => {
   await sync();
   await loadFilters();
@@ -137,10 +215,13 @@ const visibleBlocks = computed(() => {
 });
 
 // The rail changes under the eyes of the reader and the select only says
-// which client was picked, so the count of what is left is announced.
-watch(detailClientId, () => {
-  announce(t("time.detail.matching", { count: visibleBlocks.value.length }));
-});
+// which one was picked, so the count of what is left is announced.
+watch(
+  [detailTypeId, detailCategoryId, detailTaskId, detailClientId],
+  () => {
+    announce(t("time.detail.matching", { count: visibleBlocks.value.length }));
+  },
+);
 
 /** The seconds of the day the rail draws. */
 const dayTotalSeconds = computed(() =>
@@ -406,6 +487,10 @@ async function startRun(item: TimerRun, context: StartContext) {
         </div>
       </div>
 
+      <!--
+        The search stays on screen and the other four filters go behind one
+        trigger (T14, F31, D4): the subject of the screen is the day.
+      -->
       <div class="mt-4 flex flex-wrap items-center gap-2">
         <input
           v-model="detailSearch"
@@ -415,52 +500,88 @@ async function startRun(item: TimerRun, context: StartContext) {
           class="h-8 w-full max-w-48 rounded-md border border-rule bg-surface px-3 text-sm text-text-primary transition-colors placeholder:text-text-secondary focus:border-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
           data-testid="detail-search"
         />
-        <select
-          v-model="detailTypeId"
-          class="h-8 rounded-md border border-rule bg-surface px-3 text-sm text-text-primary transition-colors focus:border-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
-          :aria-label="t('time.detail.allTypes')"
-          data-testid="detail-type-filter"
-        >
-          <option :value="null">{{ t("time.detail.allTypes") }}</option>
-          <option v-for="[id, name] in typeNames" :key="id" :value="id">
-            {{ name }}
-          </option>
-        </select>
-        <select
-          v-model="detailCategoryId"
-          class="h-8 rounded-md border border-rule bg-surface px-3 text-sm text-text-primary transition-colors focus:border-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
-          :aria-label="t('time.detail.allCategories')"
-          data-testid="detail-category-filter"
-        >
-          <option :value="null">
-            {{ t("time.detail.allCategories") }}
-          </option>
-          <option v-for="[id, name] in categoryNames" :key="id" :value="id">
-            {{ name }}
-          </option>
-        </select>
-        <select
-          v-model="detailTaskId"
-          class="h-8 rounded-md border border-rule bg-surface px-3 text-sm text-text-primary transition-colors focus:border-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
-          :aria-label="t('time.detail.allTasks')"
-          data-testid="detail-task-filter"
-        >
-          <option :value="null">{{ t("time.detail.allTasks") }}</option>
-          <option v-for="task in taskList" :key="task.id" :value="task.id">
-            {{ task.title }}
-          </option>
-        </select>
-        <select
-          v-model="detailClientId"
-          class="h-8 rounded-md border border-rule bg-surface px-3 text-sm text-text-primary transition-colors focus:border-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
-          :aria-label="t('time.detail.allClients')"
-          data-testid="detail-client-filter"
-        >
-          <option :value="null">{{ t("time.detail.allClients") }}</option>
-          <option v-for="[id, name] in clientNames" :key="id" :value="id">
-            {{ name }}
-          </option>
-        </select>
+
+        <div ref="filterRoot" class="relative">
+          <button
+            ref="filterTrigger"
+            type="button"
+            class="inline-flex h-8 items-center gap-1.5 rounded-md border border-rule px-2 text-xs text-text-secondary transition-colors hover:bg-zone hover:text-text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
+            :aria-expanded="filterOpen"
+            aria-controls="time-filter-panel"
+            data-testid="time-filter-trigger"
+            @click="filterOpen = !filterOpen"
+          >
+            <PhSlidersHorizontal :size="16" aria-hidden="true" />
+            {{ t("time.detail.filterTrigger") }}
+            <span
+              v-if="activeFilters > 0"
+              class="rounded-full bg-primary-subtle px-1.5 text-xs font-medium tabular-nums text-primary-text"
+              data-testid="time-filter-badge"
+            >
+              {{ activeFilters }}
+            </span>
+          </button>
+
+          <!--
+            The panel stays in the document and hides itself: the four
+            filters are the same four whether the popover is open or closed.
+          -->
+          <div
+            v-show="filterOpen"
+            id="time-filter-panel"
+            class="absolute left-0 z-20 mt-2 flex w-56 max-w-[90vw] flex-col gap-2 rounded-[var(--radius)] border border-rule bg-surface p-2 shadow-lg"
+            role="group"
+            :aria-label="t('time.detail.filterLabel')"
+            data-testid="time-filter-panel"
+          >
+            <select
+              v-model="detailTypeId"
+              class="h-8 w-full rounded-md border border-rule bg-surface px-3 text-sm text-text-primary transition-colors focus:border-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
+              :aria-label="t('time.detail.allTypes')"
+              data-testid="detail-type-filter"
+            >
+              <option :value="null">{{ t("time.detail.allTypes") }}</option>
+              <option v-for="[id, name] in typeNames" :key="id" :value="id">
+                {{ name }}
+              </option>
+            </select>
+            <select
+              v-model="detailCategoryId"
+              class="h-8 w-full rounded-md border border-rule bg-surface px-3 text-sm text-text-primary transition-colors focus:border-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
+              :aria-label="t('time.detail.allCategories')"
+              data-testid="detail-category-filter"
+            >
+              <option :value="null">
+                {{ t("time.detail.allCategories") }}
+              </option>
+              <option v-for="[id, name] in categoryNames" :key="id" :value="id">
+                {{ name }}
+              </option>
+            </select>
+            <select
+              v-model="detailTaskId"
+              class="h-8 w-full rounded-md border border-rule bg-surface px-3 text-sm text-text-primary transition-colors focus:border-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
+              :aria-label="t('time.detail.allTasks')"
+              data-testid="detail-task-filter"
+            >
+              <option :value="null">{{ t("time.detail.allTasks") }}</option>
+              <option v-for="task in taskList" :key="task.id" :value="task.id">
+                {{ task.title }}
+              </option>
+            </select>
+            <select
+              v-model="detailClientId"
+              class="h-8 w-full rounded-md border border-rule bg-surface px-3 text-sm text-text-primary transition-colors focus:border-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
+              :aria-label="t('time.detail.allClients')"
+              data-testid="detail-client-filter"
+            >
+              <option :value="null">{{ t("time.detail.allClients") }}</option>
+              <option v-for="[id, name] in clientNames" :key="id" :value="id">
+                {{ name }}
+              </option>
+            </select>
+          </div>
+        </div>
       </div>
 
       <p

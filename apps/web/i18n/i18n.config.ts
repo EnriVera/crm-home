@@ -380,6 +380,10 @@ export default defineI18nConfig(() => ({
           allCategories: "Todas las categorías",
           allTasks: "Todas las tareas",
           allClients: "Todos los clientes",
+          // The filters of the day live behind one trigger (T14, F31): the
+          // search stays on screen and the four selects go inside.
+          filterTrigger: "Filtrar",
+          filterLabel: "Filtrar las ejecuciones",
           matching: "{count} ejecuciones coinciden con el filtro.",
           empty: "Ninguna ejecución coincide con los filtros.",
         },
@@ -699,6 +703,7 @@ export default defineI18nConfig(() => ({
           global: "Global",
           tasks: "Tareas",
           kanban: "Tablero",
+          time: "Timer",
         },
         tasks: {
           new: "Crear una tarea",
@@ -710,6 +715,9 @@ export default defineI18nConfig(() => ({
           down: "Bajar la tarjeta dentro de la columna",
           left: "Mover la tarjeta a la columna de la izquierda",
           right: "Mover la tarjeta a la columna de la derecha",
+        },
+        time: {
+          closeFilter: "Cerrar el popover de filtros",
         },
       },
       // The first-run coachmarks (F59, T15): the words of the hints that
