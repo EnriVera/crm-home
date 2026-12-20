@@ -393,6 +393,27 @@ the change asks for, and commit **that task's files only** — other writers are
 live, so stage explicit paths, never `git add -A`. Then `./lf sync` so the Store
 `main` matches the commit you just made.
 
+**Never delete generated output from a branch to dodge a conflict.** `lf run`
+commits the sandbox workspace, so after any test run a branch carries
+`apps/web/.nuxt` and `node_modules`. Removing them with `fs rm` before `land`
+looks like the tidy way out of an add/add conflict and is a trap: the merge reads
+it as a deletion and **`main` loses them**, so every branch forked afterwards
+fails with `[TSCONFIG_ERROR] .nuxt/tsconfig.json` and no test can run. That
+happened twice in one session. The right route is `/.lww` on `main` for the
+regenerable paths, written once and published with `ship` (so nothing reaches
+the repo folder):
+
+```bash
+./lf fork task-lww-rules
+printf '/apps/web/.nuxt\n/apps/web/node_modules\n' > /tmp/lww.txt
+./lf fs write task-lww-rules /.lww --from /tmp/lww.txt
+./lf ship task-lww-rules "lww: generated output is regenerable"
+```
+
+`land` then resolves those paths by modification time instead of refusing. If
+`main` already lost them, restore with a fork + `bun install && bunx nuxt prepare`
++ `ship`.
+
 ### 5. When a worker dies mid-flight
 
 A killed or interrupted writer may have written half a change. The branch keeps
