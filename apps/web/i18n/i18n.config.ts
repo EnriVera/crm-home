@@ -444,6 +444,12 @@ export default defineI18nConfig(() => ({
           semana: "Esta semana",
           sinFecha: "Sin fecha",
         },
+        // The keyboard of the board (T7, F4): what the live region says
+        // when a card moves with the arrows.
+        keyboard: {
+          moved: "{title} ahora está en {column}, posición {position} de {total}",
+          edge: "{title} ya está en el límite del tablero",
+        },
       },
       incomes: {
         title: "Ingresos",
@@ -609,6 +615,29 @@ export default defineI18nConfig(() => ({
         title: "Página no encontrada",
         body: "La dirección no corresponde a ninguna pantalla.",
         back: "Volver al panel",
+      },
+      // The keyboard layer (T7, F3): the descriptions the sheet of `?`
+      // lists, and the names of the scopes it groups them by.
+      shortcuts: {
+        title: "Atajos de teclado",
+        open: "Abrir o cerrar la hoja de atajos",
+        close: "Cerrar la hoja de atajos",
+        empty: "Todavía no hay atajos registrados.",
+        scopes: {
+          global: "Global",
+          tasks: "Tareas",
+          kanban: "Tablero",
+        },
+        tasks: {
+          new: "Crear una tarea",
+          search: "Buscar tareas",
+        },
+        kanban: {
+          up: "Subir la tarjeta dentro de la columna",
+          down: "Bajar la tarjeta dentro de la columna",
+          left: "Mover la tarjeta a la columna de la izquierda",
+          right: "Mover la tarjeta a la columna de la derecha",
+        },
       },
       common: {
         loading: "Cargando…",

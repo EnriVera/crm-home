@@ -15,6 +15,7 @@ import BaseView from "~/ui/organisms/base-view.vue";
 import KanbanBoard from "~/ui/organisms/kanban-board.vue";
 import TaskDrawer from "~/ui/organisms/task-drawer.vue";
 import TaskCard from "~/ui/molecules/task-card.vue";
+import { useKeymap } from "~/composables/use-keymap";
 import { useToast } from "~/composables/use-toast";
 import { useAnnouncer } from "~/shared/composables/use-announcer";
 import {
@@ -55,6 +56,7 @@ type DueFilter = NonNullable<SearchParams<"tasks">["due"]>;
 const search = ref("");
 const saving = ref(false);
 const drawerError = ref<string | null>(null);
+const searchInput = ref<HTMLInputElement | null>(null);
 
 const view = computed<ViewMode>(() => params.value.view ?? "kanban");
 
@@ -268,6 +270,40 @@ async function onMove(payload: {
   }
 }
 
+/**
+ * The shortcuts of the screen (T7, F3).
+ *
+ * They live in the scope of /tasks: the sheet of `?` lists them next to
+ * the ones of the board, and the field guard of the layer keeps them
+ * from stealing a keystroke while the search box or the drawer is typed
+ * into. A drawer that is open has the focus, so the screen does not
+ * create a second task on top of it.
+ */
+useKeymap(
+  [
+    {
+      key: "n",
+      scope: "tasks",
+      description: t("shortcuts.tasks.new"),
+      handler: (event) => {
+        if (drawerOpen.value) return;
+        event.preventDefault();
+        openCreate();
+      },
+    },
+    {
+      key: "/",
+      scope: "tasks",
+      description: t("shortcuts.tasks.search"),
+      handler: (event) => {
+        event.preventDefault();
+        searchInput.value?.focus();
+      },
+    },
+  ],
+  { scope: "tasks" },
+);
+
 function clientName(task: Task): string | null {
   return task.clientId ? (clientNameById.value.get(task.clientId) ?? null) : null;
 }
@@ -320,6 +356,7 @@ function categoryColor(task: Task): string | null {
           class="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-text-secondary"
         />
         <input
+          ref="searchInput"
           v-model="search"
           type="search"
           :placeholder="t('tasks.search')"

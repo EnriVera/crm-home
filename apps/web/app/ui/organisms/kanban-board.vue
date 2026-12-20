@@ -4,6 +4,8 @@ import DragList from "~/shared/vendor/dnd/DragList.vue";
 import { sortColumns, type Task, type TaskColumn } from "~/domain/task/entities";
 import { dataColorVar } from "~/domain/config/entities";
 import TaskCard from "~/ui/molecules/task-card.vue";
+import { useKeymap } from "~/composables/use-keymap";
+import { useAnnouncer } from "~/shared/composables/use-announcer";
 import { PhPlus } from "~/shared/vendor/icons";
 
 /**
@@ -51,6 +53,10 @@ const emit = defineEmits<{
 }>();
 
 const { t } = useI18n();
+const { announce } = useAnnouncer();
+
+/** The scope of the board shortcuts (F4): they only live on the board. */
+const KANBAN_SCOPE = "kanban";
 
 /** Local per-column arrays the draggable mutates for the visual drag. */
 const local = reactive<Record<string, Task[]>>({});
@@ -127,6 +133,130 @@ function onEnd(event: DragEndEvent) {
     epoch.value += 1;
   });
 }
+
+/**
+ * The keyboard of the board (F4, T7, S2).
+ *
+ * A card is a button, so Tab reaches it; the arrows move it. A move
+ * emits the SAME `move` the drag emits, so the optimistic rebuild, the
+ * rollback and the error toast of the feedback layer belong to the
+ * keyboard too: a second mutation path would have its own rollback and
+ * its own silence.
+ *
+ * The scheme is the plain one: the arrows act on the focused card, and
+ * Tab keeps walking the cards. Nothing is grabbed and nothing is
+ * dropped, so there is no state to get stuck in.
+ */
+type Direction = "up" | "down" | "left" | "right";
+
+/** Where a task sits right now: its column and its index inside it. */
+function locate(id: string): { columnId: string; index: number } | null {
+  for (const column of orderedColumns()) {
+    const list = local[column.id] ?? [];
+    const index = list.findIndex((task) => task.id === id);
+    if (index >= 0) return { columnId: column.id, index };
+  }
+  return null;
+}
+
+/** The card a keydown came from; null when the focus is not on a card. */
+function cardIdOf(event: KeyboardEvent): string | null {
+  const target = event.target;
+  if (!(target instanceof HTMLElement)) return null;
+  const card = target.closest("[data-task-id]");
+  if (!card || !scroller.value?.contains(card)) return null;
+  return card.getAttribute("data-task-id");
+}
+
+function moveCard(id: string, direction: Direction) {
+  const at = locate(id);
+  if (!at) return;
+  const boardColumns = orderedColumns();
+  const task = local[at.columnId]?.[at.index];
+  if (!task) return;
+
+  let targetStateId = at.columnId;
+  let index = at.index;
+
+  if (direction === "up" || direction === "down") {
+    const next = at.index + (direction === "up" ? -1 : 1);
+    if (next < 0 || next >= (local[at.columnId] ?? []).length) {
+      announce(t("tasks.keyboard.edge", { title: task.title }));
+      return;
+    }
+    index = next;
+  } else {
+    const columnIndex = boardColumns.findIndex(
+      (column) => column.id === at.columnId,
+    );
+    const target = boardColumns[columnIndex + (direction === "left" ? -1 : 1)];
+    if (!target) {
+      announce(t("tasks.keyboard.edge", { title: task.title }));
+      return;
+    }
+    targetStateId = target.id;
+    index = Math.min(at.index, (local[target.id] ?? []).length);
+  }
+
+  const columnTasks = (local[targetStateId] ?? []).filter(
+    (item) => item.id !== id,
+  );
+
+  emit("move", { id, targetStateId, index, columnTasks });
+
+  const column = boardColumns.find((item) => item.id === targetStateId);
+  announce(
+    t("tasks.keyboard.moved", {
+      title: task.title,
+      column: column?.name ?? "",
+      position: index + 1,
+      total: columnTasks.length + 1,
+    }),
+  );
+
+  // Same remount the drag does, so the DOM matches the data.
+  void nextTick(() => {
+    epoch.value += 1;
+  });
+}
+
+function onCardKey(event: KeyboardEvent, direction: Direction) {
+  const id = cardIdOf(event);
+  if (!id) return;
+  // An arrow on a card moves the card; it does not scroll the board.
+  event.preventDefault();
+  moveCard(id, direction);
+}
+
+useKeymap(
+  [
+    {
+      key: "ArrowUp",
+      scope: KANBAN_SCOPE,
+      description: t("shortcuts.kanban.up"),
+      handler: (event) => onCardKey(event, "up"),
+    },
+    {
+      key: "ArrowDown",
+      scope: KANBAN_SCOPE,
+      description: t("shortcuts.kanban.down"),
+      handler: (event) => onCardKey(event, "down"),
+    },
+    {
+      key: "ArrowLeft",
+      scope: KANBAN_SCOPE,
+      description: t("shortcuts.kanban.left"),
+      handler: (event) => onCardKey(event, "left"),
+    },
+    {
+      key: "ArrowRight",
+      scope: KANBAN_SCOPE,
+      description: t("shortcuts.kanban.right"),
+      handler: (event) => onCardKey(event, "right"),
+    },
+  ],
+  { scope: KANBAN_SCOPE },
+);
 
 /**
  * The scroller of the board and what is still out of sight.

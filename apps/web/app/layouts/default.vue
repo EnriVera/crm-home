@@ -14,6 +14,7 @@ import {
 } from "~/shared/vendor/icons";
 import AppSidebar from "~/ui/organisms/app-sidebar.vue";
 import AppTopbar from "~/ui/organisms/app-topbar.vue";
+import ShortcutsSheet from "~/ui/molecules/shortcuts-sheet.vue";
 
 const { t } = useI18n();
 
@@ -85,5 +86,11 @@ const navGroups = computed<NavGroup[]>(() => [
     >
       <RouterView />
     </main>
+
+    <!--
+      The global keyboard layer (T7, F3): `?` opens the sheet of the
+      shortcuts the registry holds.
+    -->
+    <ShortcutsSheet />
   </div>
 </template>

@@ -21,7 +21,7 @@ const {
   const { ref } = await import("vue");
   const state = {
     tasks: ref([] as Task[]),
-    columns: ref([] as { id: string; name: string; tasks: Task[] }[]),
+    columns: ref([] as { id: string; name: string; tasks: Task[]; order?: number }[]),
     clients: ref([] as { id: string; name: string }[]),
     types: ref([] as { id: string; name: string }[]),
     isLoading: ref(false),
@@ -132,6 +132,67 @@ beforeEach(() => {
 });
 
 afterEach(() => cleanup());
+
+/**
+ * The shortcuts of the screen (T7, F3).
+ *
+ * They are declared first on purpose: the keyboard layer is a registry
+ * that lives for the whole file, so a view mounted by an earlier block
+ * would still hold its own `n` and `/`.
+ */
+describe("los atajos de /tasks", () => {
+  let wrapper: ReturnType<typeof mount> | null = null;
+
+  function renderView() {
+    state.params.value = { view: "kanban" };
+    state.columns.value = [
+      { id: "state-1", name: "Pendiente", tasks: [TASK], order: 1 },
+    ];
+    // Attached to the document: the keyboard layer listens on `document`.
+    wrapper = mount(TasksView, { attachTo: document.body });
+    return wrapper;
+  }
+
+  function press(key: string, target: EventTarget = document.body) {
+    target.dispatchEvent(
+      new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true }),
+    );
+  }
+
+  afterEach(() => {
+    wrapper?.unmount();
+    wrapper = null;
+  });
+
+  it("crea una tarea con n", async () => {
+    renderView();
+
+    press("n");
+    await flushPromises();
+
+    expect(setMock).toHaveBeenCalledWith({ drawer: "new", edit: "" });
+  });
+
+  it("no crea una tarea con n mientras se escribe en el buscador", async () => {
+    renderView();
+
+    press("n", wrapper!.find('[data-testid="tasks-search"]').element);
+    await flushPromises();
+
+    expect(setMock).not.toHaveBeenCalledWith({ drawer: "new", edit: "" });
+  });
+
+  it("lleva el foco al buscador con /", async () => {
+    renderView();
+
+    press("/");
+    await flushPromises();
+
+    expect(document.activeElement).toBe(
+      wrapper!.find('[data-testid="tasks-search"]').element,
+    );
+  });
+});
 
 describe("tasks view", () => {
   it("starts a timer linked to the task when the drawer asks for it", async () => {
@@ -300,5 +361,74 @@ describe("la capa de feedback de tareas", () => {
     expect(moveMock).toHaveBeenCalledTimes(1);
     expect(toastErrorMock).not.toHaveBeenCalled();
     expect(toastSuccessMock).not.toHaveBeenCalled();
+  });
+});
+
+/**
+ * The keyboard of the board (F4, T7).
+ *
+ * A keyboard move drives the SAME mutation the drag drives, so the
+ * optimistic rebuild, its rollback and the error toast of F56 belong to
+ * the keyboard too: a second mutation path would have its own rollback
+ * and its own silence.
+ */
+describe("el teclado del tablero", () => {
+  let wrapper: ReturnType<typeof mount> | null = null;
+
+  function boardWithTwoColumns() {
+    state.params.value = { view: "kanban" };
+    // The board sorts its columns by `order`: a fixture without it makes
+    // the comparator return NaN and the board reads in an undefined order.
+    state.columns.value = [
+      { id: "state-1", name: "Pendiente", tasks: [TASK], order: 1 },
+      { id: "state-2", name: "En progreso", tasks: [], order: 2 },
+    ];
+    // Attached to the document: the keyboard layer listens on `document`,
+    // so a detached tree never receives the keystroke.
+    wrapper = mount(TasksView, { attachTo: document.body });
+    return wrapper;
+  }
+
+  function pressArrowRight() {
+    wrapper
+      ?.find('[data-task-id="task-1"]')
+      .element.dispatchEvent(
+        new KeyboardEvent("keydown", {
+          key: "ArrowRight",
+          bubbles: true,
+          cancelable: true,
+        }),
+      );
+  }
+
+  afterEach(() => {
+    wrapper?.unmount();
+    wrapper = null;
+  });
+
+  it("mueve la tarjeta con la flecha usando la mutación del drag", async () => {
+    boardWithTwoColumns();
+
+    const card = wrapper!.find('[data-task-id="task-1"]');
+    expect(card.exists()).toBe(true);
+    pressArrowRight();
+    await flushPromises();
+
+    expect(moveMock).toHaveBeenCalledTimes(1);
+    expect(moveMock.mock.calls[0]?.[0]).toMatchObject({
+      id: "task-1",
+      targetStateId: "state-2",
+    });
+  });
+
+  it("anuncia el error cuando el movimiento con teclado falla", async () => {
+    moveMock.mockRejectedValueOnce(new Error("boom"));
+    boardWithTwoColumns();
+
+    pressArrowRight();
+    await flushPromises();
+
+    expect(moveMock).toHaveBeenCalledTimes(1);
+    expect(toastErrorMock).toHaveBeenCalledWith("feedback.task.moveError");
   });
 });
