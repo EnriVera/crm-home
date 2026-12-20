@@ -27,6 +27,21 @@ const FOCUS_OUTLINE = [
 ] as const;
 
 /**
+ * The rule of the ring: every control the keyboard can reach carries the
+ * pattern of the repo. It is a function so the guard can be asked about a
+ * control that does not live in a file of its own.
+ */
+function ringRule(file: string, controls: Control[]): void {
+  expect(controls.length).toBeGreaterThan(0);
+
+  for (const { tag, attributes } of controls) {
+    for (const token of FOCUS_OUTLINE) {
+      expect(attributes, `${file}: <${tag}> ${token}`).toContain(token);
+    }
+  }
+}
+
+/**
  * The four finance drawers. They hold the whole finance form, and they were
  * the ones left out of the rule below: the hero amount input of three of them
  * carried `outline-none`, and a control with no outline utility at all is
@@ -133,26 +148,43 @@ describe("the focus outline of the text inputs (F43)", () => {
 });
 
 /**
- * A native focusable element and the attributes it carries. A quoted
+ * Every element of the markup, with the attributes it carries. A quoted
  * attribute is matched as a whole, because its value can hold a `>`
  * (`v-if="accounts.length > 0"`).
  */
-const FOCUSABLE =
-  /<(input|select|textarea|button)\b((?:"[^"]*"|'[^']*'|[^>"'])*)>/g;
+const ELEMENT = /<([a-z][a-z0-9-]*)\b((?:"[^"]*"|'[^']*'|[^>"'])*)>/g;
+
+/** The native controls the guard has always read. */
+const NATIVE_TAGS = new Set(["input", "select", "textarea", "button"]);
+
+/**
+ * The custom controls the keyboard reaches: a `role="button"` on any tag, a
+ * `tabindex="0"` on any tag and a link with an `href`. They are not native,
+ * so the guard used to walk past them: one added tomorrow would ship without
+ * the ring and the guard would stay green.
+ */
+const ROLE_BUTTON = /(^|\s):?role\s*=\s*["']button["']/;
+const TABINDEX_ZERO = /(^|\s):?tabindex\s*=\s*["']0["']/;
+const HREF = /(^|\s):?href\s*=/;
+
+/**
+ * Whether the element is a control the keyboard can reach. A native one
+ * always is; a custom one is when it carries the role or the tab stop that
+ * puts it in the tab order.
+ */
+function isControl(tag: string, attributes: string): boolean {
+  if (NATIVE_TAGS.has(tag)) return true;
+  if (ROLE_BUTTON.test(attributes) || TABINDEX_ZERO.test(attributes)) return true;
+
+  return tag === "a" && HREF.test(attributes);
+}
 
 describe("the focus ring of the finance drawers (F43)", () => {
   for (const file of FINANCE_DRAWERS) {
     const source = readFileSync(resolve(process.cwd(), file), "utf8");
 
     it(`${file} gives every focusable control the focus pattern`, () => {
-      const controls = [...source.matchAll(FOCUSABLE)];
-      expect(controls.length).toBeGreaterThan(0);
-
-      for (const [, tag, attributes] of controls) {
-        for (const token of FOCUS_OUTLINE) {
-          expect(attributes, `${file}: <${tag}> ${token}`).toContain(token);
-        }
-      }
+      ringRule(file, controlsIn(source));
     });
   }
 });
@@ -192,14 +224,19 @@ interface Control {
   attributes: string;
 }
 
-/** Every native control of the template of a source. */
-function controlsOf(source: string): Control[] {
-  return [...templateOf(source).matchAll(FOCUSABLE)].map(
-    ([, tag, attributes]) => ({ tag: tag!, attributes: attributes! }),
-  );
+/** Every control of a text, native or custom. */
+function controlsIn(text: string): Control[] {
+  return [...text.matchAll(ELEMENT)]
+    .map(([, tag, attributes]) => ({ tag: tag!, attributes: attributes! }))
+    .filter(({ tag, attributes }) => isControl(tag, attributes));
 }
 
-/** The native controls of a source that the keyboard can reach. */
+/** Every control of the template of a source, native or custom. */
+function controlsOf(source: string): Control[] {
+  return controlsIn(templateOf(source));
+}
+
+/** The controls of a source that the keyboard can reach. */
 function reachableControls(source: string): Control[] {
   return controlsOf(source).filter(
     (control) => !OUT_OF_REACH.test(control.attributes),
@@ -211,14 +248,7 @@ describe("the focus ring of the owned files (F43)", () => {
     const source = readFileSync(resolve(process.cwd(), file), "utf8");
 
     it(`${file} gives every control the keyboard can reach the focus pattern`, () => {
-      const controls = reachableControls(source);
-      expect(controls.length).toBeGreaterThan(0);
-
-      for (const { tag, attributes } of controls) {
-        for (const token of FOCUS_OUTLINE) {
-          expect(attributes, `${file}: <${tag}> ${token}`).toContain(token);
-        }
-      }
+      ringRule(file, reachableControls(source));
     });
   }
 });
@@ -252,5 +282,59 @@ describe("the controls the guard reads (F43)", () => {
       ' class="rounded"',
       ' :disabled="busy" class="rounded"',
     ]);
+  });
+});
+
+/**
+ * The custom controls: a `role="button"` on any tag, a `tabindex="0"` on any
+ * tag and a link with an `href`. They are not native, so the guard used to
+ * walk past them and one added tomorrow would ship without the ring.
+ */
+describe("the custom controls the guard reads (F43)", () => {
+  const source = [
+    "<template>",
+    '  <div role="button" class="rounded">a</div>',
+    '  <span tabindex="0" class="rounded">b</span>',
+    '  <a href="/tasks" class="rounded">c</a>',
+    '  <a role="button" class="rounded">d</a>',
+    '  <a class="rounded">e</a>',
+    '  <div role="group" class="rounded">f</div>',
+    '  <div tabindex="-1" class="rounded">g</div>',
+    "</template>",
+  ].join("\n");
+
+  it("reads the custom controls the keyboard can reach", () => {
+    expect(controlsOf(source).map((control) => control.tag)).toEqual([
+      "div",
+      "span",
+      "a",
+      "a",
+    ]);
+  });
+
+  it("skips the custom controls the keyboard cannot reach", () => {
+    const unreachable = [
+      "<template>",
+      '  <div role="button" disabled class="rounded">a</div>',
+      '  <div role="button" :disabled="busy" class="rounded">b</div>',
+      '  <a href="/tasks" aria-hidden="true" class="rounded">c</a>',
+      "</template>",
+    ].join("\n");
+
+    expect(
+      reachableControls(unreachable).map((control) => control.attributes),
+    ).toEqual([' role="button" :disabled="busy" class="rounded"']);
+  });
+
+  it("asks a custom control for the ring", () => {
+    const without = [
+      "<template>",
+      '  <div role="button" class="rounded">a</div>',
+      "</template>",
+    ].join("\n");
+
+    expect(() => ringRule("custom.vue", reachableControls(without))).toThrow(
+      /focus-visible:outline-2/,
+    );
   });
 });
