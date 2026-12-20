@@ -1,6 +1,14 @@
-import { cleanup, render, screen, waitFor } from "@testing-library/vue";
+import {
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from "@testing-library/vue";
+import { flushPromises, mount } from "@vue/test-utils";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import ExpensesView from "~/ui/views/expenses.vue";
+import ExpenseDrawer from "~/ui/organisms/finance-drawers/expense-drawer.vue";
 
 const { expensesState, actionMocks, loadMock, loadCatalogsMock, setMock } =
   await vi.hoisted(async () => {
@@ -51,6 +59,24 @@ const { routeState } = await vi.hoisted(async () => {
 
 vi.mock("~/shared/composables/use-route-search", () => ({
   useRouteSearch: () => ({ params: routeState.params, set: setMock }),
+}));
+
+const { toastSuccessMock, toastErrorMock, announceMock } = await vi.hoisted(
+  () => ({
+    toastSuccessMock: vi.fn(() => "id-success"),
+    toastErrorMock: vi.fn(() => "id-error"),
+    announceMock: vi.fn(),
+  }),
+);
+
+// The feedback layer (T6, F49): the toast the eye sees and the live region
+// the reader hears are two channels, one per message.
+vi.mock("vue-sonner", () => ({
+  toast: { success: toastSuccessMock, error: toastErrorMock },
+}));
+
+vi.mock("~/shared/composables/use-announcer", () => ({
+  useAnnouncer: () => ({ announce: announceMock }),
 }));
 
 const MESSAGES: Record<string, string> = {
@@ -128,6 +154,9 @@ describe("expenses view", () => {
     loadCatalogsMock.mockReset();
     setMock.mockReset();
     for (const mock of Object.values(actionMocks)) mock.mockReset();
+    toastSuccessMock.mockClear();
+    toastErrorMock.mockClear();
+    announceMock.mockClear();
     routeState.params.value = {};
     expensesState.expenses.value = [];
     expensesState.visibleExpenses.value = [];
@@ -228,4 +257,108 @@ describe("expenses view", () => {
       "No pudimos cargar tus gastos.",
     );
   });
+
+  /**
+   * The feedback layer of the movements (T6, F49).
+   *
+   * A create, an update and a delete used to happen in silence, and a
+   * failed delete wrote its error on a drawer that was closed, so nobody
+   * ever saw it.
+   */
+  describe("la capa de feedback de los gastos", () => {
+    const VALUES = {
+      accountId: "acco-1",
+      amount: "180000",
+      currencyId: "curr-1",
+      description: "Cowork · julio",
+      category: "Servicios",
+      clientId: null,
+      receiptUrl: null,
+      date: "2026-06-28",
+    };
+
+    const EXPENSE = {
+      id: "exp-1",
+      accountId: "acco-1",
+      amount: 180000,
+      currencyId: "curr-1",
+      description: "Cowork · julio",
+      category: "Servicios",
+      receiptUrl: null,
+      date: "2026-06-28",
+      createdAt: new Date(),
+    };
+
+    it("anuncia el gasto creado", async () => {
+      routeState.params.value = { drawer: "new" };
+      const wrapper = mount(ExpensesView);
+
+      wrapper.findComponent(ExpenseDrawer).vm.$emit("submit", VALUES);
+      await flushPromises();
+
+      expect(actionMocks.add).toHaveBeenCalledTimes(1);
+      expect(toastSuccessMock).toHaveBeenCalledWith("feedback.expense.created");
+      wrapper.unmount();
+    });
+
+    it("anuncia el gasto guardado", async () => {
+      routeState.params.value = { edit: "exp-1" };
+      expensesState.expenses.value = [EXPENSE];
+      const wrapper = mount(ExpensesView);
+
+      wrapper.findComponent(ExpenseDrawer).vm.$emit("submit", VALUES);
+      await flushPromises();
+
+      expect(actionMocks.edit).toHaveBeenCalledTimes(1);
+      expect(toastSuccessMock).toHaveBeenCalledWith("feedback.expense.updated");
+      wrapper.unmount();
+    });
+
+    it("anuncia el gasto eliminado", async () => {
+      expensesState.visibleExpenses.value = [EXPENSE];
+      render(ExpensesView);
+
+      await fireEvent.click(screen.getAllByTestId("config-delete")[0]!);
+      await fireEvent.click(screen.getByTestId("inline-confirm-yes"));
+
+      await waitFor(() =>
+        expect(actionMocks.deleteExpense).toHaveBeenCalledWith("exp-1"),
+      );
+      expect(toastSuccessMock).toHaveBeenCalledWith("feedback.expense.deleted");
+    });
+
+    it("anuncia el error cuando el borrado falla", async () => {
+      actionMocks.deleteExpense.mockRejectedValueOnce(new Error("boom"));
+      expensesState.visibleExpenses.value = [EXPENSE];
+      render(ExpensesView);
+
+      await fireEvent.click(screen.getAllByTestId("config-delete")[0]!);
+      await fireEvent.click(screen.getByTestId("inline-confirm-yes"));
+
+      await waitFor(() =>
+        expect(toastErrorMock).toHaveBeenCalledWith(
+          "feedback.expense.deleteError",
+        ),
+      );
+      expect(toastSuccessMock).not.toHaveBeenCalled();
+    });
+
+    it("anuncia el error del guardado en la región viva y no en un toast", async () => {
+      actionMocks.add.mockRejectedValueOnce(new Error("boom"));
+      routeState.params.value = { drawer: "new" };
+      const wrapper = mount(ExpensesView);
+
+      wrapper.findComponent(ExpenseDrawer).vm.$emit("submit", VALUES);
+      await flushPromises();
+
+      expect(announceMock).toHaveBeenCalledWith(
+        "No pudimos guardar el gasto.",
+        { politeness: "assertive" },
+      );
+      expect(toastErrorMock).not.toHaveBeenCalled();
+      expect(toastSuccessMock).not.toHaveBeenCalled();
+      wrapper.unmount();
+    });
+  });
+
 });

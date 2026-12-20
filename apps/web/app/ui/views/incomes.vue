@@ -3,6 +3,8 @@ import { computed, onMounted, ref } from "vue";
 import { PhPencilSimple, PhPlus } from "~/shared/vendor/icons";
 import { useRouteSearch } from "~/shared/composables/use-route-search";
 import { useIncomes } from "~/shared/composables/use-incomes";
+import { useAnnouncer } from "~/shared/composables/use-announcer";
+import { useToast } from "~/composables/use-toast";
 import { listClients } from "~/infrastructure/client/orpc-client";
 import type { ClientOption } from "~/infrastructure/task/orpc-task";
 import {
@@ -52,6 +54,10 @@ const {
 
 const saving = ref(false);
 const drawerError = ref<string | null>(null);
+const { success: toastSuccess, error: toastError } = useToast();
+// The inline errors of an open drawer have no toast: the live region is
+// their channel (one channel per message).
+const { announce } = useAnnouncer();
 const accountDrawerOpen = ref(false);
 const clients = ref<ClientOption[]>([]);
 
@@ -126,12 +132,15 @@ async function submitIncome(values: {
   try {
     if (editingIncome.value) {
       await edit({ id: editingIncome.value.id, ...values });
+      toastSuccess(t("feedback.income.updated"));
     } else {
       await add(values);
+      toastSuccess(t("feedback.income.created"));
     }
     await closeDrawer();
   } catch {
     drawerError.value = "incomes.saveError";
+    announce(t("incomes.saveError"), { politeness: "assertive" });
   } finally {
     saving.value = false;
   }
@@ -157,6 +166,7 @@ async function submitAccount(values: {
     accountDrawerOpen.value = false;
   } catch {
     drawerError.value = "accounts.saveError";
+    announce(t("accounts.saveError"), { politeness: "assertive" });
   } finally {
     saving.value = false;
   }
@@ -166,8 +176,12 @@ async function remove(id: string) {
   drawerError.value = null;
   try {
     await deleteIncome(id);
+    toastSuccess(t("feedback.income.deleted"));
   } catch {
-    drawerError.value = "incomes.deleteError";
+    // The delete fires from the list, with the drawer closed: the error
+    // used to land on a drawer nobody could see, so the toast is the only
+    // channel it has.
+    toastError(t("feedback.income.deleteError"));
   }
 }
 

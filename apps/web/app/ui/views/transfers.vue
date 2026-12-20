@@ -3,6 +3,8 @@ import { computed, onMounted, ref } from "vue";
 import { PhPencilSimple, PhPlus } from "~/shared/vendor/icons";
 import { useRouteSearch } from "~/shared/composables/use-route-search";
 import { useTransfers } from "~/shared/composables/use-transfers";
+import { useAnnouncer } from "~/shared/composables/use-announcer";
+import { useToast } from "~/composables/use-toast";
 import { formatDateShort, formatMoney } from "~/domain/finance/entities";
 import BaseView from "~/ui/organisms/base-view.vue";
 import AccountIcon from "~/ui/molecules/account-icon.vue";
@@ -45,6 +47,10 @@ const {
 
 const saving = ref(false);
 const drawerError = ref<string | null>(null);
+const { success: toastSuccess, error: toastError } = useToast();
+// The inline errors of an open drawer have no toast: the live region is
+// their channel (one channel per message).
+const { announce } = useAnnouncer();
 const accountDrawerOpen = ref(false);
 
 const drawerOpen = computed(
@@ -92,12 +98,15 @@ async function submitTransfer(values: {
   try {
     if (editingTransfer.value) {
       await edit({ id: editingTransfer.value.id, ...values });
+      toastSuccess(t("feedback.transfer.updated"));
     } else {
       await add(values);
+      toastSuccess(t("feedback.transfer.created"));
     }
     await closeDrawer();
   } catch {
     drawerError.value = "transfers.saveError";
+    announce(t("transfers.saveError"), { politeness: "assertive" });
   } finally {
     saving.value = false;
   }
@@ -123,6 +132,7 @@ async function submitAccount(values: {
     accountDrawerOpen.value = false;
   } catch {
     drawerError.value = "accounts.saveError";
+    announce(t("accounts.saveError"), { politeness: "assertive" });
   } finally {
     saving.value = false;
   }
@@ -132,8 +142,12 @@ async function remove(id: string) {
   drawerError.value = null;
   try {
     await deleteTransfer(id);
+    toastSuccess(t("feedback.transfer.deleted"));
   } catch {
-    drawerError.value = "transfers.deleteError";
+    // The delete fires from the list, with the drawer closed: the error
+    // used to land on a drawer nobody could see, so the toast is the only
+    // channel it has.
+    toastError(t("feedback.transfer.deleteError"));
   }
 }
 

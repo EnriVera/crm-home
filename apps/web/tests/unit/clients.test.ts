@@ -1,6 +1,14 @@
-import { cleanup, render, screen, waitFor } from "@testing-library/vue";
+import {
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from "@testing-library/vue";
+import { flushPromises, mount } from "@vue/test-utils";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import ClientsView from "~/ui/views/clients.vue";
+import ClientDrawer from "~/ui/organisms/client-drawer.vue";
 
 const { clientsState, loadMock, setMock, actionMocks, dependenciesMock } =
   await vi.hoisted(async () => {
@@ -44,6 +52,24 @@ const { routeState } = await vi.hoisted(async () => {
 
 vi.mock("~/shared/composables/use-route-search", () => ({
   useRouteSearch: () => ({ params: routeState.params, set: setMock }),
+}));
+
+const { toastSuccessMock, toastErrorMock, announceMock } = await vi.hoisted(
+  () => ({
+    toastSuccessMock: vi.fn(() => "id-success"),
+    toastErrorMock: vi.fn(() => "id-error"),
+    announceMock: vi.fn(),
+  }),
+);
+
+// The feedback layer (T6, F49): the toast the eye sees and the live region
+// the reader hears are two channels, one per message.
+vi.mock("vue-sonner", () => ({
+  toast: { success: toastSuccessMock, error: toastErrorMock },
+}));
+
+vi.mock("~/shared/composables/use-announcer", () => ({
+  useAnnouncer: () => ({ announce: announceMock }),
 }));
 
 const MESSAGES: Record<string, string> = {
@@ -92,6 +118,9 @@ describe("clients view", () => {
     loadMock.mockReset();
     setMock.mockReset();
     for (const mock of Object.values(actionMocks)) mock.mockReset();
+    toastSuccessMock.mockClear();
+    toastErrorMock.mockClear();
+    announceMock.mockClear();
     dependenciesMock.mockClear();
     routeState.params.value = {};
     clientsState.clients.value = [];
@@ -213,4 +242,103 @@ describe("clients view", () => {
 
     expect(screen.getByTestId("clients-empty")).toBeDefined();
   });
+
+  /**
+   * The feedback layer of the clients (T6, F49).
+   *
+   * The delete of a client already asks first and keeps its error inside
+   * the open drawer, so it only lacked a channel for the reader.
+   */
+  describe("la capa de feedback de los clientes", () => {
+    const VALUES = { name: "Acme Studio", email: null, phone: null };
+
+    const CLIENT = {
+      id: "c1",
+      name: "Acme Studio",
+      email: null,
+      phone: null,
+      createdAt: new Date(),
+      updatedAt: new Date(),
+    };
+
+    it("anuncia el cliente creado", async () => {
+      routeState.params.value = { drawer: "new" };
+      const wrapper = mount(ClientsView);
+
+      wrapper.findComponent(ClientDrawer).vm.$emit("submit", VALUES);
+      await flushPromises();
+
+      expect(actionMocks.add).toHaveBeenCalledTimes(1);
+      expect(toastSuccessMock).toHaveBeenCalledWith("feedback.client.created");
+      wrapper.unmount();
+    });
+
+    it("anuncia el cliente guardado", async () => {
+      routeState.params.value = { edit: "c1" };
+      clientsState.clients.value = [CLIENT];
+      const wrapper = mount(ClientsView);
+
+      wrapper.findComponent(ClientDrawer).vm.$emit("submit", VALUES);
+      await flushPromises();
+
+      expect(actionMocks.edit).toHaveBeenCalledTimes(1);
+      expect(toastSuccessMock).toHaveBeenCalledWith("feedback.client.updated");
+      wrapper.unmount();
+    });
+
+    it("anuncia el cliente eliminado", async () => {
+      routeState.params.value = { edit: "c1", delete: "1" };
+      clientsState.clients.value = [CLIENT];
+      render(ClientsView);
+
+      const confirm = await screen.findByTestId("client-delete-confirm-button");
+      await waitFor(() =>
+        expect((confirm as HTMLButtonElement).disabled).toBe(false),
+      );
+      await fireEvent.click(confirm);
+
+      await waitFor(() =>
+        expect(actionMocks.deleteClient).toHaveBeenCalledWith("c1"),
+      );
+      expect(toastSuccessMock).toHaveBeenCalledWith("feedback.client.deleted");
+    });
+
+    it("anuncia el error del borrado en la región viva y no en un toast", async () => {
+      actionMocks.deleteClient.mockRejectedValueOnce(new Error("boom"));
+      routeState.params.value = { edit: "c1", delete: "1" };
+      clientsState.clients.value = [CLIENT];
+      render(ClientsView);
+
+      const confirm = await screen.findByTestId("client-delete-confirm-button");
+      await waitFor(() =>
+        expect((confirm as HTMLButtonElement).disabled).toBe(false),
+      );
+      await fireEvent.click(confirm);
+
+      await waitFor(() =>
+        expect(announceMock).toHaveBeenCalledWith(
+          "No pudimos eliminar el cliente.",
+          { politeness: "assertive" },
+        ),
+      );
+      expect(toastErrorMock).not.toHaveBeenCalled();
+    });
+
+    it("anuncia el error del guardado en la región viva y no en un toast", async () => {
+      actionMocks.add.mockRejectedValueOnce(new Error("boom"));
+      routeState.params.value = { drawer: "new" };
+      const wrapper = mount(ClientsView);
+
+      wrapper.findComponent(ClientDrawer).vm.$emit("submit", VALUES);
+      await flushPromises();
+
+      expect(announceMock).toHaveBeenCalledWith("clients.drawer.saveError", {
+        politeness: "assertive",
+      });
+      expect(toastErrorMock).not.toHaveBeenCalled();
+      expect(toastSuccessMock).not.toHaveBeenCalled();
+      wrapper.unmount();
+    });
+  });
+
 });

@@ -2,6 +2,8 @@
 import { computed, onMounted, ref } from "vue";
 import { useClients } from "~/shared/composables/use-clients";
 import { useRouteSearch } from "~/shared/composables/use-route-search";
+import { useAnnouncer } from "~/shared/composables/use-announcer";
+import { useToast } from "~/composables/use-toast";
 import BaseView from "~/ui/organisms/base-view.vue";
 import ClientDrawer from "~/ui/organisms/client-drawer.vue";
 import ClientCard from "~/ui/molecules/client-card.vue";
@@ -24,6 +26,10 @@ const {
 
 const saving = ref(false);
 const drawerError = ref<string | null>(null);
+const { success: toastSuccess } = useToast();
+// The inline errors of the open drawer have no toast: the live region is
+// their channel (one channel per message).
+const { announce } = useAnnouncer();
 
 const drawerOpen = computed(
   () => params.value.drawer === "new" || params.value.edit !== undefined,
@@ -67,12 +73,15 @@ async function submitClient(values: {
   try {
     if (editingClient.value) {
       await edit({ id: editingClient.value.id, ...values });
+      toastSuccess(t("feedback.client.updated"));
     } else {
       await add(values);
+      toastSuccess(t("feedback.client.created"));
     }
     await closeDrawer();
   } catch {
     drawerError.value = "clients.drawer.saveError";
+    announce(t("clients.drawer.saveError"), { politeness: "assertive" });
   } finally {
     saving.value = false;
   }
@@ -82,9 +91,13 @@ async function removeClient(id: string) {
   saving.value = true;
   try {
     await deleteClient(id);
+    toastSuccess(t("feedback.client.deleted"));
     await closeDrawer();
   } catch {
+    // The drawer is open on the confirmation, so the error is visible
+    // there; what it lacks is a channel for the reader.
     drawerError.value = "clients.deleteError";
+    announce(t("clients.deleteError"), { politeness: "assertive" });
   } finally {
     saving.value = false;
   }

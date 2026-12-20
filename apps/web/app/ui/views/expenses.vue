@@ -3,6 +3,8 @@ import { computed, onMounted, ref } from "vue";
 import { PhPencilSimple, PhPlus } from "~/shared/vendor/icons";
 import { useRouteSearch } from "~/shared/composables/use-route-search";
 import { useExpenses } from "~/shared/composables/use-expenses";
+import { useAnnouncer } from "~/shared/composables/use-announcer";
+import { useToast } from "~/composables/use-toast";
 import { listClients } from "~/infrastructure/client/orpc-client";
 import type { ClientOption } from "~/infrastructure/task/orpc-task";
 import {
@@ -52,6 +54,10 @@ const {
 
 const saving = ref(false);
 const drawerError = ref<string | null>(null);
+const { success: toastSuccess, error: toastError } = useToast();
+// The inline errors of an open drawer have no toast: the live region is
+// their channel (one channel per message).
+const { announce } = useAnnouncer();
 const accountDrawerOpen = ref(false);
 const clients = ref<ClientOption[]>([]);
 
@@ -114,12 +120,15 @@ async function submitExpense(values: {
   try {
     if (editingExpense.value) {
       await edit({ id: editingExpense.value.id, ...values });
+      toastSuccess(t("feedback.expense.updated"));
     } else {
       await add(values);
+      toastSuccess(t("feedback.expense.created"));
     }
     await closeDrawer();
   } catch {
     drawerError.value = "expenses.saveError";
+    announce(t("expenses.saveError"), { politeness: "assertive" });
   } finally {
     saving.value = false;
   }
@@ -145,6 +154,7 @@ async function submitAccount(values: {
     accountDrawerOpen.value = false;
   } catch {
     drawerError.value = "accounts.saveError";
+    announce(t("accounts.saveError"), { politeness: "assertive" });
   } finally {
     saving.value = false;
   }
@@ -154,8 +164,12 @@ async function removeExpense(id: string) {
   drawerError.value = null;
   try {
     await deleteExpense(id);
+    toastSuccess(t("feedback.expense.deleted"));
   } catch {
-    drawerError.value = "expenses.deleteError";
+    // The delete fires from the list, with the drawer closed: the error
+    // used to land on a drawer nobody could see, so the toast is the only
+    // channel it has.
+    toastError(t("feedback.expense.deleteError"));
   }
 }
 
