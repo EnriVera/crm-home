@@ -102,18 +102,24 @@ const DELETES: { table: string; where: string }[] = [
 ];
 
 /**
- * Borra los usuarios `e2e-*` y todo lo que cuelga de ellos.
+ * Borra los usuarios `<prefix>-*` y todo lo que cuelga de ellos.
+ *
+ * El prefijo es un parámetro porque el smoke de Playwright no es el único que
+ * crea usuarios: las cintas de moli (`moli-*`) también, y la limpieza tiene
+ * que poder alcanzarlas sin tocar las filas del otro.
  *
  * No lanza: si la base no está disponible, el test ya falló antes por otra
  * razón y un error de limpieza taparía el diagnóstico real.
  */
-export async function cleanupE2eData(): Promise<void> {
+export async function cleanupE2eData(
+  prefix: string = E2E_EMAIL_PREFIX,
+): Promise<void> {
   const client = new Client({ connectionString: DATABASE_URL });
   try {
     await client.connect();
     for (const { table, where } of DELETES) {
       await client.query(`DELETE FROM ${table} WHERE ${where}`, [
-        `${E2E_EMAIL_PREFIX}-%`,
+        `${prefix}-%`,
       ]);
     }
   } catch (error) {
@@ -121,4 +127,13 @@ export async function cleanupE2eData(): Promise<void> {
   } finally {
     await client.end().catch(() => undefined);
   }
+}
+
+// Se puede correr a mano para limpiar lo que dejó una corrida de cintas:
+//   bun apps/web/tests/e2e/cleanup.ts --prefix moli
+if (import.meta.main) {
+  const at = process.argv.indexOf("--prefix");
+  const prefix = at === -1 ? E2E_EMAIL_PREFIX : process.argv[at + 1];
+  await cleanupE2eData(prefix);
+  console.log(`cleanup ok (${prefix}-*)`);
 }

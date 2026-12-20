@@ -37,3 +37,6 @@ tools/layerfs/lf.env
 
 # Cachés de graphify anidadas: el único graph vive en graphify-out/ en la raíz.
 apps/*/graphify-out/
+
+# Capturas de fallo de las cintas de moli (.pi/skills/moli-e2e)
+.moli-flow/
