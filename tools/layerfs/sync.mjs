@@ -117,6 +117,16 @@ const PROTECTED = [
   /^\/\.git(\/|$)/,
   /(^|\/)\.env(\.[^/]*)?$/,
   /^\/graphify-out\/cache(\/|$)/,
+  // Build output that is gitignored on disk but lives in the Store: the
+  // dependency refresh puts it in `main` with `land`/`ship`, which publishes
+  // what `git ls-files` never lists. Without these, a sync reads the tree as
+  // "missing" and deletes it, and every branch forked afterwards fails with
+  // `[TSCONFIG_ERROR] Failed to load tsconfig '.nuxt/tsconfig.json'`.
+  /(^|\/)\.nuxt(\/|$)/,
+  /(^|\/)\.output(\/|$)/,
+  /(^|\/)\.turbo(\/|$)/,
+  /(^|\/)\.vite(\/|$)/,
+  /^\/coverage(\/|$)/,
 ];
 const isProtected = (p) => PROTECTED.some((re) => re.test(p));
 
