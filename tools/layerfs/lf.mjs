@@ -16,6 +16,11 @@
 //                                        advances. Use instead of ship when the change
 //                                        must reach the repo folder.
 //   lf status                            branches + sandboxes
+//   lf sync [--dry-run]                  resynchronise the Store's `main` with the live
+//                                        git working tree: fork → fs.write every tracked
+//                                        text file → delete what the live tree no longer
+//                                        has → publish (main advances). Disk is the source;
+//                                        `land` is the mirror image and never runs here.
 //
 // Root model: the installed Store is root:root 0700/0600 (the sandbox daemons open it as
 // root). When the Store is root-owned and we are not root, we re-exec ourselves under
@@ -92,6 +97,19 @@ if (cmd === "smoke") {
   const res = spawnSync(
     process.execPath,
     [fileURLToPath(new URL("./smoke.mjs", import.meta.url))],
+    {
+      stdio: "inherit",
+      env: process.env,
+    },
+  );
+  process.exit(res.status ?? 1);
+}
+
+// sync delegates to sync.mjs (same env, same root re-exec rule lives there)
+if (cmd === "sync") {
+  const res = spawnSync(
+    process.execPath,
+    [fileURLToPath(new URL("./sync.mjs", import.meta.url)), ...args],
     {
       stdio: "inherit",
       env: process.env,
@@ -354,7 +372,7 @@ async function main() {
     }
     default:
       fail(
-        `unknown command: ${cmd ?? "(none)"}\ncommands: init · fork · run · ship · status (anything else → raw layerfs CLI)`,
+        `unknown command: ${cmd ?? "(none)"}\ncommands: init · fork · run · ship · land · status · smoke · sync (anything else → raw layerfs CLI)`,
       );
   }
 }

@@ -42,6 +42,9 @@ El Store vive **dentro de un volume docker plain** (`layerfs-crm-home`):
   root, ver abajo).
 - Bootstrap del volume (si hay que rehacerlo): copiá el contenido del Store con un
   contenedor efímero — ver los comentarios de `lf.env.example`.
+- El Store se inicializó desde el checkout del disco externo (era web-v3). Después
+  se re-apuntó `LAYERFS_SOURCE` al clone vivo y se corrió `./lf sync` para que el
+  `main` del Store coincida con el working tree actual.
 
 ## Semántica de publish (clave)
 
@@ -87,10 +90,43 @@ chmod 700 ~/$(echo $LAYERFS_HOME) 2>/dev/null || true
 # 4) publicar (mergea main primero: publish avanza main al head del release)
 ./lf ship feature-dashboard
 
+# 4b) re-sincronizar main con el working tree (disco → Store)
+./lf sync               # fork → fs.write de los tracked → borra lo muerto → publish
+./lf sync --dry-run     # solo imprime el plan (sin escribir ni publicar)
+
 # 5) cualquier otra llamada → passthrough al CLI oficial (también con sudo re-exec)
 ./lf fs read main /AGENTS.md
 ./lf branch list_commits feature-dashboard
 ```
+
+El `./lf` de la raíz del repo es un symlink a `tools/layerfs/lf` y funciona igual
+(el wrapper resuelve el symlink antes de calcular `DIR`).
+
+## `lf sync` (disco → Store)
+
+`land` escribe Store → disco; `sync` es la operación inversa y **no** llama a `land`.
+El disco es la fuente:
+
+1. forkea un branch único `sync-<timestamp>` desde `main`;
+2. enumera el árbol vivo con `git ls-files -z` (gitignore-aware por construcción);
+3. escribe cada archivo de texto en su ruta absoluta (`/apps/web/...`) con `fs.write`;
+   los binarios (byte NUL en los primeros 8 KB, o bytes que no hacen round-trip
+   UTF-8) y los symlinks trackeados se saltean y se reportan (fs.write es text-only);
+4. borra del branch lo que el árbol vivo ya no tiene, con alcance acotado:
+   `/apps/web-v2` y `/apps/web-v3` enteros, y dentro de `/apps/api`, `/apps/web`,
+   `/packages`, `/odd`, `/docs`, `/scripts` todo archivo que el índice git no lista.
+   **Nunca** toca `node_modules`, `.git`, `graphify-out/cache` ni el `.env` de
+   runtime: son untracked-but-needed (los sandboxes montan este Store);
+5. publica el branch (`branch.publish`, lo mismo que usa `ship`) → `main` avanza;
+6. imprime un resumen JSON: branch, archivos escritos, lista completa de binarios
+   salteados, paths removidos (count + primeros 20) y el nuevo head de `main`.
+
+Si un `fs.write` falla, reporta el path y el error y **no publica**: `main` queda
+intacto y el branch a medio escribir queda inspeccionable por nombre; una nueva
+corrida forkea otro branch desde `main`.
+
+Nota: el set autoritativo es `git ls-files`, así que los archivos **untracked**
+(docs nuevos, `odd/tasks/...` sin commitear) no llegan al Store.
 
 ## Gotchas del SDK (aprendidos en el smoke test)
 
@@ -120,6 +156,7 @@ chmod 700 ~/$(echo $LAYERFS_HOME) 2>/dev/null || true
 | Archivo | Qué es |
 | --- | --- |
 | `lf` | Wrapper bash: aplica `lf.env`, sudo re-exec, y delega al CLI o a `lf.mjs` |
-| `lf.mjs` | Helpers de flujo (init / fork / run / ship / status / smoke) sobre `@layerfs/agent` |
+| `lf.mjs` | Helpers de flujo (init / fork / run / ship / land / status / smoke / sync) sobre `@layerfs/agent` |
 | `smoke.mjs` | Test end-to-end del flujo (invocado por `./lf smoke`) |
+| `sync.mjs` | Re-sincroniza `main` del Store con el working tree (invocado por `./lf sync`) |
 | `lf.env.example` | Plantilla de configuración (copiar a `lf.env`, gitignored) |
