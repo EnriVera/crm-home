@@ -437,4 +437,24 @@ describe("task-drawer", () => {
     expect(client.value).toBe("c1");
     await waitFor(() => expect(categoriesMock).toHaveBeenCalledWith("t1"));
   });
+
+  /**
+   * F9 (T10, S1): the drawer of the task is the drawer of the app: it
+   * wraps `EditDrawer`, so it inherits the panel that goes edge to edge
+   * and the veil that comes from a token.
+   */
+  it("uses the flush panel and the token of the scrim", async () => {
+    render(TaskDrawer, {
+      props: { open: true, initial: null, clients, types },
+    });
+
+    const panel = await screen.findByTestId("drawer-panel");
+    expect(panel.className).not.toContain("rounded-");
+    expect(panel.className).not.toContain("shadow-");
+    expect(panel.className).toContain("inset-y-0");
+
+    const overlay = await screen.findByTestId("drawer-overlay");
+    expect(overlay.className).toContain("bg-[var(--scrim)]");
+    expect(overlay.className).not.toContain("bg-black");
+  });
 });

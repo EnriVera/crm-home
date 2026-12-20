@@ -59,6 +59,33 @@
 }
 
 /* ---------------------------------------------------------------------------
+ * The scrim of the drawer (F47, T10, S1).
+ *
+ * The veil that dims the page behind the panel was the last colour of the
+ * app that was not a token (`bg-black/40` in `edit-drawer.vue`, the live
+ * exception of DESIGN.md §8 and §12). It is a token now.
+ *
+ * It is the only token that is not per palette: a black veil dims the seven
+ * palettes and the two themes the same way, so ONE value covers all of
+ * them and the palette of the visitor never changes the weight of the veil.
+ *
+ * The alpha is measured, not eyeballed. The floor is the one of
+ * `tests/unit/drawer-scrim.test.ts`: after the veil, the body text of the
+ * page (`--text-primary` over `--background`) has to fall BELOW the 4.5:1
+ * text floor of WCAG AA in the seven palettes and the two themes, because a
+ * page that can still be read is a page that is still competing with the
+ * panel. At 55 % the tightest pair is Tokyo in the dark theme (2.90:1) and
+ * Catppuccin in the light one (2.96:1); at 50 % Neutro in the light theme
+ * is still at 4.84:1, which is a page that can still be read.
+ *
+ * `tests/e2e/contrast.spec.ts` does NOT measure this token: its list of
+ * names is fixed and `--scrim` is not in it.
+ * ------------------------------------------------------------------------- */
+:root {
+  --scrim: rgb(0 0 0 / 55%);
+}
+
+/* ---------------------------------------------------------------------------
  * Neutro: the default palette (DESIGN.md §2.1).
  * Without `data-palette` the app is Neutro.
  * ------------------------------------------------------------------------- */

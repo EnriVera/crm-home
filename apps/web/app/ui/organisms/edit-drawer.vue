@@ -5,9 +5,18 @@ import { PhX } from "~/shared/vendor/icons";
 /**
  * EditDrawer (PRD-v4 §9.1, §10.2): the right-side creation/edition panel.
  *
- * Anatomy: fixed white panel on the right with a 16px viewport margin,
- * semitransparent overlay that closes on click, header with title + X,
- * scrollable body, sticky footer with Cancelar + Guardar.
+ * Anatomy: the panel goes edge to edge (it touches the right border of the
+ * window and its whole height), a semitransparent veil that closes on click
+ * dims the page behind it, header with title + X, scrollable body, sticky
+ * footer with Cancelar + Guardar.
+ *
+ * The panel is a place you went to, not a card over the page (F9, T10): it
+ * has no radius and no shadow, and the hairline of its left edge is the
+ * only boundary it needs. The veil behind it is a token (`--scrim` of
+ * `tokens.css`), painted with `bg-[var(--scrim)]`: the semantic set of
+ * `main.css` maps the tokens of the app into the theme of Tailwind under
+ * their semantic names (`bg-surface`, `bg-zone`, ...) and the scrim is not
+ * in that map yet.
  *
  * Behavior:
  *  - Slide from the right on open AND on close (250ms var(--ease-drawer),
@@ -175,7 +184,7 @@ function startResize(event: PointerEvent) {
     <Transition name="drawer-overlay">
       <div
         v-if="open"
-        class="fixed inset-0 z-40 bg-black/40"
+        class="fixed inset-0 z-40 bg-[var(--scrim)]"
         data-testid="drawer-overlay"
         @click="close"
       />
@@ -189,7 +198,7 @@ function startResize(event: PointerEvent) {
         aria-modal="true"
         :aria-label="title"
         tabindex="-1"
-        class="fixed inset-y-4 right-4 z-50 flex flex-col overflow-hidden rounded-[var(--radius-lg)] bg-surface shadow-elevation focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
+        class="fixed inset-y-0 right-0 z-50 flex max-w-full flex-col overflow-hidden border-l border-rule bg-surface focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
         :style="{ width: `${width}px` }"
         data-testid="drawer-panel"
       >
@@ -288,7 +297,8 @@ function startResize(event: PointerEvent) {
 
 .drawer-panel-enter-from,
 .drawer-panel-leave-to {
-  /* 100% of the panel + the 16px margin of the viewport (PRD §9.1) */
-  transform: translateX(calc(100% + 1rem));
+  /* The panel is flush with the right border of the window (F9): it comes
+     and goes from outside, with no margin to travel. */
+  transform: translateX(100%);
 }
 </style>

@@ -2,8 +2,10 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { nextTick } from "vue";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/vue";
+import { mount } from "@vue/test-utils";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import KanbanBoard from "~/ui/organisms/kanban-board.vue";
+import DragList from "~/shared/vendor/dnd/DragList.vue";
 import { tasksByColumn, type Task, type TaskColumn } from "~/domain/task/entities";
 
 const { announceMock } = await vi.hoisted(() => ({ announceMock: vi.fn() }));
@@ -326,6 +328,89 @@ describe("el tablero de tareas", () => {
       // El desvanecido lo pinta el borde con una máscara, no un color propio.
       expect(source()).toContain("mask-image");
       expect(source()).toContain(".board-fade-right");
+    });
+  });
+
+  /**
+   * F17 (T10, S1): the board is flat.
+   *
+   * The column was a box and the card inside it was another box: the
+   * board read as boxes inside boxes. The column is a lane now, the card
+   * is a row with a hairline and the only thing with elevation is the card
+   * that is being dragged.
+   */
+  describe("F17: el tablero es plano", () => {
+    it("la tarjeta es una fila con una línea, no una caja", () => {
+      const css = source();
+
+      // The card keeps its own box because it is also a card in the list
+      // of /tasks: the board is the one that takes the box away from it.
+      expect(css).toContain(':deep([data-testid="task-card"]');
+      expect(css).toContain("border-bottom: 1px solid var(--rule)");
+      expect(css).toContain("box-shadow: none");
+      expect(css).toContain("border-radius: 0");
+    });
+
+    it("las filas de la columna se tocan: no hay caja dentro de caja", () => {
+      renderBoard([task("a", "s1", 1), task("b", "s1", 2)]);
+
+      const drop = screen.getByTestId("kanban-drop-s1");
+
+      // The rows of a lane are contiguous: the hairline between them is
+      // the line of the lane.
+      expect(drop.className).toContain("gap-0");
+      expect(drop.className).not.toContain("gap-3");
+      expect(drop.className).not.toContain("rounded-");
+    });
+
+    it("la única elevación es la tarjeta que se arrastra", () => {
+      const css = source();
+
+      expect(css).toContain(".sortable-drag");
+      expect(css).toContain("box-shadow: var(--shadow-elevation)");
+      // The flat rule leaves the dragged card alone.
+      expect(css).toContain(":not(.sortable-drag)");
+    });
+
+    /**
+     * The drag path survives the flattening: the drag and the keyboard
+     * emit the same `move`, with the same payload.
+     */
+    it("el arrastre emite el mismo move que el teclado", async () => {
+      const wrapper = mount(KanbanBoard, {
+        props: {
+          columns,
+          board: tasksByColumn([task("a", "s1", 1), task("b", "s2", 1)], columns),
+          clientNameById: new Map(),
+          categoryNameById: new Map(),
+        },
+      });
+
+      const item = document.createElement("div");
+      item.setAttribute("data-task-id", "a");
+      const column = document.createElement("div");
+      column.setAttribute("data-state-id", "s2");
+
+      wrapper.findComponent(DragList).vm.$emit("end", {
+        item,
+        from: column,
+        to: column,
+        newIndex: 0,
+      });
+      await nextTick();
+
+      expect(wrapper.emitted("move")).toEqual([
+        [
+          {
+            id: "a",
+            targetStateId: "s2",
+            index: 0,
+            columnTasks: [expect.objectContaining({ id: "b" })],
+          },
+        ],
+      ]);
+
+      wrapper.unmount();
     });
   });
 });

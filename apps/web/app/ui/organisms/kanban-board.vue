@@ -348,7 +348,7 @@ onBeforeUnmount(() => {
         <DragList
           v-model="local[column.id]!"
           group="tasks"
-          class="flex min-h-32 flex-col gap-3 rounded-[var(--radius)] p-1"
+          class="flex min-h-32 flex-col gap-0 p-0"
           :class="isEmpty(column.id) ? 'border border-dashed border-rule' : ''"
           :data-testid="`kanban-drop-${column.id}`"
           @end="onEnd"
@@ -378,15 +378,41 @@ onBeforeUnmount(() => {
 
 <style scoped>
 /* PRD-v4 §11.5 #5: lift while dragging (functional elevation only). */
-:deep(.sortable-ghost) {
-  opacity: 0.6;
-}
-
-:deep(.sortable-drag) {
+:deep(.sortable-drag),
+:deep([data-testid="task-card"].sortable-drag) {
+  border: 0;
+  border-radius: 0;
   transform: scale(1.02);
   box-shadow: var(--shadow-elevation);
   outline: 2px solid var(--focus);
   outline-offset: 1px;
+}
+
+/*
+ * The board is flat (F17, T10, S1): the column is a lane and the card is
+ * a row with a hairline.
+ *
+ * The card is a component of the app and it is also a card in the list of
+ * /tasks, so the board is the one that takes the box away from it: no
+ * radius, no shadow and no lift on hover. The row that is being dragged
+ * is left out of this rule: it is the only thing of the board with
+ * elevation.
+ */
+:deep([data-testid="task-card"]:not(.sortable-drag)) {
+  border: 0;
+  border-bottom: 1px solid var(--rule);
+  border-radius: 0;
+  box-shadow: none;
+  transform: none;
+}
+
+/* The last row of a lane has no line under it. */
+:deep([data-testid="task-card"]:last-child) {
+  border-bottom: 0;
+}
+
+:deep(.sortable-ghost) {
+  opacity: 0.6;
 }
 
 /*
