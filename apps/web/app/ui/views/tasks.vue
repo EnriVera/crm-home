@@ -9,6 +9,7 @@ import {
 } from "~/domain/task/entities";
 import { useTasks } from "~/shared/composables/use-tasks";
 import { useRouteSearch } from "~/shared/composables/use-route-search";
+import { useTimer } from "~/shared/composables/use-timer";
 import type { SearchParams } from "~/router/search-schemas";
 import BaseView from "~/ui/organisms/base-view.vue";
 import KanbanBoard from "~/ui/organisms/kanban-board.vue";
@@ -40,6 +41,7 @@ const {
   deleteTask,
   move,
 } = useTasks();
+const { start: startTimer } = useTimer();
 
 type ViewMode = NonNullable<SearchParams<"tasks">["view"]>;
 type DueFilter = NonNullable<SearchParams<"tasks">["due"]>;
@@ -156,6 +158,31 @@ function openEdit(taskId: string) {
 function closeDrawer() {
   newTaskStateId.value = null;
   return set({ drawer: "", edit: "" });
+}
+
+/**
+ * Starts a run already linked to the task the drawer was editing (S7).
+ *
+ * The drawer hands over the stored task, not the unsaved form, so the run
+ * carries the four ids the backend needs to answer "how much time went to
+ * this client". A failed start keeps the drawer open with the error: a
+ * silent close would look like the timer started.
+ */
+async function onStartTimer(payload: {
+  title: string;
+  taskId: string | null;
+  clientId: string | null;
+  typeId: string | null;
+  categoryId: string | null;
+}) {
+  drawerError.value = null;
+  try {
+    await startTimer(payload);
+  } catch {
+    drawerError.value = "time.startError";
+    return;
+  }
+  await closeDrawer();
 }
 
 async function submitTask(values: {
@@ -418,6 +445,7 @@ function categoryColor(task: Task): string | null {
       @close="closeDrawer"
       @submit="submitTask"
       @remove="removeTask"
+      @start-timer="onStartTimer"
     />
   </section>
 </template>

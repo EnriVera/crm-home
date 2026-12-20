@@ -46,6 +46,19 @@ const emit = defineEmits<{
     },
   ];
   remove: [id: string];
+  /**
+   * Starts a timer already tied to the edited task (S7). The drawer does
+   * not call the timer composable: the view starts the run.
+   */
+  startTimer: [
+    payload: {
+      title: string;
+      taskId: string;
+      clientId: string | null;
+      typeId: string | null;
+      categoryId: string | null;
+    },
+  ];
 }>();
 
 const { t } = useI18n();
@@ -127,6 +140,25 @@ function onSubmit() {
     categoryId: typeId.value ? categoryId.value || null : null,
     dueDate: dueDate.value ? new Date(`${dueDate.value}T00:00:00`) : null,
   });
+}
+
+/**
+ * "Empezar a contar" on an existing task: the run is born tied to it, with
+ * the title and the four ids the task already has. It does not save the
+ * form: the timer follows what is stored.
+ */
+function onStartTimer() {
+  const task = props.initial;
+  if (!task) return;
+  emit("startTimer", {
+    title: task.title,
+    taskId: task.id,
+    clientId: task.clientId,
+    typeId: task.typeId,
+    categoryId: task.categoryId,
+  });
+  // The run is already going: the drawer has nothing left to edit.
+  emit("close");
 }
 </script>
 
@@ -264,6 +296,14 @@ function onSubmit() {
         @click="emit('remove', initial.id)"
       >
         {{ t("tasks.drawer.delete") }}
+      </button>
+      <button
+        type="button"
+        class="rounded-[var(--radius)] border border-border px-4 py-2 text-sm font-medium text-text transition-colors hover:bg-surface-2"
+        data-testid="task-start-timer"
+        @click="onStartTimer"
+      >
+        {{ t("time.start") }}
       </button>
       <button
         type="button"

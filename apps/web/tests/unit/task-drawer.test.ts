@@ -45,6 +45,7 @@ const MESSAGES: Record<string, string> = {
   "tasks.drawer.noCategory": "Sin categoría",
   "tasks.drawer.categoryNeedsType": "Elegí un tipo primero",
   "tasks.drawer.delete": "Eliminar tarea",
+  "time.start": "Empezar a contar",
 };
 
 vi.stubGlobal("useI18n", () => ({
@@ -233,6 +234,53 @@ describe("task-drawer", () => {
     screen.getByTestId("task-delete").click();
 
     await waitFor(() => expect(emitted().remove).toEqual([["task-1"]]));
+  });
+
+  it("starts a timer linked to the task and closes the drawer", async () => {
+    const task: Task = {
+      id: "task-1",
+      title: "Auditoría web",
+      description: null,
+      stateId: "s1",
+      typeId: "t1",
+      categoryId: "k1",
+      clientId: "c1",
+      kanbanOrder: 1,
+      createdAt: new Date(),
+      updatedAt: new Date(),
+    };
+    const { emitted } = render(TaskDrawer, {
+      props: { open: true, initial: task, clients, types },
+    });
+
+    await waitFor(() => expect(categoriesMock).toHaveBeenCalledWith("t1"));
+    await fireEvent.click(screen.getByTestId("task-start-timer"));
+
+    expect(emitted().startTimer).toEqual([
+      [
+        {
+          title: "Auditoría web",
+          taskId: "task-1",
+          clientId: "c1",
+          typeId: "t1",
+          categoryId: "k1",
+        },
+      ],
+    ]);
+    // The action closes the drawer: the run is already going.
+    expect(emitted().close).toHaveLength(1);
+    // The drawer does not start the timer itself, nor save.
+    expect(emitted().submit).toBeUndefined();
+    expect(emitted().remove).toBeUndefined();
+  });
+
+  it("does not offer the start-timer action when creating a task", async () => {
+    render(TaskDrawer, {
+      props: { open: true, initial: null, clients, types },
+    });
+
+    await screen.findByTestId("task-type");
+    expect(screen.queryByTestId("task-start-timer")).toBeNull();
   });
 
   it("prefills the fields with the edited task", async () => {

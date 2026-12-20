@@ -14,6 +14,7 @@ import {
 } from "~/domain/time/entities";
 import { useTimer } from "~/shared/composables/use-timer";
 import { useTimeFilters } from "~/shared/composables/use-time-filters";
+import { listTasks } from "~/infrastructure/task/orpc-task";
 import TimerBar from "~/ui/molecules/timer-bar.vue";
 import TimeDonut from "~/ui/organisms/time-donut.vue";
 import { PhArrowCounterClockwise, PhPlay } from "~/shared/vendor/icons";
@@ -49,13 +50,45 @@ const busy = ref(false);
 
 const {
   taskList,
-  taskTitles,
   typeNames,
   categoryNames,
   clientNames,
   error: filtersError,
   load: loadFilters,
 } = useTimeFilters();
+
+/**
+ * The tasks the timer bar links to (S7).
+ *
+ * `useTimeFilters`'s `taskList` keeps only the id and the title it needs
+ * for the filter, so the four ids the run is tied to come from the tasks
+ * themselves. A failure here leaves the free timer working.
+ */
+interface TimerTask {
+  id: string;
+  title: string;
+  clientId: string | null;
+  typeId: string | null;
+  categoryId: string | null;
+}
+
+const timerTasks = ref<TimerTask[]>([]);
+const timerTasksError = ref<string | null>(null);
+
+async function loadTimerTasks() {
+  timerTasksError.value = null;
+  try {
+    timerTasks.value = (await listTasks()).map((task) => ({
+      id: task.id,
+      title: task.title,
+      clientId: task.clientId,
+      typeId: task.typeId,
+      categoryId: task.categoryId,
+    }));
+  } catch {
+    timerTasksError.value = "time.loadError";
+  }
+}
 
 // Filters of the per-day detail (PRD-v2 §8.4.3: search + type, category and task).
 const detailSearch = ref("");
@@ -78,6 +111,7 @@ const DATA_COLORS = [
 onMounted(async () => {
   await sync();
   await loadFilters();
+  await loadTimerTasks();
 });
 
 /** The runs of the selected range. */
@@ -122,8 +156,10 @@ const detailGroups = computed(() =>
   ),
 );
 
-/** The first error to show: the timer's or the catalogs'. */
-const shownError = computed(() => error.value ?? filtersError.value);
+/** The first error to show: the timer's, the catalogs' or the tasks'. */
+const shownError = computed(
+  () => error.value ?? filtersError.value ?? timerTasksError.value,
+);
 
 const runningTypeName = computed(() =>
   run.value?.typeId ? (typeNames.value.get(run.value.typeId) ?? null) : null,
@@ -146,10 +182,16 @@ function runSubtitle(item: TimerRun): string {
   return parts.length > 0 ? parts.join(" · ") : t("time.freeTimer");
 }
 
-async function onStart(title: string) {
+async function onStart(payload: {
+  title: string;
+  taskId: string | null;
+  clientId: string | null;
+  typeId: string | null;
+  categoryId: string | null;
+}) {
   busy.value = true;
   try {
-    await start({ title });
+    await start(payload);
   } catch {
     error.value = "time.startError";
   } finally {
@@ -232,7 +274,7 @@ async function startRun(item: TimerRun, context: StartContext) {
       <TimerBar
         :run="run"
         :elapsed-seconds="elapsedSeconds"
-        :task-titles="taskTitles"
+        :tasks="timerTasks"
         :type-name="runningTypeName"
         :category-name="runningCategoryName"
         :client-name="runningClientName"

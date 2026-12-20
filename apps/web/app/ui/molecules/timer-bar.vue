@@ -11,12 +11,27 @@ import { PhClock, PhPlay, PhSquare } from "~/shared/vendor/icons";
  * user's tasks as autocomplete; running it shows the title, the
  * type/category chips, the big clock and the stop button. The 2px green
  * border marks the active state.
+ *
+ * The autocomplete is the link of the run to the task (S7): picking a
+ * task starts the timer already tied to its task, client, type and
+ * category. Free text with no task behind it starts a free timer.
  */
 const props = defineProps<{
   run: TimerRun | null;
   elapsedSeconds: number;
-  /** Titles of the user's tasks (native autocomplete for the free timer). */
-  taskTitles?: string[] | undefined;
+  /**
+   * The user's tasks: the autocomplete AND the link of the run. The ids
+   * travel with the title so the timer does not throw the choice away.
+   */
+  tasks?:
+    | {
+        id: string;
+        title: string;
+        clientId: string | null;
+        typeId: string | null;
+        categoryId: string | null;
+      }[]
+    | undefined;
   typeName: string | null;
   categoryName: string | null;
   clientName: string | null;
@@ -24,7 +39,15 @@ const props = defineProps<{
 }>();
 
 const emit = defineEmits<{
-  start: [title: string];
+  start: [
+    payload: {
+      title: string;
+      taskId: string | null;
+      clientId: string | null;
+      typeId: string | null;
+      categoryId: string | null;
+    },
+  ];
   stop: [];
 }>();
 
@@ -52,10 +75,31 @@ const clock = computed(() => {
   return `${hours}:${minutes}:${seconds}`;
 });
 
+/**
+ * The task the typed title names, if any.
+ *
+ * The match is on the exact trimmed title; an ambiguous title (two tasks
+ * with the same name) resolves to nothing: a free timer is better than a
+ * run linked to the wrong task.
+ */
+function matchTask(trimmed: string) {
+  const matches = (props.tasks ?? []).filter(
+    (task) => task.title.trim() === trimmed,
+  );
+  return matches.length === 1 ? matches[0]! : null;
+}
+
 function onStart() {
   const trimmed = title.value.trim();
   if (!trimmed) return;
-  emit("start", trimmed);
+  const task = matchTask(trimmed);
+  emit("start", {
+    title: trimmed,
+    taskId: task?.id ?? null,
+    clientId: task?.clientId ?? null,
+    typeId: task?.typeId ?? null,
+    categoryId: task?.categoryId ?? null,
+  });
 }
 </script>
 
@@ -125,11 +169,7 @@ function onStart() {
         />
       </label>
       <datalist :id="taskListId">
-        <option
-          v-for="taskTitle in taskTitles ?? []"
-          :key="taskTitle"
-          :value="taskTitle"
-        />
+        <option v-for="task in tasks ?? []" :key="task.id" :value="task.title" />
       </datalist>
       <button
         type="button"
