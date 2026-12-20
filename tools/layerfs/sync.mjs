@@ -352,16 +352,22 @@ async function run() {
   // 5. Publish the branch so `main` advances — same call ship uses. NOT land:
   //    land writes Store → disk, and here the disk already is the source.
   //
-  //    A sync that changed nothing has no commit to publish and
-  //    `branch.publish` answers NoCommit; that is not a failure, it is the
-  //    normal case when the Store already matches the disk.
-  if (!DRY && written.length === 0 && removed.length === 0) {
+  //    A sync that changed nothing writes every file back unchanged, so the
+  //    branch ends with no commit and `branch.publish` answers NoCommit. That
+  //    is not a failure: it is the normal case when the Store already matches
+  //    the disk (right after a `land`, for instance). Counting written paths
+  //    cannot detect it — they are all "written" — so catch the answer itself.
+  let published = null;
+  try {
+    published = await lf.branch.publish(branch);
+  } catch (e) {
+    if (e?.code !== "NoCommit") throw e;
     summary.published = null;
     summary.upToDate = true;
+    summary.newMainHead = (await lf.fs.list("main", "/", 1, 0)).snapshot ?? null;
     process.stdout.write(`${JSON.stringify(summary, null, 2)}\n`);
     return;
   }
-  const published = await lf.branch.publish(branch);
   summary.published = {
     kind: published?.kind ?? null,
     overwroteCount: published?.overwroteCount ?? 0,
