@@ -516,7 +516,8 @@ async function startRun(item: TimerRun, context: StartContext) {
           </div>
           <span
             v-if="block.isRunning"
-            class="shrink-0 rounded-md bg-primary-subtle px-2 py-0.5 text-xs font-medium text-primary-text"
+            class="shrink-0 rounded-md px-2 py-0.5 text-xs font-medium text-primary-text"
+            :class="selectedRunId === block.id ? 'bg-surface' : 'bg-primary-subtle'"
             data-testid="time-row-running"
           >
             {{ t("time.rail.running") }}

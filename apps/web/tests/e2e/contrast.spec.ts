@@ -274,6 +274,35 @@ for (const background of ["background", "sidebar", "surface", "selected"]) {
   });
 }
 
+/**
+ * The soft pair (DESIGN.md §2.4): `primary-text` over `primary-subtle`.
+ *
+ * Measured over the seven palettes and the two themes: it holds over
+ * `background` (4.98:1 at worst) and over `surface` (4.65:1 at worst), which
+ * are the backdrops the app paints it on, so those two block. It does NOT
+ * hold over `selected` (4.07–4.28:1) or `fill` (3.94–4.49:1), so those are
+ * advisory: the pair is not painted there, and the measurement stays visible
+ * instead of being forgotten the first time someone is tempted.
+ */
+for (const background of ["background", "surface"]) {
+  PAIRS.push({
+    label: `primary-text on primary-subtle over ${background}`,
+    foreground: ["primary-text"],
+    background: ["primary-subtle", 1, background],
+    threshold: TEXT,
+    blocking: true,
+  });
+}
+for (const background of ["selected", "fill"]) {
+  PAIRS.push({
+    label: `primary-text on primary-subtle over ${background}`,
+    foreground: ["primary-text"],
+    background: ["primary-subtle", 1, background],
+    threshold: TEXT,
+    blocking: false,
+  });
+}
+
 test("las 7 paletas × 2 temas cumplen el contraste WCAG 2.2 AA", async ({ page }) => {
   await page.setContent(`<style>${CSS}</style><div id="probe"></div>`);
 
@@ -382,6 +411,7 @@ test("las 7 paletas × 2 temas cumplen el contraste WCAG 2.2 AA", async ({ page 
         "primary",
         "primary-hover",
         "primary-foreground",
+        "primary-subtle",
         "primary-text",
         "focus",
         "error",

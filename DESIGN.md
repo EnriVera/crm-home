@@ -194,13 +194,20 @@ El mismo archivo tiene dos pruebas más:
   `client-drawer.vue` usa `bg-error` con `text-error-foreground` y no `text-white`;
   `transfer-drawer.vue` usa `border-warning` y no `border-warning/40`.
 
-Y una aserción de existencia: los diecinueve tokens que el test mide tienen que estar
+Y una aserción de existencia: los veinte tokens que el test mide tienen que estar
 declarados en `tokens.css`. Un token que no existe no se puede medir, y el test lo dice
 en vez de medir el color heredado por accidente.
 
-**Par sin medir.** `primary-text` sobre `primary-subtle` (el par suave del §1.3) se usa
-en 21 lugares y no está en `PAIRS`. Es un par de texto real: si se quiere escribir una
-regla sobre él, primero se agrega a la lista del test y se mide.
+**El par suave tiene regla, y una frontera.** `primary-text` sobre `primary-subtle` se
+usa en 21 lugares. Medido en Chromium sobre las siete paletas y los dos temas con el
+método del test, aguanta 4.5:1 sobre `background` (4.98:1 en el peor caso) y sobre
+`surface` (4.65:1), que son los fondos donde se pinta: esos dos entran en `PAIRS` como
+bloqueantes. **No aguanta sobre `selected`** (Nord oscuro 4.07:1, Catppuccin oscuro
+4.28:1, Gruvbox oscuro 4.17:1, Tokyo claro 4.16:1) **ni sobre `fill`** (Nord oscuro
+3.94:1, Gruvbox oscuro 4.49:1), así que esos dos entran como consultivos: se miden y se
+reportan, pero no rompen, porque el par no se pinta ahí. La píldora del run corriendo de
+`/time` era el único caso real —sobre la fila seleccionada— y ahora usa `bg-surface`
+cuando la fila está seleccionada. El acento global no se movió (§2.5).
 
 ### 2.5 El acento: un solo verde
 
@@ -342,7 +349,9 @@ tales.
 - **Ninguna acción primaria duplicada** en una misma pantalla.
 - **Ninguna otra familia tipográfica** y ningún `font-bold`.
 - **Ningún par de contraste por debajo del piso del §2.4**, y ninguno escrito como regla
-  sin estar en `PAIRS`.
+  sin estar en `PAIRS`. El par suave (`primary-text` sobre `primary-subtle`) no se pinta
+  sobre `selected` ni sobre `fill`: ahí no llega al piso y sus entradas en `PAIRS` son
+  consultivas.
 
 ## 9. Teclado
 
@@ -376,13 +385,14 @@ Atajos que existen hoy:
 | `Escape` | `tasks-filter` | Cierra el popover de filtros, solo si está abierto |
 | `↑`, `↓`, `←`, `→` | `kanban` | Mueve la tarjeta enfocada y lo anuncia (§10.2) |
 | `Escape` | `shortcuts` | Cierra la hoja de atajos |
+| `[` | `sidebar` | Colapsa o expande el panel lateral (`app-sidebar.vue`, fijado por `tests/unit/app-sidebar.test.ts`) |
 
 `/` se resuelve contra el registro (`useKeymapScopedOwner`): la paleta no lleva una lista
 de pantallas que ya usan esa tecla.
 
-Dos cosas que no existen y no deben documentarse como atajos: `t` y `c`, y el `[` que
-menciona el comentario de `app-topbar.vue` para colapsar el panel lateral. Ninguno de
-los tres está registrado.
+Dos cosas que no existen y no deben documentarse como atajos: `t` y `c`. Ninguna de las
+dos está registrada. El `[` sí, pero no en esta capa: lo registra `app-sidebar.vue` con
+su propio listener, que es dueño de la tecla.
 
 ## 10. Feedback
 
@@ -446,11 +456,16 @@ los runs del timer que apuntan a ella.
 - **`outline-none` está prohibido.** En Tailwind v4 escribe `--tw-outline-style: none`, y
   `focus-visible:outline-2` solo lee esa propiedad, así que el par no pinta nada: el
   anillo de los dos inputs de `config.vue` que llevaban ambos era invisible.
-- Lo sostiene `tests/unit/a11y-focus.test.ts` sobre once archivos: `base-view.vue`,
+- Lo sostiene `tests/unit/a11y-focus.test.ts` sobre quince archivos: `base-view.vue`,
   `timer-bar.vue`, `client-drawer.vue`, `edit-drawer.vue`, los cuatro drawers de
-  configuración, `config.vue`, `time.vue` y `RichTextEditor.vue`.
-- **Fuera de esa lista:** los cuatro drawers de `app/ui/organisms/finance-drawers/`
-  siguen usando `outline-none` y el test no los mira.
+  configuración, `config.vue`, `time.vue`, `RichTextEditor.vue` y los cuatro drawers de
+  `app/ui/organisms/finance-drawers/`. En esos cuatro el test exige además que **todo**
+  control focusable lleve el patrón, que es lo que encontró los seis botones sin anillo
+  que no tenían ninguna utilidad de outline.
+- **Fuera de esa lista:** `tasks.vue:448` sigue con `outline-none` y sin anillo, y en los
+  otros once archivos quedan botones sin el patrón (`config.vue` 10, `client-drawer.vue`
+  5, `RichTextEditor.vue` 4, `edit-drawer.vue` 3, `timer-bar.vue` 2, `base-view.vue` 1,
+  `config-type-drawer.vue` 1). La regla todavía no es de toda la app.
 - Los campos agregan además `focus:border-primary` (27 usos), que es el cuarto uso del
   verde del §1.
 
@@ -463,11 +478,8 @@ lea como si existiera.
   `<ViewSwitcher>` ni `<RecordRow>`; las cinco listas están escritas a mano.
 - **La densidad**: los filtros de `/time` siguen en línea y no en popovers, `/tasks`
   conserva su toolbar de dos filas y el drawer no llega a ras.
-- **La regla de foco llega a once archivos.** Los cuatro `finance-drawers` conservan
-  `outline-none` en los inputs de monto y quedan fuera de
-  `tests/unit/a11y-focus.test.ts`.
-- **`primary-text` sobre `primary-subtle`** se usa en 21 lugares y no está en los `PAIRS`
-  de `tests/e2e/contrast.spec.ts`: no está medido, y este documento no afirma un ratio.
+- **La regla de foco todavía no es de toda la app**: `tasks.vue:448` y los botones de los
+  once archivos de §11 que siguen sin el patrón.
 - **"Ningún color fuera de `tokens.css`"** no tiene regla de lint; sobrevive un
   `bg-black/40` en el scrim de `edit-drawer.vue`.
 - **`app-topbar.vue` documenta un atajo `[`** que ningún binding registra.
