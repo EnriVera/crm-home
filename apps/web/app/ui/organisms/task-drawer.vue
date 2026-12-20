@@ -323,7 +323,7 @@ function onStartTimer() {
       <button
         v-else
         type="button"
-        class="mr-auto rounded-[var(--radius)] border border-rule px-4 py-2 text-sm font-medium text-error transition-colors hover:bg-zone"
+        class="mr-auto rounded-[var(--radius)] border border-rule px-4 py-2 text-sm font-medium text-error transition-colors hover:bg-zone focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
         data-testid="task-delete"
         @click="confirmingDelete = true"
       >
@@ -331,7 +331,7 @@ function onStartTimer() {
       </button>
       <button
         type="button"
-        class="rounded-[var(--radius)] border border-rule px-4 py-2 text-sm font-medium text-text-primary transition-colors hover:bg-zone"
+        class="rounded-[var(--radius)] border border-rule px-4 py-2 text-sm font-medium text-text-primary transition-colors hover:bg-zone focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
         data-testid="task-start-timer"
         @click="onStartTimer"
       >
@@ -339,7 +339,7 @@ function onStartTimer() {
       </button>
       <button
         type="button"
-        class="rounded-[var(--radius)] border border-rule px-4 py-2 text-sm font-medium text-text-primary transition-colors hover:bg-zone"
+        class="rounded-[var(--radius)] border border-rule px-4 py-2 text-sm font-medium text-text-primary transition-colors hover:bg-zone focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
         @click="emit('close')"
       >
         {{ t("config.drawer.cancel") }}
@@ -347,7 +347,7 @@ function onStartTimer() {
       <button
         type="submit"
         :disabled="saving || !canSubmit"
-        class="rounded-[var(--radius)] bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary-hover disabled:opacity-60"
+        class="rounded-[var(--radius)] bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary-hover disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
         data-testid="drawer-save"
       >
         {{ saving ? t("config.drawer.saving") : t("config.drawer.save") }}

@@ -328,7 +328,7 @@ onBeforeUnmount(() => {
         </span>
         <button
           type="button"
-          class="ml-auto rounded-full p-1 text-text-secondary transition-colors hover:bg-zone hover:text-text-primary"
+          class="ml-auto rounded-full p-1 text-text-secondary transition-colors hover:bg-zone hover:text-text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
           :aria-label="t('tasks.addInColumn', { name: column.name })"
           :data-testid="`kanban-add-${column.id}`"
           @click="emit('add', column.id)"

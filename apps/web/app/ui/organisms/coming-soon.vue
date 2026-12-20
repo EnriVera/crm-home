@@ -30,7 +30,7 @@ const { t } = useI18n();
       <p class="mt-2 text-sm text-text-secondary">{{ t("comingSoon.body") }}</p>
       <NuxtLink
         to="/dashboard"
-        class="mt-5 inline-flex items-center gap-2 rounded-[var(--radius)] bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary-hover"
+        class="mt-5 inline-flex items-center gap-2 rounded-[var(--radius)] bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
       >
         {{ t("comingSoon.cta") }}
       </NuxtLink>

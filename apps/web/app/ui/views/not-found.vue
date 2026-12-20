@@ -10,7 +10,7 @@ const { t } = useI18n();
     <p class="mt-2 text-sm text-text-secondary">{{ t("notFound.body") }}</p>
     <NuxtLink
       to="/dashboard"
-      class="mt-4 inline-block text-sm font-medium text-primary-text hover:underline"
+      class="mt-4 inline-block text-sm font-medium text-primary-text hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
     >
       {{ t("notFound.back") }}
     </NuxtLink>

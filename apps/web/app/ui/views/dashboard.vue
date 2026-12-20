@@ -384,7 +384,7 @@ async function onStop() {
           </h2>
           <NuxtLink
             to="/tasks"
-            class="text-sm font-medium text-primary-text hover:underline"
+            class="text-sm font-medium text-primary-text hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
           >
             {{ t("dashboard.viewAll") }}
           </NuxtLink>

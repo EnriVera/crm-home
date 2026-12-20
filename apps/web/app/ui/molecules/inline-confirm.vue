@@ -36,7 +36,7 @@ const emit = defineEmits<{
     <span class="text-xs text-text-secondary">{{ question }}</span>
     <button
       type="button"
-      class="rounded-[var(--radius)] bg-error px-2 py-1 text-xs font-semibold text-error-foreground transition-opacity hover:opacity-90"
+      class="rounded-[var(--radius)] bg-error px-2 py-1 text-xs font-semibold text-error-foreground transition-opacity hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
       data-testid="inline-confirm-yes"
       @click="emit('confirm')"
     >
@@ -44,7 +44,7 @@ const emit = defineEmits<{
     </button>
     <button
       type="button"
-      class="grid size-6 place-items-center rounded-full text-text-secondary transition-colors hover:bg-zone hover:text-text-primary"
+      class="grid size-6 place-items-center rounded-full text-text-secondary transition-colors hover:bg-zone hover:text-text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
       :aria-label="cancelLabel"
       data-testid="inline-confirm-no"
       @click="emit('cancel')"

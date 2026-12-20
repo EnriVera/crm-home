@@ -52,7 +52,7 @@ function clear(): void {
         v-for="token in tokens"
         :key="token"
         type="button"
-        class="size-7 rounded-full border-2 transition-transform duration-150 ease-out hover:scale-110 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+        class="size-7 rounded-full border-2 transition-transform duration-150 ease-out hover:scale-110 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
         :class="isSelected(token) ? 'border-primary ring-2 ring-primary ring-offset-2' : 'border-transparent'"
         :style="{ backgroundColor: dataColorVar(token) }"
         :aria-pressed="isSelected(token)"
@@ -63,7 +63,7 @@ function clear(): void {
       <button
         v-if="nullable && modelValue"
         type="button"
-        class="rounded-full border border-rule px-2 py-1 text-xs text-text-secondary transition-colors hover:bg-zone hover:text-text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+        class="rounded-full border border-rule px-2 py-1 text-xs text-text-secondary transition-colors hover:bg-zone hover:text-text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
         data-testid="color-clear"
         @click="clear"
       >

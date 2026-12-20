@@ -42,7 +42,7 @@ const dueLabel = computed(() => {
 <template>
   <button
     type="button"
-    class="block w-full cursor-pointer rounded-[var(--radius)] border border-rule bg-surface p-4 text-left shadow-sm transition-[border-color,transform] duration-150 ease-out hover:-translate-y-px hover:border-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+    class="block w-full cursor-pointer rounded-[var(--radius)] border border-rule bg-surface p-4 text-left shadow-sm transition-[border-color,transform] duration-150 ease-out hover:-translate-y-px hover:border-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
     :data-task-id="task.id"
     data-testid="task-card"
     @click="emit('open', task.id)"
