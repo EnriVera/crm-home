@@ -1,298 +1,474 @@
-# DESIGN.md — CRM-HOME
+# DESIGN.md: CRM-HOME
 
-> Autoridad visual del producto. Mundo visual **fijado por el usuario** (2026-12-07):
-> Inter, Keyline Icons, verde como única acción primaria, zonas sin bordes
-> (cambios de fondo + sombras suaves), grises OKLCH + 6 paletas elegibles.
-> Este documento lo registra y operacionaliza. No es un menú de opciones: es la regla.
-> Referencia de estilo: el registro Linear / Vercel / Raycast (inspiración tomada de
-> `croffasia/itsaplan`, licencia AGPL-3.0: **solo inspiración, nunca copiar su código**).
-> Modo de las superficies: **Operate** (app de gestión: lectura rápida, consistencia y
-> expectativas nativas primero; la marca vive en detalles precisos). Login: puerta de
-> entrada (onboarding liviano, cero fricción).
-> Prototipo de referencia: canvas «CRM-HOME — mejora de diseño» (Tareas, Clientes, Apariencia).
-> Aplica a `apps/web` (Nuxt + PrimeVue 5, ver `docs/PRD-v5.md`). `docs/DESIGN.md` baja
-> estas reglas a cada pantalla de Tareas y Tiempo; si los dos chocan, gana este archivo.
+> Autoridad visual de `apps/web`. Describe lo que el código hace hoy, no lo que el
+> producto promete. Cada regla nombra el archivo o el test que la sostiene: una frase
+> que no se puede comprobar contra el repositorio no es una regla.
+> Se reescribió al cerrar la feature de `odd/tasks/linear-rize-redesign.md` (T18). La
+> versión anterior describía un producto que ya no existe.
+> Modo de las superficies: Operate (lectura rápida, consistencia, expectativas nativas).
+> `docs/DESIGN.md` baja estas reglas a cada pantalla y sigue describiendo `apps/web-v3`;
+> si los dos chocan, gana este archivo.
+> Los comentarios del código citan los números de sección de este archivo (`§2`, `§2.4`,
+> `§4`, `§5`): mover una sección es romper esas citas.
 
 ## 1. Mundo visual
 
-**Tesis:** una herramienta de trabajo serena y densa. Superficies monocromas, una
-acción primaria por pantalla, ningún ornamento. La jerarquía la llevan el peso
-tipográfico, el espacio y leves cambios de fondo, no cajas ni líneas. El verde
-aparece solo donde hay algo que hacer o algo que confirmar.
+**Tesis.** Una herramienta de trabajo serena y densa. Superficies neutras, una acción
+primaria por pantalla, ningún ornamento. La jerarquía la llevan el peso tipográfico, el
+espacio y los cambios de fondo.
 
-**Estrategia de color:** *Restrained*: grises OKLCH sin tinte + un solo acento (verde).
-El acento se usa **solo** en este elenco cerrado:
+**Estrategia de color.** Neutros sin tinte más un solo verde, declarado una vez para
+toda la app (§2.5). El verde aparece solo en estos cinco lugares, y cada uno se cuenta
+con un `rg` sobre `app/**/*.vue`:
 
-1. **Acción primaria**: relleno del único botón primario por pantalla
-   (`Button` variante `primary`).
-2. **Selección actual de navegación**: texto e ícono del item activo del sidebar
-   (`NavItem` con `aria-current="page"`); el fondo del item activo es `selected`
-   (gris), no verde.
-3. **Foco visible**: anillo `outline-focus` de 2 px con offset 2 px.
-4. **Éxito y algo en marcha**: mensajes de éxito inline (`StatusMessage` variante
-   `success`), el estado «Hecho» de una tarea, el timer corriendo (píldora con
-   `primary-subtle`, duración en `primary-text`, línea de «ahora» en la línea de
-   tiempo) y las barras/anillos de progreso.
-5. **Links inline**: anchors dentro de prosa o de breadcrumbs.
+1. **Relleno sólido de la acción primaria.** `bg-primary` con `text-primary-foreground`
+   (19 usos) y `bg-primary-hover` en el hover (15 usos).
+2. **Verde como texto.** `text-primary-text` (45 usos). `text-primary` no tiene ningún
+   uso: el verde nunca se pinta como texto con el token de relleno.
+3. **Par suave.** `bg-primary-subtle` con `text-primary-text` (21 usos): avatares,
+   chips seleccionados, la píldora del timer corriendo, los avisos de configuración.
+4. **Borde verde.** `focus:border-primary` en los campos (27 usos) y cuatro estados
+   seleccionado o corriendo (`color-swatches.vue`, `palette-swatch.vue`, `timer-bar.vue`,
+   `config-type-drawer.vue`); `border-primary-hover` en 9 usos.
+5. **Anillo de foco.** `outline-focus` (44 usos, §11).
 
-Nunca como decoración. La prueba: si un elemento no encaja en uno de los cinco
-casos, no lleva verde.
+Nunca como decoración. Si un elemento no encaja en uno de los cinco casos, no lleva verde.
 
-**Colores de dato** (no son acento y no compiten con el verde): los 8 de proyectos,
-clientes, etiquetas y tipos (`data-blue|green|pink|cyan|amber|purple|red|gray`),
-estado «En curso» (`warning`), «En revisión» (`data-blue`), vencido (`error`),
-prioridad urgente (`data-orange`), bloqueada (`data-rose`). Viven en `tokens.css`
-como `data-*` y se usan solo como punto de 6–8 px, ícono, texto de estado, fondo al
-16 % (avatar, bloque de tiempo) o la barra izquierda de 2 px de un bloque de la
-línea de tiempo (codifica el proyecto). Nunca como relleno grande.
+**Colores de dato.** Ocho tokens `--color-data-*` (blue, green, pink, cyan, amber,
+purple, red, gray) con su par `--color-data-*-fg` para el texto sobre un chip sólido
+(`tokens.css`). Son datos, no acento, y no compiten con el verde. No existen
+`data-orange` ni `data-rose`: las versiones anteriores de este documento los nombraban
+y ningún token los declara.
 
-**Escena física:** freelancer en su escritorio, de día y de noche; la app se usa en
-sesiones largas. Claro y oscuro son ciudadanos de primera clase, y cada paleta tiene
-ambas versiones.
+**Escena física.** Freelancer en su escritorio, de día y de noche, en sesiones largas.
+Claro y oscuro son ciudadanos de primera clase y las siete paletas tienen ambas
+versiones.
 
-## 2. Tokens (fuente única: `apps/web/app/assets/css/tokens.css`)
+## 2. Tokens
 
-Ningún valor de color, tipografía o sombra hardcodeado en componentes. Todo estilo
-se define como token semántico en ese único archivo. Los valores se escriben en
-`oklch()` (salvo los verdes de marca, en hex por exactitud).
+Fuente única: `apps/web/app/assets/css/tokens.css`. `main.css` mapea esos tokens al
+`@theme` de Tailwind con los mismos nombres semánticos. El archivo de tokens no está
+dentro de una capa de cascada, así que la capa `theme` nunca lo pisa.
+
+### 2.0 Un valor, un nombre: no hay capa de alias
+
+La app tuvo un segundo juego de nombres (`bg`, `surface-2`, `border`, `text`, `text-2`,
+`accent`, `accent-hover`, `accent-fg`, `success`) que apuntaba a los mismos valores.
+Dos nombres para un valor es la raíz de los hallazgos de consistencia: un componente
+pintaba con `text-text` y el de al lado con `text-text-primary`, y ningún refactor podía
+distinguirlos. La capa se borró y hoy se sostiene con dos guardas:
+
+- `tests/unit/token-aliases.test.ts` lee `main.css` y falla si el `@theme` declara
+  cualquiera de los nueve alias, o si falta uno de los veinte nombres semánticos.
+- La regla `app/no-legacy-token-utilities` de `apps/web/eslint.config.ts` (Guard 3) cruza
+  utilidad de color con nombre de token, así que `divide-border` y `border-b-accent`
+  tampoco se escapan. Es un plugin propio porque el recorrido de ESLint nunca entra al
+  template de un SFC.
+
+Dos consecuencias que conviene no perder de vista:
+
+- `--color-success` no existe. "Éxito" era el verde de marca con otro nombre, y un
+  producto con acento verde no puede tener un segundo verde para "salió bien". El único
+  call site que quedaba pinta con `primary-text`.
+- Guard 3 tiene un `ignores` temporal sobre `app/ui/organisms/finance-drawers/**`. Los
+  cuatro drawers siguen usando utilidades que ya no existen en el `@theme`
+  (`border-border`, `bg-accent`, `text-text`, `text-text-2`) y por lo tanto no pintan.
+  El barrido que las migra es dueño de borrar ese `ignores`.
 
 ### 2.1 Tokens semánticos: paleta Neutro (por defecto)
 
 | Token | Claro | Oscuro | Uso |
 | --- | --- | --- | --- |
-| `background` | `oklch(0.985 0 0)` | `oklch(0.185 0 0)` | Fondo de página (nunca blanco ni negro puro) |
+| `background` | `oklch(0.985 0 0)` | `oklch(0.185 0 0)` | Fondo de página |
 | `sidebar` | `oklch(0.965 0 0)` | `oklch(0.145 0 0)` | Columna de navegación |
-| `zone` | `oklch(0.955 0 0)` | `oklch(0.205 0 0)` | Zona agrupadora: columna de kanban, panel lateral |
-| `surface` | `oklch(0.998 0 0)` | `oklch(0.245 0 0)` | Superficie elevada: tarjeta, tabla, popover, modal |
-| `fill` | `oklch(0.95 0 0)` | `oklch(0.29 0 0)` | Relleno discreto: chips, input de búsqueda, kbd |
-| `hover` | `oklch(0.955 0 0)` | `oklch(0.25 0 0)` | Hover de filas, items y botones ghost |
-| `selected` | `oklch(0.935 0 0)` | `oklch(0.27 0 0)` | Pestaña/segmento/item activo (fondo) |
+| `surface` | `oklch(0.998 0 0)` | `oklch(0.245 0 0)` | Superficie elevada: panel, tabla, popover, diálogo |
+| `selected` | `oklch(0.935 0 0)` | `oklch(0.27 0 0)` | Fondo del item, pestaña o segmento activo |
 | `text-primary` | `oklch(0.18 0 0)` | `oklch(0.965 0 0)` | Texto principal |
 | `text-secondary` | `oklch(0.45 0 0)` | `oklch(0.72 0 0)` | Texto secundario, labels, metadatos |
-| `primary` | `oklch(0.5023 0.1371 150.07)` | `#22c55e` | Relleno de la acción primaria |
-| `primary-hover` | derivado (§2.3) | derivado (§2.3) | Hover y pressed del primario |
+| `zone` | derivado de `background` | derivado de `background` | Zona agrupadora |
+| `fill` | derivado de `background` | derivado de `surface` | Relleno discreto: chips, inputs, kbd |
+| `hover` | derivado de `background` | derivado de `surface` | Hover de filas, items y botones ghost |
+| `primary` | `#166534` | `#22c55e` | Relleno de la acción primaria (§2.5) |
+| `primary-hover` | derivado de `primary` | derivado de `primary` | Hover y pressed del primario |
 | `primary-foreground` | `#ffffff` | `oklch(0.16 0 0)` | Label sobre `primary` |
-| `primary-subtle` | `rgb(21 128 61 / 10%)` | `rgb(34 197 94 / 12%)` | Fondo de la píldora del timer corriendo (único fondo verde permitido) |
-| `primary-text` | = `primary` | = `primary-hover` | Verde como texto: nav activo, links, éxito |
-| `focus` | = `primary` | = `primary-hover` | Anillo de foco visible |
+| `primary-subtle` | `color-mix(in oklch, var(--primary) 10%, transparent)` | `… 12% …` | Fondo del par suave (§1.3) |
+| `primary-text` | `var(--primary)` | `var(--primary-hover)` | Verde como texto |
+| `focus` | `var(--primary)` | `var(--primary-hover)` | Anillo de foco visible |
 | `error` | `oklch(0.505 0.21 27)` | `oklch(0.87 0.14 25)` | Error, vencido, borrar |
-| `error-foreground` | `#ffffff` | `oklch(0.16 0 0)` | Label sobre un relleno `error` sólido (botón de borrar) |
-| `error-fill` | `rgb(220 38 38 / 9%)` | `rgb(248 113 113 / 16%)` | Fondo del chip de vencido |
-| `warning` | `oklch(0.463 0.12 72)` | `oklch(0.814 0.15 80)` | Atención sin bloqueo; estado «En curso» |
-| `rule` | `rgb(0 0 0 / 44%)` | `rgb(255 255 255 / 44%)` | Línea fina, solo en la excepción del §4 |
+| `error-fill` | `rgb(220 38 38 / 9%)` | `rgb(248 113 113 / 16%)` | Fondo del chip de error |
+| `error-foreground` | `#ffffff` | `oklch(0.16 0 0)` | Label sobre un relleno `error` sólido |
+| `warning` | `oklch(0.463 0.12 72)` | `oklch(0.814 0.15 80)` | Atención sin bloqueo |
+| `rule` | `rgb(0 0 0 / 44%)` | `rgb(255 255 255 / 44%)` | Línea fina de 1 px |
 
-El 44 % de `rule` no es gusto: cuando la línea es el **único** límite de un
-control, WCAG 1.4.11 le exige 3:1 contra su superficie. Medido, 43 % no pasa
-(2.95:1 en claro) y 44 % deja el peor par en 3.02:1. Por eso mismo, un bloque
-que ya se separa con superficie y sombra **no** lleva además la línea: a este
-alfa, sumar las dos lo hace leer como caja delineada, que es lo que el §4
-evita.
+Los tokens derivados usan sintaxis de color relativo, no mezcla:
+
+```css
+/* claro */                                                  /* oscuro */
+--zone:  oklch(from var(--background) calc(l - 0.03) c h);   /* calc(l + 0.02) */
+--fill:  oklch(from var(--background) calc(l - 0.035) c h);  /* desde surface, calc(l + 0.045) */
+--hover: oklch(from var(--background) calc(l - 0.03) c h);   /* desde surface, calc(l + 0.005) */
+--primary-hover: oklch(from var(--primary) calc(l * 0.85) calc(c * 0.85) h);
+/* oscuro: calc(l * 0.74 + 0.26) calc(c * 0.74) */
+```
+
+`color-mix` contra un ancla blanca o negra no sirve y no debe volver: un matiz `0` se
+interpola y rota el tono de todo lo derivado (el `--primary-hover` oscuro resolvía a
+116.67° en vez de 149.57°, medido en Chromium), y escribirlo `none` depende del motor
+(la `zone` de Tokyo salía rojiza en el Chromium de Playwright). La sintaxis relativa
+dice la intención, mismo tono y mismo croma con un paso de luminosidad, y no interpola
+nada.
 
 ### 2.2 Elevación
 
 | Token | Claro | Oscuro | Uso |
 | --- | --- | --- | --- |
-| `shadow-sm` | `0 1px 2px rgb(0 0 0 / 6%)` | `0 1px 2px rgb(0 0 0 / 35%)` | Tarjeta en reposo, kbd |
-| `shadow-md` | `0 1px 2px rgb(0 0 0 / 6%), 0 4px 12px rgb(0 0 0 / 5%)` | `0 1px 2px rgb(0 0 0 / 40%), 0 4px 12px rgb(0 0 0 / 25%)` | Tabla/panel elevado, tarjeta en hover |
-| `shadow-lg` | `0 8px 28px rgb(0 0 0 / 12%)` | `0 8px 28px rgb(0 0 0 / 50%)` | Popover, menú, paleta de comandos, modal |
+| `shadow-sm` | `0 1px 2px rgb(0 0 0 / 6%)` | `0 1px 2px rgb(0 0 0 / 35%)` | kbd, elevación mínima |
+| `shadow-md` | `0 1px 2px rgb(0 0 0 / 6%), 0 4px 12px rgb(0 0 0 / 5%)` | `… 40% … 25%` | Panel elevado |
+| `shadow-lg` | `0 8px 28px rgb(0 0 0 / 12%)` | `0 8px 28px rgb(0 0 0 / 50%)` | Popover, paleta de comandos, hoja de atajos, drawer |
+
+`main.css` mapea además `--shadow` a `shadow-sm` y `--shadow-elevation` a `shadow-lg`.
+No hay un cuarto nivel.
 
 ### 2.3 Paletas elegibles
 
-Siete en total: **Neutro** (por defecto, la del §2.1) + seis. Cada paleta redefine
-los tokens de color bajo `:root[data-palette="<id>"]` y
-`:root[data-palette="<id>"].dark`, y retiñe el verde con el verde propio de la
-paleta. Los tokens de elevación y de error/warning no cambian por paleta.
+Siete: Neutro (por defecto, la del §2.1) más seis. Cada paleta declara **solo neutros**
+(`background`, `sidebar`, `surface`, `selected`, `text-primary`, `text-secondary`) bajo
+`:root[data-palette="<id>"]` y `:root[data-palette="<id>"].dark`. El acento, sus
+derivados, la elevación y `error`/`warning` son globales y no cambian por paleta.
+Los ids viven en `app/domain/theme/palettes.ts`, y `tests/unit/palettes.test.ts` verifica
+que cada id del store tenga sus dos selectores en `tokens.css` y que `tokens.css` no
+declare una paleta que el store no conoce.
 
-Valores núcleo (`background` · `sidebar` · `surface` · `selected` · `text-primary` ·
-`text-secondary` · `primary` · `primary-foreground`):
+| Paleta (`id`) | `background` | `sidebar` | `surface` | `selected` | `text-primary` | `text-secondary` |
+| --- | --- | --- | --- | --- | --- | --- |
+| Nord (`nord`) | `#eceff4` / `#2e3440` | `#e5e9f0` / `#272c36` | `#f8f9fb` / `#3b4252` | `#d8dee9` / `#434c5e` | `#2e3440` / `#eceff4` | `#4c566a` / `#c0c7d4` |
+| Catppuccin (`catppuccin`) | `#eff1f5` / `#1e1e2e` | `#e6e9ef` / `#181825` | `#ffffff` / `#313244` | `#dce0e8` / `#45475a` | `#4c4f69` / `#cdd6f4` | `#5c5f77` / `oklch(0.7844 0.0396 273.93)` |
+| Gruvbox (`gruvbox`) | `#fbf1c7` / `#282828` | `#f2e5bc` / `#1d2021` | `#fdf6dc` / `#3c3836` | `#ebdbb2` / `#504945` | `#3c3836` / `#ebdbb2` | `#5f554d` / `oklch(0.793 0.041 82.28)` |
+| Solarized (`solarized`) | `#fdf6e3` / `#002b36` | `#eee8d5` / `#00212b` | `#fffbf0` / `#073642` | `#e6dfc8` / `#0d4552` | `#073642` / `#eee8d5` | `#4f6369` / `#a3b1b1` |
+| Tokyo Night (`tokyo`) | `#e6e7ed` / `#1a1b26` | `#dcdee6` / `#16161e` | `#f2f3f7` / `#24283b` | `#d0d3de` / `#2f3549` | `#343b58` / `#c0caf5` | `#565a6e` / `#9aa5ce` |
+| One (`one`) | `#fafafa` / `#282c34` | `#f0f0f1` / `#21252b` | `#ffffff` / `#2f343e` | `#e5e5e6` / `#3a404b` | `#383a42` / `#d7dae0` | `#5c5f69` / `oklch(0.7455 0.0199 265.94)` |
 
-| Paleta (`id`) | Claro | Oscuro |
-| --- | --- | --- |
-| Nord (`nord`) | `#eceff4` `#e5e9f0` `#f8f9fb` `#d8dee9` `#2e3440` `#4c566a` `oklch(0.4831 0.1048 136.09)` `#fff` | `#2e3440` `#272c36` `#3b4252` `#434c5e` `#eceff4` `#c0c7d4` `#a3be8c` `#2e3440` |
-| Catppuccin (`catppuccin`) | `#eff1f5` `#e6e9ef` `#ffffff` `#dce0e8` `#4c4f69` `#5c5f77` `oklch(0.4834 0.1489 140.61)` `#fff` | `#1e1e2e` `#181825` `#313244` `#45475a` `#cdd6f4` `oklch(0.7844 0.0396 273.93)` `#a6e3a1` `#1e1e2e` |
-| Gruvbox (`gruvbox`) | `#fbf1c7` `#f2e5bc` `#fdf6dc` `#ebdbb2` `#3c3836` `#5f554d` `#66620c` `#fff` | `#282828` `#1d2021` `#3c3836` `#504945` `#ebdbb2` `oklch(0.793 0.041 82.28)` `#b8bb26` `#282828` |
-| Solarized (`solarized`) | `#fdf6e3` `#eee8d5` `#fffbf0` `#e6dfc8` `#073642` `#4f6369` `#586800` `#fff` | `#002b36` `#00212b` `#073642` `#0d4552` `#eee8d5` `#a3b1b1` `#859900` `#002b36` |
-| Tokyo Night (`tokyo`) | `#e6e7ed` `#dcdee6` `#f2f3f7` `#d0d3de` `#343b58` `#565a6e` `oklch(0.4574 0.1244 134.5)` `#fff` | `#1a1b26` `#16161e` `#24283b` `#2f3549` `#c0caf5` `#9aa5ce` `#9ece6a` `#1a1b26` |
-| One (`one`) | `#fafafa` `#f0f0f1` `#ffffff` `#e5e5e6` `#383a42` `#5c5f69` `oklch(0.4955 0.1177 143.41)` `#fff` | `#282c34` `#21252b` `#2f343e` `#3a404b` `#d7dae0` `oklch(0.7455 0.0199 265.94)` `#98c379` `#282c34` |
+Cada celda es `claro / oscuro`. Los tres `text-secondary` oscuros escritos en `oklch()`
+están subidos de luminosidad para llegar a 4.5:1 sobre `selected`; el comentario de
+`tokens.css` dice de qué valor se subió cada uno.
 
-`zone`, `fill`, `hover` y `primary-hover` de cada paleta se derivan con **sintaxis
-de color relativo**, no por mezcla:
-
-```css
-/* claro */                              /* oscuro */
---zone:  oklch(from var(--background) calc(l - 0.03) c h);   /* calc(l + 0.02), desde background */
---fill:  oklch(from var(--background) calc(l - 0.035) c h);  /* calc(l + 0.045), desde surface */
---hover: oklch(from var(--background) calc(l - 0.03) c h);   /* calc(l + 0.005), desde surface */
---primary-hover: oklch(from var(--primary) calc(l * 0.85) calc(c * 0.85) h);
-                 /* oscuro: calc(l * 0.74 + 0.26) calc(c * 0.74) */
-```
-
-`color-mix` contra un ancla blanca o negra **no** sirve y no debe volver: un matiz
-`0` se interpola y rota el tono de todo lo derivado, y escribirlo `none` depende
-del motor — Chromium conserva el tono y WebKit no, con la zona pintada rojiza. La
-sintaxis relativa dice la intención (mismo tono, mismo croma, un paso de
-luminosidad) y no interpola nada.
-
-Un color que no pasa el §2.4 se mueve **solo en luminosidad OKLCH**, manteniendo
-tono y croma. Los valores de arriba ya son los medidos: ningún par bloqueante
-queda por debajo del umbral en las 14 combinaciones.
+La rampa de marca `--color-primary-50` a `--color-primary-900` se deriva de `--primary`
+con la misma sintaxis relativa. Su único consumidor es el preset de PrimeVue
+(`app/shared/vendor/primevue/preset.ts`): ningún `.vue` la referencia, y
+`tests/unit/brand-ramp.test.ts` lo verifica recorriendo todos los `.vue` de `app/`.
 
 ### 2.4 Regla de contraste WCAG 2.2 AA (vinculante)
 
-- Texto de cuerpo y `text-secondary` ≥ **4.5:1** sobre `background`, `sidebar`,
-  `zone` y `surface`, en cada paleta y cada tema.
-- Label sobre `primary` ≥ **4.5:1**. Por eso en claro el verde de relleno es
-  oscuro (`oklch(0.5023 0.1371 150.07)`, ≈5:1 con blanco) y **nunca** `#16a34a`
-  (≈3.3:1); en oscuro el relleno es un verde claro con label casi negro.
-- Un relleno sólido lleva su propio label: `primary-foreground` sobre `primary`,
-  `error-foreground` sobre `error`. `text-white` fijo sobre el `error` oscuro
-  mide 2.27:1.
-- La regla se verifica en `apps/web/tests/e2e/contrast.spec.ts`, que resuelve
-  cada token en un motor real, compone el alfa y mide las 7 paletas × 2 temas.
-  Es la única prueba válida: la tabla de este documento es referencia, no
-  medición.
-- `primary-text` ≥ 4.5:1 como texto pequeño (nav activo, links, éxito).
-- `error` y `warning` ≥ 4.5:1 como texto pequeño sobre la página y sobre su chip.
-- Elementos de UI no textuales (íconos solos, anillo de foco, barras de prioridad)
-  ≥ **3:1**.
-- **Foco visible canónico:** `outline: 2px solid var(--focus); outline-offset: 2px`.
-  Jamás `outline: none` sin reemplazo equivalente.
-- El contraste se **mide** (herramienta o test), no se estima a ojo.
+El contraste se mide, no se estima. La prueba es
+`apps/web/tests/e2e/contrast.spec.ts`, que carga `tokens.css` en un navegador real
+(jsdom no calcula `color-mix()` ni la sintaxis de color relativo), convierte cada token
+a sRGB con un canvas de 1x1, compone el alfa y compara luminancias en las 7 paletas por
+2 temas. La página medida lleva solo `tokens.css`: lo que se mide es la hoja de estilos
+como está en el disco.
+
+Umbrales: 4.5:1 para texto, 3:1 para elementos no textuales.
+
+Pares que el test mide, todos bloqueantes salvo el último grupo:
+
+- `text-primary` y `text-secondary` sobre `background`, `sidebar`, `zone`, `surface`,
+  `fill`, `hover` y `selected`.
+- `primary-foreground` sobre `primary` y sobre `primary-hover`; `primary` sobre
+  `background`.
+- `primary-text` sobre `background`, `surface`, `selected`, `zone`, `sidebar` y `fill`.
+- `error` sobre `background`, `surface`, `zone` y `fill`, y sobre su propio chip
+  (`error-fill` sobre `background` y sobre `surface`).
+- `error-foreground` sobre `error`.
+- `warning` sobre `background`, `zone` y `surface`, y sobre su chip al 10 % sobre
+  `surface` y sobre `zone`.
+- `focus` sobre las siete superficies, a 3:1.
+- El borde del chip de `warning` sobre el chip y sobre `surface`, a 3:1.
+- `rule` sobre `background`, `sidebar`, `zone`, `surface`, `fill` y `selected`, a 3:1.
+- Asesorados, no rompen el test: `error-fill` sobre `background`, `sidebar`, `surface` y
+  `selected` a 3:1. `error-fill` es el fondo de un chip, no un límite.
+
+El mismo archivo tiene dos pruebas más:
+
+- El acento es el mismo verde en las siete paletas: `#166534` en claro y `#22c55e` en
+  oscuro, con un único `primary-foreground` por tema.
+- Los dos componentes que pintan con estos tokens no pueden volver a un color fijo:
+  `client-drawer.vue` usa `bg-error` con `text-error-foreground` y no `text-white`;
+  `transfer-drawer.vue` usa `border-warning` y no `border-warning/40`.
+
+Y una aserción de existencia: los diecinueve tokens que el test mide tienen que estar
+declarados en `tokens.css`. Un token que no existe no se puede medir, y el test lo dice
+en vez de medir el color heredado por accidente.
+
+**Par sin medir.** `primary-text` sobre `primary-subtle` (el par suave del §1.3) se usa
+en 21 lugares y no está en `PAIRS`. Es un par de texto real: si se quiere escribir una
+regla sobre él, primero se agrega a la lista del test y se mide.
+
+### 2.5 El acento: un solo verde
+
+`--primary` se declara una vez para toda la app (`tokens.css`, bloque "Global accent") y
+ninguna paleta lo redeclara: `#166534` en claro, `#22c55e` en oscuro. El
+`--primary-foreground` también es global (`#ffffff` y `oklch(0.16 0 0)`).
+
+El valor claro no es el que pedía la decisión original (`#15803d`) por una medición, no
+por gusto: contra los siete `selected` claros, `#15803d` llega a 4.14:1 en el mejor caso
+(Neutro) y a 3.36:1 en el más ajustado (Tokyo, `#d0d3de`), por debajo del piso de 4.5:1
+que exige §2.4. `#166534` es el escalón siguiente de la rampa de marca y el primero que
+limpia el piso en las siete: su par más ajustado es el `selected` de Tokyo, con 4.77:1.
+El oscuro sigue en `#22c55e`, y su `primary-text` derivado limpia 4.5:1 sobre los siete
+`selected` oscuros (el más ajustado, Nord `#434c5e`, con 4.77:1).
+
+Lo sostienen dos cosas: la declaración de `tokens.css` y la prueba "el acento es el mismo
+verde en las 7 paletas" de `contrast.spec.ts`, que compara el valor medido con
+`{ light: "#166534", dark: "#22c55e" }`.
 
 ## 3. Tipografía
 
-- **Familia única: Inter** (`@fontsource-variable/inter` o equivalente
-  self-hosted; nada desde un CDN en runtime). Lleva headings, labels, botones,
-  cuerpo, datos e identificadores (`WEB-42` en Inter con `tabular-nums`). No hay
-  pairing display/body. Única excepción: código dentro de texto enriquecido, en la
-  pila monoespaciada del sistema (`ui-monospace, SFMono-Regular, Menlo, monospace`).
-- **Escala fija en px/rem** (nada fluido): 11 · 12 · 13 · 14 (base) · 15 · 16 · 18 · 20 · 24 · 32.
-  32 solo para la duración grande del timer en la vista Día.
-  Cromo denso (nav, chips, tablas, toolbars): 12–14. Lectura (ayuda, legales): 16.
-  Títulos de página: 15 en la barra superior de vistas, 20–24 en páginas de
-  ajustes. No hay display sizes en superficies de gestión.
-- **Interlineado:** cuerpo 1.45–1.6; títulos más apretados (1.25 a 24 px).
-- **Tracking:** −0.006em en cuerpo; −0.02em desde 20 px.
-- **Pesos:** 400 cuerpo, 500 labels/nav/chips, 600 títulos y acción primaria,
-  700 excepcional (marca).
-- Cifras en tablas y montos: `font-variant-numeric: tabular-nums`.
-- Medida de prosa ≤ 65–75ch donde haya texto corrido.
+- **Familia única: Inter**, self-hosted. `main.css` importa `@fontsource-variable/inter`
+  y `tokens.css` declara `--font-family: "Inter Variable", ui-sans-serif, system-ui,
+  sans-serif`. No se carga nada desde un CDN en runtime. Única excepción: el código
+  dentro de texto enriquecido usa la pila monoespaciada del sistema
+  (`--font-family-mono`).
+- **Escala fija en px**, declarada en el `@theme` de `main.css`: 11 · 12 · 13 · 14 · 15 ·
+  16 · 18 · 20 · 24 · 32, cada tamaño con su interlineado (1.45 hasta 13 px, 1.5 en 14 a
+  16, 1.4 en 18, 1.3 en 20, 1.25 en 24 y 32).
+- **Tracking:** −0.006em hasta 18 px y −0.02em desde 20 px. El cuerpo usa
+  `var(--text-base)` (16 px), interlineado 1.5 y antialiasing; los encabezados llevan
+  −0.02em.
+- **Pesos en uso:** `font-medium` (127 usos) y `font-semibold` (84). No hay un solo
+  `font-bold` en las vistas.
+- **Cifras:** `table { font-variant-numeric: tabular-nums }` en la capa base de
+  `main.css`, más `tabular-nums` explícito en los montos y relojes.
 
 ## 4. Espaciado, forma y elevación
 
-- Grilla de 4 px (spacing de tailwind). Relación por proximidad: dentro de un grupo
-  < entre grupos < entre secciones. Padding de página 24 px en vistas densas
-  (tablero, tabla), 32–56 px en páginas de ajustes.
-- **Sin bordes primero.** Separar superficies, en este orden: espacio → cambio de
-  fondo (`background` → `zone` → `surface`) → sombra suave (`shadow-*`). La
-  diferencia entre capas es de 2–5 % de luminosidad.
-- **Excepción de línea:** una `rule` de 1 px solo cuando las tres anteriores
-  fallan (ej.: separar grupos en una página de ajustes, o el inferior de una
-  cabecera de tabla muy larga). Nunca una caja gris alrededor de cada bloque.
-- Sin tarjeta dentro de tarjeta. Sin franja de acento a la izquierda.
-- Controles: inputs y búsqueda usan `fill` como fondo (sin borde); el foco los
-  distingue con el anillo `focus`.
-- **Radios:** 6 px chips, kbd, checkbox, celdas · 8 px botones, inputs, items de nav,
-  filas en hover · 10 px tarjetas · 12 px zonas, tablas, paneles, popovers, menús,
-  paleta, modales y drawer (solo esquinas del lado abierto) · 9999 px avatares y
-  puntos. `padding ≥ radio`.
-- **Alturas:** barra superior 44 px · botón/input normal 32 px, chico 26 px · item de
-  nav 32 px · fila de lista densa (tareas) 36 px · encabezado de grupo 32 px · fila de
-  hoja de horas 40 px · fila de tabla de entidades con dos líneas 52–56 px. Objetivo
-  táctil ≥ 44 px en layouts de pantalla chica.
-- **Barra izquierda de 2 px:** solo para codificar un dato (proyecto en un bloque de
-  tiempo) o marcar el cursor del teclado en una lista (en `focus`). Nunca decorativa.
+- **Radios**, declarados en `tokens.css`: `--radius-sm` 6 px (chips, kbd, checkbox,
+  celdas), `--radius-md` 8 px (botones, inputs, items de nav), `--radius-lg` 10 px
+  (tarjetas), `--radius-xl` 12 px (zonas, tablas, paneles, popovers, diálogos) y
+  `--radius-full` 9999 px (avatares, puntos).
+- `--radius` es un alias legacy de `--radius-lg` y sigue vivo: 81 usos de
+  `rounded-[var(--radius)]`. No se puede borrar sin migrarlos.
+- **La línea de 1 px es la separación por defecto, no la excepción.** `border-rule`
+  aparece en 113 usos y casi todas las superficies elevadas se dibujan como
+  `border border-rule bg-surface`. La versión anterior de este documento pedía separar
+  sin bordes y el código no lo hace: donde la línea es el único límite de un control,
+  WCAG 1.4.11 pide 3:1 contra su superficie, y por eso `--rule` está al 44 %. Ese alfa no
+  es gusto: al 43 % el peor par claro baja a 2.95:1 y el peor oscuro a 2.97:1; al 44 %
+  los dos quedan en 3.02:1 (`contrast.spec.ts` los mide).
+- **No hay tokens de altura.** La barra superior mide 44 px (`h-11` en
+  `app-topbar.vue`); el resto de los controles usa utilidades de altura de Tailwind. El
+  piso táctil de 44 px se mide, no se supone: `tests/e2e/touch-targets.spec.ts` y
+  `tests/unit/touch-targets.test.ts` preguntan al navegador qué elemento recibe el
+  puntero.
+- **Radios en uso:** `rounded-full` aparece 70 veces, sobre todo en botones y campos.
+  El vocabulario plano (`rounded-md h-8`, un único componente de botón) todavía no
+  existe (§12).
 
 ## 5. Temas y paletas
 
-- **Tema:** estrategia de **clase** (`.dark` en `<html>`); `dark:` de tailwind
-  responde a la clase vía `@custom-variant`. Opciones del usuario: Claro / Oscuro /
-  Sistema (`prefers-color-scheme`).
-- **Paleta:** atributo `data-palette="<id>"` en `<html>`; sin atributo = Neutro.
-  Tema y paleta son independientes (7 × 2 combinaciones).
-- Páginas públicas (login, OTP, legales) siguen `prefers-color-scheme` y paleta
-  Neutro.
-- Shell: tema y paleta se eligen en **Ajustes › Apariencia** (se guarda al instante
-  y lo informa inline: «Guardado»); persistencia hoy en `localStorage`, mañana en la
-  cuenta (`user_theme`, `user_palette`): una sola frontera de tema absorbe el cambio.
-- Script inline anti-FOUC en el `<head>` (Nuxt: `app.head` en `nuxt.config.ts`) que
-  aplica clase y atributo antes del primer pintado.
-- El preset de PrimeVue (generado desde `tokens.css`, PRD-v5) referencia las
-  variables CSS (`var(--…)`): tema y paleta cambian sin regenerar el preset.
-- Todo componente se verifica en claro y oscuro con **Neutro y al menos una paleta
-  cálida (Gruvbox o Solarized)**; ninguno asume fondo claro ni gris puro.
+- **Tema:** estrategia de clase. `.dark` en `<html>` y
+  `@custom-variant dark (&:where(.dark, .dark *))` en `main.css`; sin ese variant,
+  `dark:` seguiría atado a `prefers-color-scheme` y no haría nada cuando el usuario
+  elige el tema a mano.
+- **Paleta:** atributo `data-palette="<id>"` en `<html>`; sin atributo, Neutro. Tema y
+  paleta son independientes: 7 por 2 combinaciones.
+- **Páginas públicas** (layouts `auth` y `legal`): siguen `prefers-color-scheme` y la
+  paleta Neutro, pase lo que pase dentro de la app (`app.vue` y `theme.setPublicPage`).
+- **Anti-FOUC:** script inline en `<head>` (`nuxt.config.ts`) que aplica clase y
+  atributo antes del primer pintado, leyendo las mismas claves que escribe el store.
+- **Persistencia:** `localStorage`, claves `user_theme` y `user_palette`. Se eligen en
+  Ajustes › Apariencia, se guardan al instante y la pantalla lo informa inline
+  (`config.appearance.saved`, "Guardado", en `appearance-settings.vue`).
+- **Teclado en Apariencia:** cada grupo de radios es un solo tab stop y las flechas
+  mueven la selección (`tests/e2e/appearance-keyboard.spec.ts`).
+- **PrimeVue:** el preset referencia las variables CSS (`var(--…)`), así que tema y
+  paleta cambian sin regenerarlo.
 
 ## 6. Componentes, vistas y estados
 
-- Todo componente interactivo tiene: **default, hover, focus, active, disabled,
-  loading, error** (no se entregan a medias).
-- Una **única acción primaria por pantalla** (verde sólido). El resto son ghost
-  (transparente → `hover`) o secundarios (`fill`), con `text-primary` /
-  `text-secondary`, sin acento.
-- **Shell:** sidebar en `sidebar` con selector de espacio de trabajo arriba, grupos
-  con título pequeño (`text-secondary`, 12 px) y la cuenta abajo. Barra superior
-  con botón de colapsar, título, búsqueda «Buscar o ejecutar un comando… ⌘K»,
-  notificaciones, tema y la acción primaria.
-- **Vistas de colecciones** (tareas; luego clientes y finanzas donde aplique):
-  pestañas **Tablero · Tabla · Línea de tiempo · Calendario** + vistas guardadas +
-  «Nueva vista»; a la derecha **Filtrar** y **Mostrar** (agrupar, ordenar, campos
-  visibles). La pestaña activa usa `selected`.
-- **Tarjeta de tarea:** ID (`TAR-21`), barras de prioridad, ícono de estado + título,
-  chips (vencimiento, etiquetas con punto de color), cliente + avatar. Selección
-  múltiple → barra de acciones flotante (`surface` + `shadow-lg`).
-- **Paleta de comandos** (⌘K) como popover `shadow-lg`; menú contextual con clic
-  derecho para las acciones de la tarjeta/fila.
-- Mismo vocabulario en todas las pantallas: misma forma de botón, mismo control,
-  mismo set de íconos. Si «guardar» se ve distinto en dos lugares, uno está mal.
-- Mensajes de estado inline (tokens `error` / `primary-text`), nunca toasts para
-  errores de formulario. Estados vacíos que enseñan (qué aparecerá aquí + CTA),
-  nunca «no hay nada».
-- **Íconos: Keyline Icons** (colección Iconify `keyline-icons`, MIT, 24×24, trazo).
-  - Solo la variante de trazo base (sin `-duotone`, `-fill`, `-sharp`, `-two-tone`).
-  - Se **vendorizan** en `apps/web/app/shared/vendor/icons/` como unión cerrada
-    `IconName` (subconjunto usado, cuerpos SVG locales): sin llamadas a la API de
-    Iconify en runtime. Se registran con `addCollection` de `@iconify/vue` desde ese
-    subconjunto local; `primeicons` no se instala y los slots de ícono de PrimeVue
-    reciben ese componente.
-  - Tamaños: 18 px en nav, 16 px en barras y botones, 14 px dentro de filas, 12 px
-    dentro de chips; trazo 1.75 a esos tamaños. Color `currentColor`.
-  - Ícono + label en el nav expandido; ícono solo (con `aria-label`) en el
-    colapsado y en botones de ícono.
-  - **Estado y prioridad** son SVG propios de 14 px dibujados en la grilla de Keyline
-    (trazo 1.75), porque deben leerse como un sistema. El color lo da la categoría:
-    backlog círculo punteado (`text-secondary`) · sin empezar círculo vacío
-    (`text-secondary`) · en curso medio relleno (`warning`) · en revisión ¾
-    (`data-blue`) · hecha relleno con check (`primary-text`) · cancelada relleno con
-    cruz (`text-secondary`). Prioridad: tres barras crecientes (activas en
-    `text-primary`/`text-secondary`, inactivas tenues); urgente, cuadrado con `!` en
-    `data-orange`.
+- **Una única acción primaria por pantalla**, en verde sólido. El resto son botones
+  ghost o secundarios, con `text-primary` o `text-secondary`. En `/dashboard` hay dos
+  botones primarios en el código, pero son excluyentes (`v-if` de la invitación y del
+  encabezado): nunca se ven juntos.
+- **Shell:** barra superior de 44 px que dice dónde estás y qué está corriendo. El
+  nombre de la pantalla sale de la tabla de rutas (`composables/screen-label.ts`), no de
+  un título escrito a mano. La píldora del timer muestra el título y el reloj del
+  dominio; es información, no un control, y no es una región viva porque el reloj cambia
+  cada segundo. El botón de tema mide 32 px dibujados con un área táctil de 44 px.
+- **Paleta de comandos** (⌘K, Ctrl+K, `/`): superficie de acción primaria. Sus entradas
+  se derivan de `app/router/routes.ts` y de los esquemas de búsqueda
+  (`composables/use-palette-entries.ts`), en tres grupos: navegar, crear y acciones de
+  shell. `tests/unit/command-palette.test.ts` recorre las mismas tablas.
+- **Hoja de atajos** (`?`): documenta el teclado leyendo el registro de §9.
+- **Estados:** las vistas de datos tienen estado de carga, de error y de vacío. En
+  `/time` son `time-loading`, `time-error`, `time-empty` y `detail-empty`.
+- **Íconos: Keyline Icons**, vendorizados en `app/shared/vendor/icons/` y registrados
+  con `addCollection` desde `@iconify/vue/offline`: los dibujos son locales y nada
+  llega a la API de Iconify en runtime. El barril conserva los nombres `Ph*` y acepta
+  `weight` por compatibilidad, pero Keyline tiene una sola variante de trazo y el peso
+  no cambia el dibujo. `tests/unit/icons.test.ts` fija ese contrato. `primeicons` no
+  está en las dependencias.
+- **No existen todavía** componentes compartidos de botón, de fila ni de selector de
+  vista: cada vista escribe sus botones (§12).
 
 ## 7. Motion
 
-- Hover y cambios de estado 120–200 ms; aparición de popovers/paneles 200–300 ms.
-  Solo para **comunicar estado** (hover, colapso del sidebar, arrastre en el
-  tablero, aparición de mensajes). Nada decorativo, nada coreografiado al cargar.
-- Animar solo `transform`, `opacity`, `background-color` y `box-shadow`.
-- Respeta `prefers-reduced-motion`.
+- Tokens en `tokens.css`: `--duration-hover: 150ms`, `--duration-drawer: 250ms`,
+  `--ease-drawer` y `--ease-out-strong`.
+- Se anima para comunicar estado (hover, colapso del panel lateral, aparición de
+  mensajes), no para decorar. En las vistas se usa `transition-colors`,
+  `transition-opacity` y `transition-transform duration-100`.
+- `prefers-reduced-motion` se respeta de forma global en `main.css` (transiciones y
+  animaciones a 0.01 ms) y el bucle con keyframe del OTP se apaga por su cuenta.
 
-## 8. Qué NO hacer (bans absolutos)
+## 8. Qué NO hacer
 
-- No verde fuera de los cinco usos del §1: no en ghost buttons, fondos de item
-  activo, cabeceras de grupo, caret de input, chips, barras de reportes ni fill del
-  skip-link. El único fondo verde no sólido es `primary-subtle` del timer.
-- No dos señales cromáticas para el mismo hecho visual.
-- Ningún color, fuente o sombra fuera de `tokens.css`.
-- No bordes de 1 px para separar regiones (ver excepción del §4); no cajas grises
-  alrededor de cada bloque; no card-in-card; no franjas de acento.
-- No sombras duras ni de color; solo los tres niveles `shadow-*`.
-- Ninguna librería de UI importada fuera de `app/shared/vendor/` (PRD-v5 D-v5-2).
-- No otra familia tipográfica; no gradientes decorativos; no glassmorphism; no
-  icon tiles genéricos; no mezclar sets de íconos ni variantes de Keyline.
-- No código copiado de `itsaplan` u otros proyectos AGPL/GPL.
-- No modales como primera opción: agotar alternativas inline/progresivas.
-- No más de una acción primaria por pantalla.
-- No reinventar affordances estándar (scrollbars custom, form controls exóticos);
-  el producto es Operate: la familiaridad ganada es la feature.
-- No texto blanco sobre `#16a34a` ni ningún par que no pase el §2.4.
-- No estados de interfaz entregados por la mitad (un botón sin disabled/loading
-  es un componente sin terminar).
+Cada ban dice qué lo sostiene. Los que no tienen guarda son convención, y se anotan como
+tales.
+
+- **Ningún color fuera de `tokens.css`.** No hay literales de color (hex, `rgb()`,
+  `hsl()`, `oklch()`) en ningún `.vue`; el único hex de un `.vue` está dentro de un
+  comentario, en `finance-bars.vue`. Queda una excepción viva: el scrim del drawer es
+  `bg-black/40` (`edit-drawer.vue:178`), que no es un token. No hay regla de lint que
+  sostenga este ban: es convención más la guarda de alias.
+- **Ninguna utilidad de alias legacy** (`bg-accent`, `text-text`, `divide-border`…):
+  Guard 3 de `eslint.config.ts` y `tests/unit/token-aliases.test.ts`, con el `ignores`
+  temporal de los finance drawers (§2.0).
+- **Ningún `outline-none`** (§11).
+- **Ningún verde fuera de los cinco usos del §1**, y ningún `text-primary` como color de
+  texto: hay cero usos.
+- **Ningún segundo verde para "éxito"**: `--color-success` no existe (§2.0).
+- **Ningún label blanco fijo sobre el `error` oscuro**: mide 2.27:1, y por eso existe
+  `--error-foreground`; `contrast.spec.ts` verifica que `client-drawer.vue` no use
+  `text-white`.
+- **Ninguna acción primaria duplicada** en una misma pantalla.
+- **Ninguna otra familia tipográfica** y ningún `font-bold`.
+- **Ningún par de contraste por debajo del piso del §2.4**, y ninguno escrito como regla
+  sin estar en `PAIRS`.
+
+## 9. Teclado
+
+La capa es un registro único: `app/composables/use-keymap.ts`. Un atajo declara su
+tecla, sus modificadores, su scope, una descripción legible, su handler y si puede
+dispararse dentro de un campo. La hoja de `?` lee ese mismo registro, así que no hay una
+segunda lista que pueda mentir.
+
+Tres contratos, fijados por `tests/unit/use-keymap.test.ts`:
+
+- un atajo nunca roba una tecla de un campo en el que se está escribiendo, salvo que el
+  binding lo declare (`allowInInput`);
+- un atajo de un scope solo dispara mientras ese scope está activo;
+- un evento que el navegador ya resolvió (`defaultPrevented`) se deja pasar.
+
+Hay un solo listener de `keydown` en `document`, y existe solo mientras hay algo
+registrado. Un binding reclama el evento con `preventDefault()`; mientras nadie lo
+reclame, la capa sigue buscando, y así una superficie que ignora una tecla se la deja a
+la que sí la posee.
+
+Atajos que existen hoy:
+
+| Tecla | Scope | Qué hace |
+| --- | --- | --- |
+| `?` | global | Abre o cierra la hoja de atajos |
+| `⌘K` / `Ctrl+K` | global (`allowInInput`) | Abre o cierra la paleta de comandos |
+| `/` | global | Abre la paleta, salvo que un scope activo ya sea dueño de `/` |
+| `Escape`, `↑`, `↓`, `Enter` | `palette` | Cierra, mueve, ejecuta |
+| `n` | `tasks` | Abre el formulario de tarea nueva, si no hay un drawer abierto |
+| `/` | `tasks` | Lleva el foco al buscador |
+| `Escape` | `tasks-filter` | Cierra el popover de filtros, solo si está abierto |
+| `↑`, `↓`, `←`, `→` | `kanban` | Mueve la tarjeta enfocada y lo anuncia (§10.2) |
+| `Escape` | `shortcuts` | Cierra la hoja de atajos |
+
+`/` se resuelve contra el registro (`useKeymapScopedOwner`): la paleta no lleva una lista
+de pantallas que ya usan esa tecla.
+
+Dos cosas que no existen y no deben documentarse como atajos: `t` y `c`, y el `[` que
+menciona el comentario de `app-topbar.vue` para colapsar el panel lateral. Ninguno de
+los tres está registrado.
+
+## 10. Feedback
+
+### 10.1 Toasts
+
+- La librería es `vue-sonner`, detrás del wrapper `app/shared/vendor/toast`. Ninguna
+  vista la importa directo.
+- El seam es `app/composables/use-toast.ts`: `success(mensaje, accion?)` y
+  `error(mensaje)`. Un error nunca lleva acción; un éxito con acción (un deshacer) dura
+  8000 ms en pantalla, porque el default de la librería (4 s) no alcanza para leer y
+  llegar al botón.
+- **Una sola vía por mensaje.** El contenedor del Toaster ya es una región `aria-live`,
+  así que el seam nunca escribe además en la región viva de §10.2. Lo que no tiene toast
+  (el error inline de un drawer abierto) llama a `announce` desde la vista.
+- El Toaster se monta una sola vez, en `app/app.vue`, con
+  `container-aria-label="feedback.containerLabel"` ("Notificaciones"): la librería
+  trae el nombre accesible en inglés y el producto habla español. No se le pasa
+  `position`, así que la posición es la de la librería.
+- Las palabras viven en `i18n/i18n.config.ts`, bajo `feedback.*`, y las llaman las cinco
+  vistas que mutan datos: tareas, clientes, ingresos, gastos y transferencias.
+- Hoy ningún call site pasa una acción: el seam la soporta y el test la fija
+  (`tests/unit/feedback-layer.test.ts`), pero no hay un deshacer en producción.
+- El `Toast` de PrimeVue está themeado en el preset y exportado desde el barrel de
+  vendor, pero ningún componente lo monta.
+
+### 10.2 Región viva
+
+`app/shared/composables/use-announcer.ts` crea dos regiones fuera del árbol de
+componentes, porque un lector solo anuncia un cambio dentro de una región que ya estaba
+en el documento: `#live-region-polite` y `#live-region-assertive`, con `aria-atomic`,
+ocultas del layout y creadas en el primer import.
+
+`announce(mensaje, { politeness })` limpia la región y escribe el texto en una tarea
+posterior, que es lo que hace que un mensaje repetido se vuelva a anunciar. Un mensaje
+vacío se ignora. `tests/unit/live-region.test.ts` fija todo eso.
+
+Quién anuncia: el tablero de tareas (movimiento y borde, en `polite`) y los errores
+inline de guardado y borrado de las cinco vistas de datos (en `assertive`).
+
+### 10.3 Confirmación destructiva
+
+Borrar nunca sale de un solo clic. `app/ui/molecules/inline-confirm.vue` reemplaza el
+área de acción del llamador por una pregunta con dos botones, sin modal, y emite
+`confirm` solo con el sí explícito.
+
+El sí se pinta con `bg-error` y `text-error-foreground`, no con el acento: con el
+acento verde el botón más destructivo del producto se leía como la acción segura. El
+cancelar es neutro y silencioso. `tests/unit/inline-confirm.test.ts` fija el contrato.
+
+El borrado de una tarea no ofrece deshacer: la API hace soft delete y ningún endpoint
+restaura la fila, así que una tarea recreada perdería su id, su lugar en la columna y
+los runs del timer que apuntan a ella.
+
+## 11. Foco visible
+
+- **Anillo canónico:** `outline: 2px solid var(--focus); outline-offset: 2px`. El
+  contraste del anillo se mide a 3:1 sobre las siete superficies (§2.4).
+- **Patrón de utilidades:**
+  `focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus`
+  (44 usos).
+- **`outline-none` está prohibido.** En Tailwind v4 escribe `--tw-outline-style: none`, y
+  `focus-visible:outline-2` solo lee esa propiedad, así que el par no pinta nada: el
+  anillo de los dos inputs de `config.vue` que llevaban ambos era invisible.
+- Lo sostiene `tests/unit/a11y-focus.test.ts` sobre once archivos: `base-view.vue`,
+  `timer-bar.vue`, `client-drawer.vue`, `edit-drawer.vue`, los cuatro drawers de
+  configuración, `config.vue`, `time.vue` y `RichTextEditor.vue`.
+- **Fuera de esa lista:** los cuatro drawers de `app/ui/organisms/finance-drawers/`
+  siguen usando `outline-none` y el test no los mira.
+- Los campos agregan además `focus:border-primary` (27 usos), que es el cuarto uso del
+  verde del §1.
+
+## 12. Lo que este documento todavía no cubre
+
+Esto no es una regla: es la lista de lo que el código todavía no hace, para que nadie lo
+lea como si existiera.
+
+- **El rail de 24 horas de `/time`.** Hoy `/time` es la barra del timer, tres tarjetas de
+  resumen, el donut por tipo, el detalle por día con filtros y el historial con selector
+  de rango (`app/ui/views/time.vue`). No hay línea de tiempo vertical.
+- **El vocabulario plano de filas.** No existen `<Button>`, `<SearchInput>`,
+  `<ViewSwitcher>` ni `<RecordRow>`; las cinco listas están escritas a mano.
+- **La adopción de PrimeVue** en DataTable, Select, DatePicker y Toast: están themeados
+  en el preset y no montados.
+- **Los cuatro finance drawers**: utilidades legacy que ya no existen en el `@theme`,
+  `outline-none`, y el `ignores` de Guard 3 que las tapa.
+- **La deduplicación de los colores de dato**, los filtros de `/time` en popovers, la
+  densidad de `/tasks` y el drawer a ras.
+- **El acento de `PRODUCT.md`**: ese archivo sigue nombrando `#16a34a` como referencia
+  del verde claro. El valor real es `#166534` (§2.5).
