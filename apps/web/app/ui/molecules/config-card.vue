@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { PhPencilSimple } from "~/shared/vendor/icons";
 import { dataColorVar } from "~/domain/config/entities";
+import Button from "~/ui/molecules/button.vue";
 import ConfigDeleteAction from "~/ui/molecules/config-delete-action.vue";
 
 /**
@@ -11,6 +12,11 @@ import ConfigDeleteAction from "~/ui/molecules/config-delete-action.vue";
  * color of the record (a token of the palette, PRD-v4 §11.3), and a
  * destructive action hidden behind a menu is worse than two explicit icon
  * buttons, so the card shows what the data supports.
+ *
+ * Both actions wear the shared `<Button>` (DESIGN.md §12): the edit is a
+ * ghost icon button and the delete is the danger one of
+ * `config-delete-action.vue`, so a card and a row of the same list are the
+ * same control.
  */
 defineProps<{
   name: string;
@@ -57,16 +63,16 @@ const emit = defineEmits<{
         </div>
       </div>
       <div v-if="editLabel || deleteLabels" class="flex shrink-0 gap-1">
-        <button
+        <Button
           v-if="editLabel"
-          type="button"
-          class="rounded p-1 text-text-secondary transition-colors hover:bg-zone hover:text-text-primary"
+          variant="ghost"
+          size="icon"
           :aria-label="editLabel"
           data-testid="config-card-edit"
           @click="emit('edit')"
         >
           <PhPencilSimple :size="15" weight="regular" aria-hidden="true" />
-        </button>
+        </Button>
         <ConfigDeleteAction
           v-if="deleteLabels"
           :delete-label="deleteLabels.action"
@@ -80,4 +86,3 @@ const emit = defineEmits<{
     <slot />
   </article>
 </template>
-

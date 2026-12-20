@@ -2,6 +2,7 @@
 import { computed } from "vue";
 import { clientInitials, type Client } from "~/domain/client/entities";
 import { PhEnvelope, PhPencilSimple, PhTrash } from "~/shared/vendor/icons";
+import Button from "~/ui/molecules/button.vue";
 
 /**
  * Client card of the /clients grid (PRD-v4 §8.6): avatar with initials,
@@ -11,6 +12,10 @@ import { PhEnvelope, PhPencilSimple, PhTrash } from "~/shared/vendor/icons";
  * Pendiente / Inactivo); neither exists in the data model (the client
  * table has no rubro, no city and no status column), so the card shows
  * what the API carries.
+ *
+ * The two actions wear the shared `<Button>` (DESIGN.md §12): a card and a
+ * row of the same list are the same control, and the pencil of a row is
+ * the pencil of a card.
  */
 const props = defineProps<{
   client: Client;
@@ -52,24 +57,24 @@ const initials = computed(() => clientInitials(props.client.name));
         </div>
       </div>
       <div class="flex shrink-0 gap-1">
-        <button
-          type="button"
-          class="rounded p-1 text-text-secondary transition-colors hover:bg-zone hover:text-text-primary"
+        <Button
+          variant="ghost"
+          size="icon"
           :aria-label="editLabel"
           data-testid="client-card-edit"
           @click="emit('edit')"
         >
           <PhPencilSimple :size="15" weight="regular" />
-        </button>
-        <button
-          type="button"
-          class="rounded p-1 text-text-secondary transition-colors hover:bg-zone hover:text-error"
+        </Button>
+        <Button
+          variant="danger"
+          size="icon"
           :aria-label="deleteLabel"
           data-testid="client-card-delete"
           @click="emit('remove')"
         >
           <PhTrash :size="15" weight="regular" />
-        </button>
+        </Button>
       </div>
     </div>
 
