@@ -171,6 +171,27 @@ function interpolate(value: string, vars: Record<string, string>): string {
   });
 }
 
+/** What the runner needs to know about a control before it clicks it. */
+export interface Actionability {
+  disabled: boolean;
+  ariaDisabled: string | null;
+}
+
+/**
+ * Why a DOM click must not happen, or `null` when the control is actionable.
+ *
+ * A DOM click fires the handler without hit-testing, so a disabled control
+ * would be reported as a click nobody could make: the false green this runner
+ * exists to prevent. Both DOM paths (the explicit `dom` step and the stale
+ * geometry fallback) ask this first.
+ */
+export function domClickBlocker(state: Actionability | null): string | null {
+  if (state === null) return "the control could not be read, so its state is unknown";
+  if (state.disabled) return "the control is disabled";
+  if (state.ariaDisabled === "true") return "the control is aria-disabled";
+  return null;
+}
+
 export function isStaleGeometryClickError(error: unknown): boolean {
   const message = error instanceof Error ? error.message : String(error);
   if (!/Timeout \d+ms exceeded/i.test(message)) return false;
@@ -311,6 +332,16 @@ async function runTape(cli: CliOptions): Promise<never> {
         const locator = page.locator(interpolate(selector!, vars));
         const target = step.nth === undefined ? locator.first() : locator.nth(Number(step.nth));
         if (step.dom) {
+          // An explicit DOM click used to skip every check, so a disabled
+          // control was "clicked" and the step passed. It has to be actionable.
+          const state = await target
+            .evaluate((el) => ({
+              disabled: (el as HTMLElement).matches(":disabled"),
+              ariaDisabled: el.getAttribute("aria-disabled"),
+            }))
+            .catch(() => null);
+          const blocked = domClickBlocker(state);
+          if (blocked) throw new Error(`${step.id ?? selector}: ${blocked}`);
           await target.evaluate((el) => (el as HTMLElement).click());
           lastNote = "dom-click";
           return;
@@ -322,16 +353,13 @@ async function runTape(cli: CliOptions): Promise<never> {
           // intercepting, a disabled control or any other failure is a real
           // failed click and must stay a failure.
           if (!isStaleGeometryClickError(error)) throw error;
-          const actionable = await target
-            .evaluate((el) => {
-              const html = el as HTMLElement;
-              return (
-                !html.matches(":disabled") &&
-                html.getAttribute("aria-disabled") !== "true"
-              );
-            })
-            .catch(() => false);
-          if (!actionable) throw error;
+          const state = await target
+            .evaluate((el) => ({
+              disabled: (el as HTMLElement).matches(":disabled"),
+              ariaDisabled: el.getAttribute("aria-disabled"),
+            }))
+            .catch(() => null);
+          if (domClickBlocker(state)) throw error;
           // Moli paints layout on demand: after a client-side route change an
           // element is mounted but has no box yet, so hit-testing gives up. Fall
           // back to the same DOM click the element receives from a person, and

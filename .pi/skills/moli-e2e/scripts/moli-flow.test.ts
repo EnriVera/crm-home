@@ -3,6 +3,7 @@ import { createServer, type Socket } from "node:net";
 import { resolve } from "node:path";
 import {
   UsageError,
+  domClickBlocker,
   isStaleGeometryClickError,
   mailpitCode,
   parseCli,
@@ -245,5 +246,27 @@ describe("cleanup CLI", () => {
     const result = await run([CLEANUP], offlineDb);
     expect(result.exitCode).toBe(1);
     expect(result.stderr).toContain("cleanup failed (e2e-*)");
+  });
+});
+
+describe("domClickBlocker", () => {
+  test("lets an actionable control through", () => {
+    expect(domClickBlocker({ disabled: false, ariaDisabled: null })).toBeNull();
+  });
+
+  test("blocks a disabled control: a DOM click would report a click nobody could make", () => {
+    expect(domClickBlocker({ disabled: true, ariaDisabled: null })).toContain(
+      "disabled",
+    );
+  });
+
+  test("blocks an aria-disabled control", () => {
+    expect(domClickBlocker({ disabled: false, ariaDisabled: "true" })).toContain(
+      "aria-disabled",
+    );
+  });
+
+  test("blocks a control whose state could not be read", () => {
+    expect(domClickBlocker(null)).toContain("unknown");
   });
 });

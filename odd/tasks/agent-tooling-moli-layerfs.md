@@ -150,7 +150,20 @@ L10. T6 measured on the production build at `b7e2908`, four runs each: login
      a renamed testid stops it at the named step with exit 1 and a screenshot,
      and stopping the API breaks it at step 3 the same way. Both observed.
 
-L11. T8, found while measuring and not yet explained: every login run reports
+L11. T8, diagnosticado el 2026-12-20 (el worker se colgó 30 min intentando un servidor
+     vivo; la rama quedó vacía y el diagnóstico se hizo estático): **la hipótesis del
+     `:disabled` queda descartada y la de geometría vieja confirmada.** El clasificador
+     (`isStaleGeometryClickError`) solo acepta un timeout cuyo mensaje diga "element is
+     not visible", y descarta explícitamente "element is not enabled"; además el fallback
+     comprueba que el control sea accionable antes de caer al click de DOM. Un botón
+     deshabilitado habría fallado el step, no caído al fallback. La pantalla de OTP es
+     justo el caso documentado: Moli pinta la geometría a demanda y tras un cambio de
+     ruta el botón está montado sin caja, así que el hit-test se rinde a los 400 ms. El
+     fallback hace su trabajo; los ~450 ms son el costo de sondear.
+     **Lo que sí era un agujero:** el step con `dom: true` no comprobaba nada —un control
+     deshabilitado se "clickeaba" y el step pasaba—, el mismo falso verde que T1 vino a
+     cerrar. Cerrado: ambos caminos de DOM exigen un control accionable.
+ every login run reports
      `click verify 439-454 ms (dom-click: stale geometry)`. The button at
      `login-verification.vue:150-157` carries `:disabled="!canVerify"`, so the
      likely cause is that the tape clicks in the same tick the OTP finishes

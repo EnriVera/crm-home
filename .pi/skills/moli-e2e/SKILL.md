@@ -85,7 +85,8 @@ waits its whole `timeoutMs` (10 s default) before it fails.
   missing-geometry case falls back to a DOM click, reported as
   `(dom-click: stale geometry)`; an overlay intercepting the click, a disabled
   control or any other error fails the step. A step with `"dom": true` is an
-  explicit DOM click and reports `(dom-click)`. A paint (`shot` step, or a
+  explicit DOM click and reports `(dom-click)`; it still requires the control to
+  be actionable, so a disabled one fails instead of passing silently. A paint (`shot` step, or a
   screenshot) refreshes the geometry when a step really needs a box.
 - `browser.close()` over CDP tears down Moli's browser and with it the session.
   The runner closes only its own tab and exits.
