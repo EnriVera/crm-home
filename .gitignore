@@ -40,3 +40,6 @@ apps/*/graphify-out/
 
 # Capturas de fallo de las cintas de moli (.pi/skills/moli-e2e)
 .moli-flow/
+
+# Per-agent git worktrees used as LayerFS writer roots
+.worktrees/

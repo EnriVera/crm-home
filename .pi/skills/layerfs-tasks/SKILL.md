@@ -258,6 +258,115 @@ forks. Per conflicted path it picks exactly one route and reports why:
 Then re-run `./lf land <the-fixed-branch>`; `land` mints a unique release name per
 run, so re-landing is idempotent and safe to retry.
 
+## Orchestrating a batch: fork, launch, land, resolve
+
+This is the part that turns the loop above into "launch the tasks, come back with
+the work merged". Measured end to end on a 7-task batch (2026-12-20).
+
+### 1. Prepare: look, then sync
+
+```bash
+git status --short            # FIRST. Never sync before looking.
+./lf sync                     # disk -> Store main; enumerates git ls-files
+./lf fork task-<n1> ; ./lf fork task-<n2> ; ...   # forks are free
+```
+
+**`sync` publishes whatever the working tree holds, committed or not.** Syncing a
+tree with half a worker's edits in it puts that half-work into `main`, and every
+branch forked afterwards starts from it. This happened: a dead worker had left
+partial edits, the sync baked them in, and the fork had to be discarded and made
+again from a clean `main`. If the tree is dirty, commit or stash first.
+
+**Untracked files never reach the Store** (`sync` enumerates `git ls-files`), so a
+new doc, skill or task file must be committed before the branch will contain it.
+
+### 2. Give each concurrent writer its own git worktree
+
+A tooling guard (in this harness, not in LayerFS) refuses two writers that declare
+an overlapping **edit surface**, even when they work on different branches. Two
+tasks that share one file — `i18n/i18n.config.ts` is the usual one — therefore
+cannot be launched together from one root.
+
+```bash
+git worktree add --detach .worktrees/<task> HEAD     # one per concurrent writer
+# .worktrees/ in .gitignore; register the path in the session if the runtime needs it
+```
+
+Launch each writer with that worktree as its root. It reads from there and writes
+only through `./lf fs write <branch>`, so the worktree never gets dirty: the
+isolation that matters is still the branch. Two writers that genuinely touch the
+same file in the same batch are fine — the collision becomes a `Conflict` at
+`land`, which is what the resolver below is for.
+
+### 3. The worker contract (state it in every prompt)
+
+- Branch: `task-<name>`, already forked by the parent.
+- Read the repo tree (the worktree provided) as usual.
+- **Write only** through `./lf fs write <branch> /<path> --from <file>` (paths are
+  absolute inside the tree: `/apps/web/…`), `./lf fs edit` for exact replacement,
+  `./lf fs apply --from <json>` for several files at once.
+- **Verify** with `./lf run <branch> "<cmd>" "<message>"` — a branch, never `main`.
+  The suite runs there in seconds; the Store tree carries `node_modules` and `.nuxt`.
+- **Do not** edit the repo working tree, commit, or run `land`/`ship`. The parent
+  lands.
+- **Do not** run `bun install` — dependencies live in the Store, and a plain
+  `bun install` rewrites `bun.lock` with patch bumps that are not part of the task.
+- A `run` commits whatever it leaves behind: a plain `git status` inside a `run`
+  commits (it rewrites `.git/index`). Keep verification read-only.
+- `sudo` needs no password for the wrapper once the sudoers rule is installed; do
+  not set `SUDO_ASKPASS` unless the Store is still password-protected.
+- Return: files written, commands and exit codes, verbatim RED and GREEN, the
+  branch name, the diff-line count, and `Risk: item N` / `Risk: none`.
+
+### 4. Collect, then land one at a time
+
+`land` advances `main`, so it is sequential by construction:
+
+```bash
+./lf land task-<n1> "<message>"        # read the report: landed/removed/skipped/binaries
+# then the next one, on the main the previous land produced
+```
+
+After each `land`, in the repo folder: `git status && git diff`, run the checks
+the change asks for, and commit **that task's files only** — other writers are
+live, so stage explicit paths, never `git add -A`. Then `./lf sync` so the Store
+`main` matches the commit you just made.
+
+### 5. When a worker dies mid-flight
+
+A killed or interrupted writer may have written half a change. The branch keeps
+what it wrote, the repo tree keeps what it wrote to the worktree, and the report
+says `failed`/`interrupted` with a turn count that can read 0 even though files
+changed — **check `git status` and run the suite before believing the count**.
+Half a good change is finished and committed by the parent; half a broken one is
+reverted. What must never happen is a sync or a `land` that carries the uncertainty
+forward.
+
+### 6. Resolving the conflicts that a batch produces
+
+A `batch` of branches that share a file will produce `Conflict` (exit 125) on the
+second `land`. The JSON on stdout carries the hunks; the routes are in
+"Conflict resolution" above. In order of preference:
+
+1. **The parent resolves it inline** when the conflict is a handful of lines — the
+   common case for `i18n.config.ts` (two sides added keys) or an additive edit in a
+   view. Compose the file, `./lf fs write` it on a fork of `main`, and `land` that.
+2. **Delegate one `gentle-ai-worker` resolver** when the hunks are substantial and
+   the two sides need a judgement call. Hand it the refusal JSON verbatim and the
+   two sides; it writes only on LayerFS forks.
+3. **`/.lww`** only for regenerable files, never source code.
+
+After the resolution `land`s, run the full suite on the repo tree and commit: that
+is the moment the batch's isolation claim is checked for real. Report every
+conflict that was resolved and how.
+
+### 7. Close the batch
+
+- The last `land` merges the last branch; `git status` clean, suite green.
+- `./lf sync` once more so `main` in the Store equals the branch you are on.
+- README/feature-doc debt: if the batch added a worktree convention or a guard
+  workaround, that belongs in the skill, not in a commit message.
+
 ## Delegation template
 
 In the worker prompt, state:
