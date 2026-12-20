@@ -563,6 +563,27 @@ describe("las vistas previas de las paletas siguen a tokens.css", () => {
     throw new Error(`tokens.css no declara la paleta "${id}" en ${mode}`);
   }
 
+  /**
+   * The accent a palette paints with.
+   *
+   * A palette declares neutrals only (T2/D1): the green is global, so it is
+   * read from the two theme-wide blocks that carry no `data-palette`
+   * selector instead of from the palette's own block.
+   */
+  function globalAccent(mode: "light" | "dark"): string {
+    const blocks = [
+      ...tokensCss.replace(/\/\*[\s\S]*?\*\//g, "").matchAll(/([^{}]+)\{([^{}]*)\}/g),
+    ];
+    for (const [, selector, body] of blocks) {
+      if (selector.includes("[data-palette=")) continue;
+      const isDark = selector.includes(".dark");
+      if (mode === "dark" ? !isDark : isDark) continue;
+      const match = body.match(/--primary:\s*([^;]+);/);
+      if (match) return match[1]!.trim();
+    }
+    throw new Error(`tokens.css no declara el acento global en ${mode}`);
+  }
+
   for (const id of PALETTE_IDS) {
     it(`la vista previa de "${id}" es la que declara el estilo`, () => {
       for (const mode of ["light", "dark"] as const) {
@@ -573,7 +594,9 @@ describe("las vistas previas de las paletas siguen a tokens.css", () => {
         expect(preview.selected).toBe(tokens["selected"]);
         expect(preview.textPrimary).toBe(tokens["text-primary"]);
         expect(preview.textSecondary).toBe(tokens["text-secondary"]);
-        expect(preview.primary).toBe(tokens["primary"]);
+        // The palette no longer owns the accent: it must not declare one.
+        expect(tokens["primary"]).toBeUndefined();
+        expect(preview.primary).toBe(globalAccent(mode));
       }
     });
   }

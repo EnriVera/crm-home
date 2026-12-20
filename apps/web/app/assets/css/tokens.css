@@ -8,11 +8,11 @@
  *  - The theme is a class (`.dark` on `<html>`); the palette is the attribute
  *    `data-palette="<id>"` on `<html>`. Without the attribute the app is
  *    Neutro.
- *  - `zone`, `fill`, `hover` and the green ramp of a palette are derived with
- *    the relative colour syntax (`oklch(from …)`) (DESIGN.md §2.3), so a
- *    palette only declares its own core colours and the derived ones follow it
- *    automatically. Nothing is interpolated, so every browser resolves the
- *    same value.
+ *  - `zone`, `fill`, `hover` and `primary-hover` are derived with the relative
+ *    colour syntax (`oklch(from …)`) (DESIGN.md §2.3): a palette declares its
+ *    neutrals only and the derived neutrals follow its background, while the
+ *    global accent and its derivative follow it across all seven palettes.
+ *    Nothing is interpolated, so every browser resolves the same value.
  *
  * The file is not inside a cascade layer: `main.css` maps these tokens into
  * Tailwind's `@theme`, and unlayered rules always win over the theme layer.
@@ -36,6 +36,29 @@
    resolve it to the same value. */
 
 /* ---------------------------------------------------------------------------
+ * Global accent (D1, S4): declared once for the whole app, never per palette.
+ * Every palette declares neutrals only and inherits this green.
+ *
+ * D1 names #15803d for the light theme, but measured against the seven
+ * `selected` values it only reaches 4.14:1 at best (Neutro) and 3.36:1 on
+ * Tokyo (#d0d3de), the tightest one, below the 4.5:1 floor of S8. The next
+ * darker swatch of the brand ramp, #166534, is the smallest darkening that
+ * clears the floor in all seven palettes: its tightest pair is Tokyo's
+ * `selected` at 4.77:1. The dark accent stays #22c55e, whose derived
+ * `primary-text` clears 4.5:1 on every dark `selected` (tightest Nord
+ * #434c5e at 4.77:1).
+ * ------------------------------------------------------------------------- */
+:root {
+  --primary: #166534;
+  --primary-foreground: #ffffff;
+}
+
+:root.dark {
+  --primary: #22c55e;
+  --primary-foreground: oklch(0.16 0 0);
+}
+
+/* ---------------------------------------------------------------------------
  * Neutro: the default palette (DESIGN.md §2.1).
  * Without `data-palette` the app is Neutro.
  * ------------------------------------------------------------------------- */
@@ -50,18 +73,11 @@
   --selected: oklch(0.935 0 0);
   --text-primary: oklch(0.18 0 0);
   --text-secondary: oklch(0.45 0 0);
-  /* The lightness moved down (0.5273 → 0.5023) so that `primary-text`
-     reaches 4.5:1 on `selected`, the background of the active nav item. The
-     hue and the chroma are the ones of #15803d (DESIGN.md §2.3): the gamut
-     of sRGB is what lowers the chroma a little on the way out. */
-  --primary: oklch(0.5023 0.1371 150.07);
-  --primary-foreground: #ffffff;
 
   /* Derived (DESIGN.md §2.3) with the relative colour syntax: the steps
      land on the §2.1 values (zone 0.955, fill 0.95, hover 0.955) and the
-     `primary-hover` keeps the 15 % of black of the old mix (L 0.427,
-     C 0.1165, H 150.07); with the primary a step darker it lands below the
-     #166534 of §2.1, which is the same move of lightness. */
+     `primary-hover` keeps the 15 % black step: #166534 (L 0.448, C 0.108,
+     H 151.33) lands on L 0.381, C 0.092, H 151.33. */
   --zone: oklch(from var(--background) calc(l - 0.03) c h);
   --fill: oklch(from var(--background) calc(l - 0.035) c h);
   --hover: oklch(from var(--background) calc(l - 0.03) c h);
@@ -98,8 +114,8 @@
 
 /* ---------------------------------------------------------------------------
  * The other six palettes, light mode (DESIGN.md §2.3).
- * Each one declares its core colours only; zone, fill, hover and the green
- * ramp are derived above and follow the palette automatically.
+ * Each one declares its neutrals only; the accent and the derived tokens are
+ * global and follow the palette automatically.
  * ------------------------------------------------------------------------- */
 
 :root[data-palette="nord"] {
@@ -109,13 +125,6 @@
   --selected: #d8dee9;
   --text-primary: #2e3440;
   --text-secondary: #4c566a;
-  /* The provisional value of DESIGN.md §2.3 (#4f7a3a) measured 4.36:1 on the
-     Nord background, below the 4.5:1 of §2.4, so its OKLCH lightness moved
-     down (0.532 → 0.492) with the hue and the chroma untouched. It moved
-     down once more (0.4917 → 0.4831) so that `primary-text` reaches 4.5:1
-     on `selected` (the hue and the chroma are still the ones of #446e2e). */
-  --primary: oklch(0.4831 0.1048 136.09);
-  --primary-foreground: #fff;
 }
 
 :root[data-palette="catppuccin"] {
@@ -125,11 +134,6 @@
   --selected: #dce0e8;
   --text-primary: #4c4f69;
   --text-secondary: #5c5f77;
-  /* The lightness moved down (0.5218 → 0.4834) so that `primary-text`
-     reaches 4.5:1 on `selected`; the hue and the chroma are the ones of
-     #2f7d1f. */
-  --primary: oklch(0.4834 0.1489 140.61);
-  --primary-foreground: #fff;
 }
 
 :root[data-palette="gruvbox"] {
@@ -139,8 +143,6 @@
   --selected: #ebdbb2;
   --text-primary: #3c3836;
   --text-secondary: #5f554d;
-  --primary: #66620c;
-  --primary-foreground: #fff;
 }
 
 :root[data-palette="solarized"] {
@@ -150,8 +152,6 @@
   --selected: #e6dfc8;
   --text-primary: #073642;
   --text-secondary: #4f6369;
-  --primary: #586800;
-  --primary-foreground: #fff;
 }
 
 :root[data-palette="tokyo"] {
@@ -161,11 +161,6 @@
   --selected: #d0d3de;
   --text-primary: #343b58;
   --text-secondary: #565a6e;
-  /* The lightness moved down (0.4866 → 0.4574) so that `primary-text`
-     reaches 4.5:1 on `selected`; the hue and the chroma are the ones of
-     #3f6e1a. */
-  --primary: oklch(0.4574 0.1244 134.5);
-  --primary-foreground: #fff;
 }
 
 :root[data-palette="one"] {
@@ -175,11 +170,6 @@
   --selected: #e5e5e6;
   --text-primary: #383a42;
   --text-secondary: #5c5f69;
-  /* The lightness moved down (0.5309 → 0.4955) so that `primary-text`
-     reaches 4.5:1 on `selected`; the hue and the chroma are the ones of
-     #3d7d3c. */
-  --primary: oklch(0.4955 0.1177 143.41);
-  --primary-foreground: #fff;
 }
 
 /* ---------------------------------------------------------------------------
@@ -196,14 +186,13 @@
   --selected: oklch(0.27 0 0);
   --text-primary: oklch(0.965 0 0);
   --text-secondary: oklch(0.72 0 0);
-  --primary: #22c55e;
-  --primary-foreground: oklch(0.16 0 0);
 
   /* Derived (DESIGN.md §2.3) with the relative colour syntax: the steps
      land on the §2.1 values (zone 0.205, fill 0.29, hover 0.25) and the
-     `primary-hover` is the primary with a 26 % of white (it was 22 %: the
-     Solarized palette needed a lighter `primary-text` to reach 4.5:1 on
-     `selected`): L 0.7948, C 0.1421, H 149.57 ≈ #4ade80. */
+     `primary-hover` is the global #22c55e with a 26 % of white: L 0.7948,
+     C 0.1421, H 149.57 ≈ #4ade80. It is also `primary-text` in dark, and
+     clears 4.5:1 on all seven dark `selected` values (tightest Nord
+     #434c5e at 4.77:1). */
   --zone: oklch(from var(--background) calc(l + 0.02) c h);
   --fill: oklch(from var(--surface) calc(l + 0.045) c h);
   --hover: oklch(from var(--surface) calc(l + 0.005) c h);
@@ -240,6 +229,8 @@
 
 /* ---------------------------------------------------------------------------
  * The other six palettes, dark mode (DESIGN.md §2.3).
+ * Each one declares its neutrals only; the accent and the derived tokens are
+ * global and follow the palette automatically.
  * ------------------------------------------------------------------------- */
 
 :root[data-palette="nord"].dark {
@@ -249,8 +240,6 @@
   --selected: #434c5e;
   --text-primary: #eceff4;
   --text-secondary: #c0c7d4;
-  --primary: #a3be8c;
-  --primary-foreground: #2e3440;
 }
 
 :root[data-palette="catppuccin"].dark {
@@ -263,8 +252,6 @@
      reaches 4.5:1 on `selected`; the hue and the chroma are the ones of
      #a6adc8. */
   --text-secondary: oklch(0.7844 0.0396 273.93);
-  --primary: #a6e3a1;
-  --primary-foreground: #1e1e2e;
 }
 
 :root[data-palette="gruvbox"].dark {
@@ -277,8 +264,6 @@
      reaches 4.5:1 on `selected`; the hue and the chroma are the ones of
      #bdae93. */
   --text-secondary: oklch(0.793 0.041 82.28);
-  --primary: #b8bb26;
-  --primary-foreground: #282828;
 }
 
 :root[data-palette="solarized"].dark {
@@ -288,8 +273,6 @@
   --selected: #0d4552;
   --text-primary: #eee8d5;
   --text-secondary: #a3b1b1;
-  --primary: #859900;
-  --primary-foreground: #002b36;
 }
 
 :root[data-palette="tokyo"].dark {
@@ -299,8 +282,6 @@
   --selected: #2f3549;
   --text-primary: #c0caf5;
   --text-secondary: #9aa5ce;
-  --primary: #9ece6a;
-  --primary-foreground: #1a1b26;
 }
 
 :root[data-palette="one"].dark {
@@ -313,8 +294,6 @@
      reaches 4.5:1 on `selected`; the hue and the chroma are the ones of
      #a3a9b6. */
   --text-secondary: oklch(0.7455 0.0199 265.94);
-  --primary: #98c379;
-  --primary-foreground: #282c34;
 }
 
 /* ---------------------------------------------------------------------------
@@ -363,8 +342,8 @@
   --color-primary-400: #4ade80;
   --color-primary-500: #22c55e; /* the accent of the dark theme */
   --color-primary-600: #16a34a;
-  --color-primary-700: #15803d; /* the accent of the light theme */
-  --color-primary-800: #166534;
+  --color-primary-700: #15803d;
+  --color-primary-800: #166534; /* the accent of the light theme (T2, S8) */
   --color-primary-900: #14532d;
 }
 

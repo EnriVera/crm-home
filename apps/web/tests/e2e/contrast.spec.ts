@@ -100,6 +100,19 @@ PAIRS.push({
   threshold: TEXT,
   blocking: true,
 });
+
+/**
+ * The global accent over the page (T2, D1, S8). Before the accent became
+ * global every palette cleared 4.69:1, so the floor is the 4.5:1 text
+ * threshold.
+ */
+PAIRS.push({
+  label: "primary on background",
+  foreground: ["primary"],
+  background: ["background"],
+  threshold: TEXT,
+  blocking: true,
+});
 PAIRS.push({
   label: "primary-foreground on primary-hover",
   foreground: ["primary-foreground"],
@@ -447,6 +460,72 @@ test("las 7 paletas × 2 temas cumplen el contraste WCAG 2.2 AA", async ({ page 
     [...new Set(missing)].sort(),
     "tokens.css no declara los tokens que este test mide",
   ).toEqual([]);
+});
+
+/**
+ * T2 (D1, S4): the accent is global, not per-palette. The seven palettes
+ * declare neutrals only; `--primary` and `--primary-foreground` are the same
+ * in every palette of each theme. The light accent is the next darker brand
+ * swatch (#166534), not #15803d, because #15803d only reached 3.36:1 on
+ * Tokyo's `selected`; #166534 clears 4.5:1 on all seven.
+ */
+test("el acento es el mismo verde en las 7 paletas", async ({ page }) => {
+  await page.setContent(`<style>${CSS}</style><div id="probe"></div>`);
+
+  const measured = await page.evaluate(
+    ({ palettes, themes }) => {
+      const probe = document.getElementById("probe") as HTMLElement;
+      const canvas = document.createElement("canvas");
+      canvas.width = 1;
+      canvas.height = 1;
+      const ctx = canvas.getContext("2d") as CanvasRenderingContext2D;
+      const toHex = (css: string) => {
+        ctx.fillStyle = "rgb(255, 0, 255)";
+        ctx.fillStyle = css;
+        ctx.clearRect(0, 0, 1, 1);
+        ctx.fillRect(0, 0, 1, 1);
+        const d = ctx.getImageData(0, 0, 1, 1).data;
+        return (
+          "#" +
+          [d[0], d[1], d[2]]
+            .map((v) => v.toString(16).padStart(2, "0"))
+            .join("")
+        );
+      };
+      const out: {
+        palette: string;
+        theme: string;
+        primary: string;
+        foreground: string;
+      }[] = [];
+      for (const theme of themes) {
+        for (const palette of palettes) {
+          document.documentElement.setAttribute("data-palette", palette);
+          document.documentElement.classList.toggle("dark", theme === "dark");
+          probe.style.color = "var(--primary)";
+          const primary = toHex(getComputedStyle(probe).color);
+          probe.style.color = "var(--primary-foreground)";
+          const foreground = toHex(getComputedStyle(probe).color);
+          out.push({ palette, theme, primary, foreground });
+        }
+      }
+      return out;
+    },
+    { palettes: PALETTES, themes: THEMES },
+  );
+
+  const expected = { light: "#166534", dark: "#22c55e" };
+  for (const theme of THEMES) {
+    const rows = measured.filter((row) => row.theme === theme);
+    expect(
+      [...new Set(rows.map((row) => row.primary))],
+      `el acento debe ser el mismo en las 7 paletas (${theme})`,
+    ).toEqual([expected[theme]]);
+    expect(
+      [...new Set(rows.map((row) => row.foreground))].length,
+      `primary-foreground debe ser global (${theme})`,
+    ).toBe(1);
+  }
 });
 
 /**
