@@ -197,7 +197,11 @@ for (const [index, step] of tape.steps.entries()) {
     const ms = Math.round(performance.now() - began);
     const message = error instanceof Error ? error.message : String(error);
     results.push({ index, verb, label, ms, ok: false, error: message.split("\n")[0] });
-    if (step.soft) continue;
+    // A soft step does not stop the tape, but it is still a failed step.
+    if (step.soft) {
+      failure ??= message.split("\n")[0];
+      continue;
+    }
     failure = message.split("\n")[0];
     if (SHOT_MODE !== "never") {
       const shot = await screenshot(`${tape.name}-fail-${index + 1}`).catch(() => undefined);

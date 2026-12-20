@@ -1,10 +1,12 @@
 import type { ExpenseRepository } from "../../domain/ports/expense-repository";
 import type { AccountRepository } from "../../domain/ports/account-repository";
 import type { CurrencyRepository } from "../../domain/ports/currency-repository";
+import type { ClientRepository } from "../../domain/ports/client-repository";
 import type { ExpenseRow } from "../../domain/types";
 import {
   assertCurrencyExists,
   assertOwnedAccount,
+  assertOwnedClient,
   validateAccountAndCurrency,
 } from "../shared/finance-validation";
 import { normalizeAmount } from "../shared/money";
@@ -27,6 +29,7 @@ export interface CreateExpenseDependencies {
   expenseRepository: ExpenseRepository;
   accountRepository: AccountRepository;
   currencyRepository: CurrencyRepository;
+  clientRepository: ClientRepository;
 }
 
 export class CreateExpense {
@@ -53,6 +56,12 @@ export class CreateExpense {
         accountId: input.accountId,
         currencyId: input.currencyId,
       },
+      (message) => new InvalidExpenseInput(message),
+    );
+
+    await assertOwnedClient(
+      this.deps,
+      { userId: input.userId, clientId: input.clientId },
       (message) => new InvalidExpenseInput(message),
     );
 

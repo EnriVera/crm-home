@@ -22,10 +22,9 @@ import { createAppFetch } from "./composition-root";
  * update can set AND clear it, and a movement can still be created and
  * listed without any client at all.
  *
- * The client id is not validated against the user's clients: migration 008
- * left `timr_clie_id` without a foreign key and without an ownership check,
- * and D10 binds the same criterion for money. That rule is pinned here
- * instead of being left implicit.
+ * The column has no foreign key (D10), so the API validates the client
+ * itself: an id of another user and an id that does not exist get the same
+ * 400. `timr_clie_id` on the timer path still accepts any id.
  */
 
 // Resolves and validates the URL when the file is imported: if it is
@@ -267,26 +266,42 @@ describeIntegration("the client of a movement (integration)", () => {
     expect(await storedIncomeClient(created.json.inco_id)).toBe(clientId);
   });
 
-  test("an income with another user's client is stored as-is", async () => {
-    const res = await post(
+  test("a movement cannot be attributed to a client that is not the user's", async () => {
+    const incomeRes = await post(
       "/rpc/incomes/create",
-      incomeBody({ inco_clie_id: foreignClientId }),
+      incomeBody({ inco_clie_id: clientId }),
     );
-    expect(res.status).toBe(200);
-    const created = (await res.json()) as OrpcEnvelope<IncomeWire>;
-    expect(created.json.inco_clie_id).toBe(foreignClientId);
-    expect(await storedIncomeClient(created.json.inco_id)).toBe(
-      foreignClientId,
-    );
+    const income = ((await incomeRes.json()) as OrpcEnvelope<IncomeWire>).json;
+    const expenseRes = await post("/rpc/expenses/create", expenseBody());
+    const expense = ((await expenseRes.json()) as OrpcEnvelope<ExpenseWire>).json;
+    const incomeCount = await countRows("income");
+    const expenseCount = await countRows("expense");
 
-    // The client still belongs to the other user: nothing was rewritten.
-    const owner = await sql<{ clie_user_id: string }>`
-      SELECT clie_user_id FROM client WHERE clie_id = ${foreignClientId}
-    `.execute(db);
-    const userB = await sql<{ user_id: string }>`
-      SELECT user_id FROM "user" WHERE user_email LIKE 'movement-client-b-%'
-    `.execute(db);
-    expect(owner.rows[0]?.clie_user_id).toBe(userB.rows[0]?.user_id);
+    // A well-formed id that exists in no tenant at all.
+    const ghostClientId = "01943f20-7c73-7d20-9471-0e4b5f0d3a1e";
+    const messages = new Set<string>();
+    for (const bad of [foreignClientId, ghostClientId]) {
+      const attempts: [string, Record<string, unknown>][] = [
+        ["/rpc/incomes/create", incomeBody({ inco_clie_id: bad })],
+        ["/rpc/expenses/create", expenseBody({ expe_clie_id: bad })],
+        ["/rpc/incomes/update", { inco_id: income.inco_id, inco_clie_id: bad }],
+        ["/rpc/expenses/update", { expe_id: expense.expe_id, expe_clie_id: bad }],
+      ];
+      for (const [path, body] of attempts) {
+        const res = await post(path, body);
+        expect(res.status).toBe(400);
+        messages.add(((await res.json()) as { message: string }).message);
+      }
+    }
+    // Same answer for a foreign client and a missing one: the API does not
+    // leak which client ids exist in other tenants.
+    expect(messages.size).toBe(1);
+
+    // Nothing was stored, and the two movements kept their client.
+    expect(await countRows("income")).toBe(incomeCount);
+    expect(await countRows("expense")).toBe(expenseCount);
+    expect(await storedIncomeClient(income.inco_id)).toBe(clientId);
+    expect(await storedExpenseClient(expense.expe_id)).toBeNull();
   });
 
   test("a malformed client id is rejected and leaves the table untouched", async () => {

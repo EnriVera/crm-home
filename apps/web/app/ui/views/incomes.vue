@@ -3,6 +3,8 @@ import { computed, onMounted, ref } from "vue";
 import { PhPencilSimple, PhPlus } from "~/shared/vendor/icons";
 import { useRouteSearch } from "~/shared/composables/use-route-search";
 import { useIncomes } from "~/shared/composables/use-incomes";
+import { listClients } from "~/infrastructure/client/orpc-client";
+import type { ClientOption } from "~/infrastructure/task/orpc-task";
 import {
   accountColor,
   formatDateShort,
@@ -51,6 +53,13 @@ const {
 const saving = ref(false);
 const drawerError = ref<string | null>(null);
 const accountDrawerOpen = ref(false);
+const clients = ref<ClientOption[]>([]);
+
+/** Si la lista falla, el ingreso se guarda igual sin cliente. */
+async function loadClients() {
+  const list = await listClients().catch(() => []);
+  clients.value = list.map((client) => ({ id: client.id, name: client.name }));
+}
 
 const drawerOpen = computed(
   () => params.value.drawer === "new" || params.value.edit !== undefined,
@@ -109,6 +118,7 @@ async function submitIncome(values: {
   amount: string;
   currencyId: string;
   description: string | null;
+  clientId: string | null;
   date: string;
 }) {
   drawerError.value = null;
@@ -162,7 +172,7 @@ async function remove(id: string) {
 }
 
 onMounted(async () => {
-  await Promise.all([load(), loadCatalogs()]);
+  await Promise.all([load(), loadCatalogs(), loadClients()]);
 });
 </script>
 
@@ -369,6 +379,7 @@ onMounted(async () => {
       :initial="editingIncome"
       :accounts="accounts"
       :currencies="currencies"
+      :clients="clients"
       :submitting="saving"
       :error="drawerError"
       @close="closeDrawer"

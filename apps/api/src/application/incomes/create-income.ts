@@ -4,7 +4,11 @@ import type {
 } from "../../domain/ports/income-repository";
 import type { AccountRepository } from "../../domain/ports/account-repository";
 import type { CurrencyRepository } from "../../domain/ports/currency-repository";
-import { validateAccountAndCurrency } from "../shared/finance-validation";
+import type { ClientRepository } from "../../domain/ports/client-repository";
+import {
+  assertOwnedClient,
+  validateAccountAndCurrency,
+} from "../shared/finance-validation";
 import { normalizeAmount } from "../shared/money";
 import { InvalidIncomeInput } from "./errors";
 
@@ -24,6 +28,7 @@ export interface CreateIncomeDependencies {
   incomeRepository: IncomeRepository;
   accountRepository: AccountRepository;
   currencyRepository: CurrencyRepository;
+  clientRepository: ClientRepository;
 }
 
 /**
@@ -60,6 +65,12 @@ export class CreateIncome {
         accountId: input.accountId,
         currencyId: input.currencyId,
       },
+      (message) => new InvalidIncomeInput(message),
+    );
+
+    await assertOwnedClient(
+      this.deps,
+      { userId: input.userId, clientId: input.clientId },
       (message) => new InvalidIncomeInput(message),
     );
 

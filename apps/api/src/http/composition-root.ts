@@ -417,8 +417,8 @@ export function createCompositionRoot(
       taskRepository,
     });
     const listIncomes = new ListIncomes({ incomeRepository });
-    const createIncomeUseCase = new CreateIncome({ incomeRepository, accountRepository, currencyRepository });
-    const updateIncomeUseCase = new UpdateIncome({ incomeRepository, accountRepository, currencyRepository });
+    const createIncomeUseCase = new CreateIncome({ incomeRepository, accountRepository, currencyRepository, clientRepository });
+    const updateIncomeUseCase = new UpdateIncome({ incomeRepository, accountRepository, currencyRepository, clientRepository });
     const removeIncomeUseCase = new RemoveIncome({ incomeRepository });
     const expenseRepository = new KyselyExpenseRepository(db);
     const transferRepository = new KyselyTransferRepository(db);
@@ -429,8 +429,8 @@ export function createCompositionRoot(
     const projectRepository = new KyselyProjectRepository(db);
     const timerRunRepository = new KyselyTimerRunRepository(db);
     const listExpenses = new ListExpenses({ expenseRepository });
-    const createExpenseUseCase = new CreateExpense({ expenseRepository, accountRepository, currencyRepository });
-    const updateExpenseUseCase = new UpdateExpense({ expenseRepository, accountRepository, currencyRepository });
+    const createExpenseUseCase = new CreateExpense({ expenseRepository, accountRepository, currencyRepository, clientRepository });
+    const updateExpenseUseCase = new UpdateExpense({ expenseRepository, accountRepository, currencyRepository, clientRepository });
     const removeExpenseUseCase = new RemoveExpense({ expenseRepository });
     const listTransfers = new ListTransfers({ transferRepository });
     const createTransferUseCase = new CreateTransfer({ transferRepository, accountRepository, currencyRepository });

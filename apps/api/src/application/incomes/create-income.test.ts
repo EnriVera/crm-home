@@ -7,6 +7,7 @@ import type {
   Currency,
   CurrencyRepository,
 } from "../../domain/ports/currency-repository";
+import type { ClientRepository } from "../../domain/ports/client-repository";
 import type {
   IncomeRepository,
   IncomeRow,
@@ -85,8 +86,15 @@ function makeDeps(options: {
     update: () => Promise.resolve(inserted[0]!),
     softDelete: () => Promise.resolve(inserted[0]!),
   };
+  // Como el repo real: el cliente se busca por user + id, y acá existe sólo "clie-1".
+  const clientRepository = {
+    findById: (params: { userId: string; clientId: string }) =>
+      Promise.resolve(
+        params.clientId === "clie-1" ? { id: "clie-1", userId: params.userId } : null,
+      ),
+  } as ClientRepository;
   return {
-    deps: { incomeRepository, accountRepository, currencyRepository },
+    deps: { incomeRepository, accountRepository, currencyRepository, clientRepository },
     inserted,
   };
 }
