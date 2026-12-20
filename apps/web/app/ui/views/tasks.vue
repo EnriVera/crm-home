@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, ref, watch } from "vue";
+import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue";
 import {
   dueBucket,
   filterTasks,
@@ -23,6 +23,7 @@ import {
   PhList,
   PhMagnifyingGlass,
   PhPlus,
+  PhSlidersHorizontal,
   PhSquaresFour,
 } from "~/shared/vendor/icons";
 
@@ -53,6 +54,9 @@ const { announce } = useAnnouncer();
 type ViewMode = NonNullable<SearchParams<"tasks">["view"]>;
 type DueFilter = NonNullable<SearchParams<"tasks">["due"]>;
 
+/** The scope of the popover of filters: active only while it is open. */
+const FILTER_SCOPE = "tasks-filter";
+
 const search = ref("");
 const saving = ref(false);
 const drawerError = ref<string | null>(null);
@@ -64,9 +68,17 @@ const view = computed<ViewMode>(() => params.value.view ?? "kanban");
  * The due-date filter (PRD-v4 §8.4, toolbar "Filtros").
  *
  * It lives in the URL: a filtered view can be shared and survives a
- * reload (PRD-v4 §12.5).
+ * reload (PRD-v4 §12.5). Since D4 the five pills are inside the "Filtrar"
+ * popover: the palette creates the task, so the toolbar keeps one entrance
+ * per action and the filter stops being a row of its own.
  */
 const dueFilter = computed<DueFilter>(() => params.value.due ?? "todas");
+
+/** How many filters are on: the badge of the trigger of the popover. */
+const activeFilters = computed(() => (dueFilter.value === "todas" ? 0 : 1));
+
+const filterOpen = ref(false);
+const filterRoot = ref<HTMLElement | null>(null);
 
 const DUE_FILTERS: { id: DueFilter; labelKey: string }[] = [
   { id: "todas", labelKey: "tasks.dueFilter.todas" },
@@ -77,8 +89,36 @@ const DUE_FILTERS: { id: DueFilter; labelKey: string }[] = [
 ];
 
 function selectDueFilter(next: DueFilter) {
+  filterOpen.value = false;
   void set({ due: next });
 }
+
+/**
+ * A click outside the popover closes it.
+ *
+ * The listener lives only while the popover is open: a listener that is
+ * always on would run on every click of the screen to do nothing.
+ */
+function onPointerDownOutside(event: PointerEvent) {
+  const root = filterRoot.value;
+  if (!root) return;
+  if (event.target instanceof Node && root.contains(event.target)) return;
+  filterOpen.value = false;
+}
+
+watch(filterOpen, (isOpen) => {
+  if (typeof document === "undefined") return;
+  if (isOpen) {
+    document.addEventListener("pointerdown", onPointerDownOutside);
+    return;
+  }
+  document.removeEventListener("pointerdown", onPointerDownOutside);
+});
+
+onBeforeUnmount(() => {
+  if (typeof document === "undefined") return;
+  document.removeEventListener("pointerdown", onPointerDownOutside);
+});
 
 /**
  * Whether a task passes the due-date filter.
@@ -304,6 +344,26 @@ useKeymap(
   { scope: "tasks" },
 );
 
+/**
+ * The popover of filters closes with Escape, in a scope of its own that is
+ * only active while it is open: an Escape that arrived while it was closed
+ * belongs to the drawer or to the screen, not to a popover nobody sees.
+ */
+useKeymap(
+  [
+    {
+      key: "Escape",
+      scope: FILTER_SCOPE,
+      description: t("shortcuts.tasks.closeFilter"),
+      handler: (event) => {
+        event.preventDefault();
+        filterOpen.value = false;
+      },
+    },
+  ],
+  { scope: () => (filterOpen.value ? FILTER_SCOPE : null) },
+);
+
 function clientName(task: Task): string | null {
   return task.clientId ? (clientNameById.value.get(task.clientId) ?? null) : null;
 }
@@ -347,7 +407,8 @@ function categoryColor(task: Task): string | null {
       {{ t(error) }}
     </p>
 
-    <!-- Toolbar: pill search + 3-view switcher (PRD-v4 §8.4). -->
+    <!-- Toolbar: pill search + "Filtrar" popover + 3-view switcher
+         (PRD-v4 §8.4, D4). -->
     <div class="mt-5 flex flex-wrap items-center justify-between gap-3">
       <label class="relative block w-full max-w-sm">
         <span class="sr-only">{{ t("tasks.search") }}</span>
@@ -365,57 +426,87 @@ function categoryColor(task: Task): string | null {
         />
       </label>
 
-      <div
-        class="flex gap-1 rounded-full bg-zone p-1"
-        role="group"
-        :aria-label="t('baseview.switcher')"
-      >
-        <button
-          v-for="option in VIEWS"
-          :key="option.id"
-          type="button"
-          class="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sm transition-colors"
-          :class="
-            view === option.id
-              ? 'bg-surface font-medium text-primary-text shadow-sm'
-              : 'text-text-secondary hover:text-text-primary'
-          "
-          :aria-pressed="view === option.id"
-          :data-testid="`tasks-view-${option.id}`"
-          @click="selectView(option.id)"
-        >
-          <component :is="option.icon" :size="16" weight="regular" />
-          <span class="hidden sm:inline">{{ t(option.labelKey) }}</span>
-        </button>
-      </div>
-    </div>
+      <div class="flex flex-wrap items-center gap-2">
+        <!--
+          The due-date filter behind one trigger (D4): the five pills left
+          the toolbar, the filter itself did not change. The badge says how
+          many filters are on, so a filtered list never looks like the whole
+          list.
+        -->
+        <div ref="filterRoot" class="relative">
+          <button
+            type="button"
+            class="inline-flex items-center gap-1.5 rounded-full border border-rule px-3 py-1.5 text-sm text-text-secondary transition-colors hover:bg-zone hover:text-text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
+            :aria-expanded="filterOpen"
+            :aria-controls="filterOpen ? 'tasks-filter-panel' : undefined"
+            data-testid="tasks-filter-trigger"
+            @click="filterOpen = !filterOpen"
+          >
+            <PhSlidersHorizontal :size="16" aria-hidden="true" />
+            {{ t("tasks.dueFilter.trigger") }}
+            <span
+              v-if="activeFilters > 0"
+              class="rounded-full bg-primary-subtle px-1.5 text-xs font-medium tabular-nums text-primary-text"
+              data-testid="tasks-filter-badge"
+            >
+              {{ activeFilters }}
+            </span>
+          </button>
 
-    <!-- Due-date filter (PRD-v4 §8.4, toolbar "Filtros"). -->
-    <div
-      class="mt-3 flex flex-wrap items-center gap-2"
-      role="group"
-      :aria-label="t('tasks.dueFilter.label')"
-      data-testid="tasks-due-filter"
-    >
-      <button
-        v-for="option in DUE_FILTERS"
-        :key="option.id"
-        type="button"
-        class="rounded-full border px-3 py-1.5 text-sm transition-colors"
-        :class="
-          dueFilter === option.id
-            ? 'border-primary-hover bg-primary-subtle font-medium text-primary-text'
-            : 'border-rule text-text-secondary hover:bg-zone hover:text-text-primary'
-        "
-        :aria-pressed="dueFilter === option.id"
-        :data-testid="`tasks-due-filter-${option.id}`"
-        @click="selectDueFilter(option.id)"
-      >
-        {{ t(option.labelKey) }}
-        <span class="tabular-nums text-xs opacity-70">
-          {{ dueFilterCount(option.id) }}
-        </span>
-      </button>
+          <div
+            v-if="filterOpen"
+            id="tasks-filter-panel"
+            class="absolute right-0 z-20 mt-2 flex w-max max-w-[min(90vw,32rem)] flex-wrap items-center gap-2 rounded-[var(--radius)] border border-rule bg-surface p-2 shadow-lg"
+            role="group"
+            :aria-label="t('tasks.dueFilter.label')"
+            data-testid="tasks-due-filter"
+          >
+            <button
+              v-for="option in DUE_FILTERS"
+              :key="option.id"
+              type="button"
+              class="rounded-full border px-3 py-1.5 text-sm transition-colors"
+              :class="
+                dueFilter === option.id
+                  ? 'border-primary-hover bg-primary-subtle font-medium text-primary-text'
+                  : 'border-rule text-text-secondary hover:bg-zone hover:text-text-primary'
+              "
+              :aria-pressed="dueFilter === option.id"
+              :data-testid="`tasks-due-filter-${option.id}`"
+              @click="selectDueFilter(option.id)"
+            >
+              {{ t(option.labelKey) }}
+              <span class="tabular-nums text-xs opacity-70">
+                {{ dueFilterCount(option.id) }}
+              </span>
+            </button>
+          </div>
+        </div>
+
+        <div
+          class="flex gap-1 rounded-full bg-zone p-1"
+          role="group"
+          :aria-label="t('baseview.switcher')"
+        >
+          <button
+            v-for="option in VIEWS"
+            :key="option.id"
+            type="button"
+            class="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sm transition-colors"
+            :class="
+              view === option.id
+                ? 'bg-surface font-medium text-primary-text shadow-sm'
+                : 'text-text-secondary hover:text-text-primary'
+            "
+            :aria-pressed="view === option.id"
+            :data-testid="`tasks-view-${option.id}`"
+            @click="selectView(option.id)"
+          >
+            <component :is="option.icon" :size="16" weight="regular" />
+            <span class="hidden sm:inline">{{ t(option.labelKey) }}</span>
+          </button>
+        </div>
+      </div>
     </div>
 
     <!-- Kanban (default view of the catalogue). -->

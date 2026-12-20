@@ -278,6 +278,29 @@ export function useKeymapRegistry() {
   return { bindings, groups, scopes };
 }
 
+/**
+ * Whether a scoped surface already answers this key right now.
+ *
+ * The palette opens with `/` only where that key is free: /tasks binds `/`
+ * to its search box, and two owners of one key would make the keystroke
+ * depend on the order of registration. Reading the registry keeps the
+ * palette from carrying its own list of the screens that bind `/`.
+ *
+ * The bindings of the global scope are left out on purpose: a global
+ * binding is the layer itself, and the surface that asks is one of them.
+ */
+export function useKeymapScopedOwner(key: string) {
+  const { bindings, scopes } = useKeymapRegistry();
+  return computed(() =>
+    bindings.value.some(
+      (binding) =>
+        binding.scope !== GLOBAL_SCOPE &&
+        binding.key.toLowerCase() === key.toLowerCase() &&
+        scopes.value.includes(binding.scope),
+    ),
+  );
+}
+
 /** The keys of a binding, written the way a user reads them. */
 export function keyLabels(binding: {
   key: string;

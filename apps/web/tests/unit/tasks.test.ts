@@ -344,6 +344,10 @@ describe("la capa de feedback de tareas", () => {
 
     expect(moveMock).toHaveBeenCalledTimes(1);
     expect(toastErrorMock).toHaveBeenCalledWith("feedback.task.moveError");
+    // The keyboard layer is a registry that lives for the whole file: a
+    // view that stays mounted keeps its shortcuts registered and claims
+    // the keys of the view that comes after it.
+    wrapper.unmount();
   });
 
   it("no anuncia nada cuando el movimiento funciona", async () => {
@@ -361,6 +365,7 @@ describe("la capa de feedback de tareas", () => {
     expect(moveMock).toHaveBeenCalledTimes(1);
     expect(toastErrorMock).not.toHaveBeenCalled();
     expect(toastSuccessMock).not.toHaveBeenCalled();
+    wrapper.unmount();
   });
 });
 
@@ -430,5 +435,84 @@ describe("el teclado del tablero", () => {
 
     expect(moveMock).toHaveBeenCalledTimes(1);
     expect(toastErrorMock).toHaveBeenCalledWith("feedback.task.moveError");
+  });
+});
+
+/**
+ * The due-date filter after D4 (T8): the five pills left the toolbar and
+ * live inside the "Filtrar" popover, which carries the badge of the active
+ * filters. The filter itself did not change: it still lives in the URL, so
+ * a filtered view can still be shared and survives a reload.
+ */
+describe("el popover Filtrar de /tasks", () => {
+  const OVERDUE: Task = {
+    ...TASK,
+    id: "task-2",
+    title: "Entrega vencida",
+    dueDate: new Date(Date.now() - 24 * 60 * 60 * 1000),
+  } as Task;
+
+  beforeEach(() => {
+    state.tasks.value = [TASK, OVERDUE];
+    state.params.value = { view: "lista" };
+  });
+
+  it("no muestra las pills hasta que se abre el popover", () => {
+    render(TasksView);
+
+    expect(screen.queryByTestId("tasks-due-filter")).toBeNull();
+    expect(screen.getByTestId("tasks-filter-trigger")).toBeDefined();
+  });
+
+  it("guarda el filtro elegido en la URL y cierra el popover", async () => {
+    render(TasksView);
+
+    await fireEvent.click(screen.getByTestId("tasks-filter-trigger"));
+    await fireEvent.click(screen.getByTestId("tasks-due-filter-vencidas"));
+
+    expect(setMock).toHaveBeenCalledWith({ due: "vencidas" });
+    expect(screen.queryByTestId("tasks-due-filter")).toBeNull();
+  });
+
+  it("cuenta los filtros activos en el badge del disparador", () => {
+    state.params.value = { view: "lista", due: "vencidas" };
+
+    render(TasksView);
+
+    expect(screen.getByTestId("tasks-filter-badge").textContent).toBe("1");
+  });
+
+  it("no muestra badge cuando no hay filtro activo", () => {
+    render(TasksView);
+
+    expect(screen.queryByTestId("tasks-filter-badge")).toBeNull();
+  });
+
+  it("sigue filtrando las tareas por el vencimiento elegido", () => {
+    state.params.value = { view: "lista", due: "vencidas" };
+
+    render(TasksView);
+
+    expect(screen.getByText("Entrega vencida")).toBeDefined();
+    expect(screen.queryByText("Auditoría web")).toBeNull();
+  });
+
+  it("cierra el popover con Escape", async () => {
+    render(TasksView);
+
+    await fireEvent.click(screen.getByTestId("tasks-filter-trigger"));
+    expect(screen.getByTestId("tasks-due-filter")).toBeDefined();
+
+    document.body.dispatchEvent(
+      new KeyboardEvent("keydown", {
+        key: "Escape",
+        bubbles: true,
+        cancelable: true,
+      }),
+    );
+
+    await waitFor(() =>
+      expect(screen.queryByTestId("tasks-due-filter")).toBeNull(),
+    );
   });
 });

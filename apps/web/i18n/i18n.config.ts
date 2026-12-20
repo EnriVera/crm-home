@@ -438,6 +438,9 @@ export default defineI18nConfig(() => ({
         },
         dueFilter: {
           label: "Filtrar por fecha límite",
+          // The trigger of the popover that holds the pills (D4): the row
+          // of five pills left the toolbar, the filter did not change.
+          trigger: "Filtrar",
           todas: "Todas",
           vencidas: "Vencidas",
           hoy: "Vence hoy",
@@ -616,6 +619,20 @@ export default defineI18nConfig(() => ({
         body: "La dirección no corresponde a ninguna pantalla.",
         back: "Volver al panel",
       },
+      // The command palette (T8, S2, D4): the surface that travels, creates
+      // and runs. The descriptions are the ones the sheet of `?` lists.
+      palette: {
+        title: "Paleta de comandos",
+        placeholder: "Buscar una pantalla, una creación o una acción…",
+        empty: "No hay nada con esa búsqueda.",
+        open: "Abrir o cerrar la paleta de comandos",
+        openCtrl: "Abrir o cerrar la paleta de comandos con Ctrl",
+        openSlash: "Abrir la paleta de comandos",
+        close: "Cerrar la paleta de comandos",
+        next: "Bajar a la entrada siguiente",
+        previous: "Subir a la entrada anterior",
+        run: "Correr la entrada elegida",
+      },
       // The keyboard layer (T7, F3): the descriptions the sheet of `?`
       // lists, and the names of the scopes it groups them by.
       shortcuts: {
@@ -631,6 +648,7 @@ export default defineI18nConfig(() => ({
         tasks: {
           new: "Crear una tarea",
           search: "Buscar tareas",
+          closeFilter: "Cerrar el popover de filtros",
         },
         kanban: {
           up: "Subir la tarjeta dentro de la columna",
