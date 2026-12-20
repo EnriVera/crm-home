@@ -142,6 +142,7 @@ vi.stubGlobal("useI18n", () => ({
 
 describe("incomes view", () => {
   beforeEach(() => {
+    localStorage.clear();
     loadMock.mockReset();
     loadCatalogsMock.mockReset();
     setMock.mockReset();
@@ -401,4 +402,58 @@ describe("incomes view", () => {
     });
   });
 
+  /**
+   * The list of the movements is drawn with the shared vocabulary (T9,
+   * S1): one row, one hover, one spacing, one focus. The columns and the
+   * actions of the list stay the ones of the screen.
+   */
+  describe("la lista compartida de los ingresos", () => {
+    const INCOME = {
+      id: "inc-1",
+      accountId: "acco-1",
+      amount: 250,
+      currencyId: "curr-1",
+      description: "Factura #1",
+      category: null,
+      clientId: null,
+      date: "2026-06-28",
+      createdAt: new Date(),
+    };
+
+    beforeEach(() => {
+      incomesState.currencies.value = [
+        { id: "curr-1", name: "Peso", symbol: "$", decimals: 2 },
+      ];
+      incomesState.visibleIncomes.value = [INCOME];
+    });
+
+    it("dibuja una fila por ingreso con la fila compartida", async () => {
+      render(IncomesView);
+
+      screen.getByTestId("baseview-list").click();
+
+      await waitFor(() =>
+        expect(screen.getByTestId("income-row")).toBeDefined(),
+      );
+      const row = screen.getByTestId("income-row");
+      expect(row.className).toContain("hover:bg-zone");
+      expect(row.className).toContain("focus-within:bg-zone");
+      expect(row.textContent).toContain("Factura #1");
+    });
+
+    it("la acción de editar de la fila sigue abriendo el drawer", async () => {
+      render(IncomesView);
+
+      screen.getByTestId("baseview-list").click();
+      await waitFor(() =>
+        expect(screen.getByTestId("income-row")).toBeDefined(),
+      );
+
+      await fireEvent.click(screen.getByLabelText("Editar ingreso"));
+
+      await waitFor(() =>
+        expect(setMock).toHaveBeenCalledWith({ edit: "inc-1", drawer: "" }),
+      );
+    });
+  });
 });

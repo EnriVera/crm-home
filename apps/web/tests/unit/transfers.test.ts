@@ -148,6 +148,7 @@ vi.stubGlobal("useI18n", () => ({
 
 describe("transfers view", () => {
   beforeEach(() => {
+    localStorage.clear();
     loadMock.mockReset();
     loadCatalogsMock.mockReset();
     setMock.mockReset();
@@ -359,4 +360,61 @@ describe("transfers view", () => {
     });
   });
 
+  /**
+   * The list of the movements is drawn with the shared vocabulary (T9,
+   * S1): one row, one hover, one spacing, one focus. The columns and the
+   * actions of the list stay the ones of the screen.
+   */
+  describe("la lista compartida de las transferencias", () => {
+    const MOVEMENT = {
+      id: "tra-1",
+      accountId: "acco-1",
+      amount: 250,
+      currencyId: "curr-1",
+      description: "Factura #1",
+      category: null,
+      clientId: null,
+      date: "2026-06-28",
+      createdAt: new Date(),
+    };
+
+    beforeEach(() => {
+      transfersState.currencies.value = [
+        { id: "curr-1", name: "Peso", symbol: "$", decimals: 2 },
+      ];
+      transfersState.visibleTransfers.value = [MOVEMENT];
+    });
+
+    it("dibuja una fila por movimiento con la fila compartida", async () => {
+      render(TransfersView);
+
+      screen.getByTestId("baseview-list").click();
+
+      await waitFor(() =>
+        expect(screen.getByTestId("transfer-row")).toBeDefined(),
+      );
+      const row = screen.getByTestId("transfer-row");
+      expect(row.className).toContain("hover:bg-zone");
+      expect(row.className).toContain("focus-within:bg-zone");
+      expect(row.textContent).toContain("Factura #1");
+    });
+
+    it("la acción de editar de la fila sigue abriendo el drawer", async () => {
+      render(TransfersView);
+
+      screen.getByTestId("baseview-list").click();
+      await waitFor(() =>
+        expect(screen.getByTestId("transfer-row")).toBeDefined(),
+      );
+
+      await fireEvent.click(screen.getByLabelText("Editar transferencia"));
+
+      await waitFor(() =>
+        expect(setMock).toHaveBeenCalledWith({
+          edit: "tra-1",
+          drawer: "",
+        }),
+      );
+    });
+  });
 });

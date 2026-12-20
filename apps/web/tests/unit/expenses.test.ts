@@ -150,6 +150,7 @@ vi.stubGlobal("useI18n", () => ({
 
 describe("expenses view", () => {
   beforeEach(() => {
+    localStorage.clear();
     loadMock.mockReset();
     loadCatalogsMock.mockReset();
     setMock.mockReset();
@@ -361,4 +362,61 @@ describe("expenses view", () => {
     });
   });
 
+  /**
+   * The list of the movements is drawn with the shared vocabulary (T9,
+   * S1): one row, one hover, one spacing, one focus. The columns and the
+   * actions of the list stay the ones of the screen.
+   */
+  describe("la lista compartida de los gastos", () => {
+    const MOVEMENT = {
+      id: "exp-1",
+      accountId: "acco-1",
+      amount: 250,
+      currencyId: "curr-1",
+      description: "Factura #1",
+      category: null,
+      clientId: null,
+      date: "2026-06-28",
+      createdAt: new Date(),
+    };
+
+    beforeEach(() => {
+      expensesState.currencies.value = [
+        { id: "curr-1", name: "Peso", symbol: "$", decimals: 2 },
+      ];
+      expensesState.visibleExpenses.value = [MOVEMENT];
+    });
+
+    it("dibuja una fila por movimiento con la fila compartida", async () => {
+      render(ExpensesView);
+
+      screen.getByTestId("baseview-list").click();
+
+      await waitFor(() =>
+        expect(screen.getByTestId("expense-row")).toBeDefined(),
+      );
+      const row = screen.getByTestId("expense-row");
+      expect(row.className).toContain("hover:bg-zone");
+      expect(row.className).toContain("focus-within:bg-zone");
+      expect(row.textContent).toContain("Factura #1");
+    });
+
+    it("la acción de editar de la fila sigue abriendo el drawer", async () => {
+      render(ExpensesView);
+
+      screen.getByTestId("baseview-list").click();
+      await waitFor(() =>
+        expect(screen.getByTestId("expense-row")).toBeDefined(),
+      );
+
+      await fireEvent.click(screen.getByLabelText("Editar gasto"));
+
+      await waitFor(() =>
+        expect(setMock).toHaveBeenCalledWith({
+          edit: "exp-1",
+          drawer: "",
+        }),
+      );
+    });
+  });
 });

@@ -16,18 +16,27 @@ import {
 } from "~/domain/finance/entities";
 import BaseView from "~/ui/organisms/base-view.vue";
 import AccountIcon from "~/ui/molecules/account-icon.vue";
+import Button from "~/ui/molecules/button.vue";
 import ConfigDeleteAction from "~/ui/molecules/config-delete-action.vue";
+import RecordList from "~/ui/molecules/record-list.vue";
+import RecordRow from "~/ui/molecules/record-row.vue";
 import AccountDrawer from "~/ui/organisms/finance-drawers/account-drawer.vue";
 import IncomeDrawer from "~/ui/organisms/finance-drawers/income-drawer.vue";
 
 /**
  * /incomes — los ingresos del estudio (PRD-v4 §8.7).
  *
- * La tabla del catálogo muestra FECHA · CONCEPTO · CLIENTE · CUENTA · MONTO ·
- * ESTADO; el wire no tiene columna de cliente ni de estado (la tabla
- * `income` sólo tiene cuenta, monto, moneda, concepto, categoría y fecha),
- * así que la pantalla muestra lo que la API trae.
+ * La lista muestra FECHA · CONCEPTO · CUENTA · MONTO. El catálogo pide
+ * además CLIENTE y ESTADO: el wire ya lleva la columna de cliente (T19)
+ * pero no la de estado, y la columna de cliente todavía no está en la
+ * lista (el cliente se elige en el drawer del movimiento).
+ *
+ * La lista está dibujada con el vocabulario compartido (T9, S1): la fila,
+ * el hover, el espaciado y el foco son de `record-row.vue`.
  */
+
+/** Las columnas de la lista: las mismas del encabezado y de las filas. */
+const COLUMNS = "grid-cols-[6rem_1fr_10rem_7rem_2rem]";
 const { t } = useI18n();
 const { params, set } = useRouteSearch("incomes");
 const {
@@ -206,15 +215,10 @@ onMounted(async () => {
         with a dashed tile: two entrances to the same action is one too
         many.
       -->
-      <button
-        type="button"
-        class="inline-flex items-center gap-2 rounded-full bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary-hover"
-        data-testid="incomes-new"
-        @click="openCreate"
-      >
+      <Button variant="primary" data-testid="incomes-new" @click="openCreate">
         <PhPlus :size="16" weight="bold" />
         {{ t("incomes.new") }}
-      </button>
+      </Button>
     </header>
 
     <p v-if="error" class="mt-4 text-sm text-error" data-testid="incomes-error">
@@ -299,14 +303,14 @@ onMounted(async () => {
                 <span class="truncate">{{ accountName(income.accountId) }}</span>
               </span>
               <div class="flex shrink-0 items-center gap-1">
-                <button
-                  type="button"
-                  class="rounded p-1 text-text-secondary transition-colors hover:bg-zone hover:text-text-primary"
+                <Button
+                  variant="ghost"
+                  size="icon"
                   :aria-label="t('incomes.drawer.editTitle')"
                   @click="openEdit(income.id)"
                 >
                   <PhPencilSimple :size="15" weight="regular" aria-hidden="true" />
-                </button>
+                </Button>
                 <ConfigDeleteAction
                   :delete-label="t('incomes.delete')"
                   :delete-confirm="t('incomes.deleteConfirm', { name: income.description ?? t('incomes.noConcept') })"
@@ -321,60 +325,54 @@ onMounted(async () => {
       </template>
 
       <template #list>
-        <div
-          class="overflow-hidden rounded-[var(--radius)] border border-rule bg-surface"
-        >
-          <div
-            class="grid grid-cols-[6rem_1fr_10rem_7rem_2rem] items-center gap-3 border-b border-rule px-4 py-2 text-xs font-medium uppercase tracking-wide text-text-secondary"
-          >
+        <RecordList :columns="COLUMNS">
+          <template #header>
             <span>{{ t("incomes.columns.date") }}</span>
             <span>{{ t("incomes.columns.concept") }}</span>
             <span>{{ t("incomes.columns.account") }}</span>
             <span class="text-right">{{ t("incomes.columns.amount") }}</span>
             <span></span>
-          </div>
-          <ul class="divide-y divide-rule">
-            <li
-              v-for="income in visibleIncomes"
-              :key="income.id"
-              class="grid grid-cols-[6rem_1fr_10rem_7rem_2rem] items-center gap-3 px-4 py-3"
-              data-testid="income-row"
-            >
-              <span class="text-sm text-text-secondary">{{ formatDateShort(income.date) }}</span>
-              <span class="truncate text-sm font-medium text-text-primary">
-                {{ income.description ?? t("incomes.noConcept") }}
-              </span>
-              <span class="flex min-w-0 items-center gap-2 text-sm text-text-secondary">
-                <AccountIcon
-                  :icon="accountIconOf(income.accountId)"
-                  :color="accountColorOf(income.accountId)"
-                  size="sm"
-                />
-                <span class="truncate">{{ accountName(income.accountId) }}</span>
-              </span>
-              <span class="text-right text-sm font-semibold tabular-nums text-text-primary">
-                {{ formatMoney(income.amount, symbolOf(income.currencyId)) }}
-              </span>
-              <span class="flex justify-end gap-1">
-                <button
-                  type="button"
-                  class="rounded p-1 text-text-secondary transition-colors hover:bg-zone hover:text-text-primary"
-                  :aria-label="t('incomes.drawer.editTitle')"
-                  @click="openEdit(income.id)"
-                >
-                  <PhPencilSimple :size="15" weight="regular" aria-hidden="true" />
-                </button>
-                <ConfigDeleteAction
-                  :delete-label="t('incomes.delete')"
-                  :delete-confirm="t('incomes.deleteConfirm', { name: income.description ?? t('incomes.noConcept') })"
-                  :confirm-label="t('incomes.deleteConfirmYes')"
-                  :cancel-label="t('config.drawer.cancel')"
-                  @remove="remove(income.id)"
-                />
-              </span>
-            </li>
-          </ul>
-        </div>
+          </template>
+          <RecordRow
+            v-for="income in visibleIncomes"
+            :key="income.id"
+            :columns="COLUMNS"
+            data-testid="income-row"
+          >
+            <span class="text-sm text-text-secondary">{{ formatDateShort(income.date) }}</span>
+            <span class="truncate text-sm font-medium text-text-primary">
+              {{ income.description ?? t("incomes.noConcept") }}
+            </span>
+            <span class="flex min-w-0 items-center gap-2 text-sm text-text-secondary">
+              <AccountIcon
+                :icon="accountIconOf(income.accountId)"
+                :color="accountColorOf(income.accountId)"
+                size="sm"
+              />
+              <span class="truncate">{{ accountName(income.accountId) }}</span>
+            </span>
+            <span class="text-right text-sm font-semibold tabular-nums text-text-primary">
+              {{ formatMoney(income.amount, symbolOf(income.currencyId)) }}
+            </span>
+            <span class="flex justify-end gap-1">
+              <Button
+                variant="ghost"
+                size="icon"
+                :aria-label="t('incomes.drawer.editTitle')"
+                @click="openEdit(income.id)"
+              >
+                <PhPencilSimple :size="15" weight="regular" aria-hidden="true" />
+              </Button>
+              <ConfigDeleteAction
+                :delete-label="t('incomes.delete')"
+                :delete-confirm="t('incomes.deleteConfirm', { name: income.description ?? t('incomes.noConcept') })"
+                :confirm-label="t('incomes.deleteConfirmYes')"
+                :cancel-label="t('config.drawer.cancel')"
+                @remove="remove(income.id)"
+              />
+            </span>
+          </RecordRow>
+        </RecordList>
       </template>
 
       <template #empty>

@@ -20,6 +20,9 @@ import ConfigStateDrawer from "~/ui/organisms/config-drawers/config-state-drawer
 import ConfigTypeDrawer from "~/ui/organisms/config-drawers/config-type-drawer.vue";
 import ConfigCard from "~/ui/molecules/config-card.vue";
 import ConfigDeleteAction from "~/ui/molecules/config-delete-action.vue";
+import Button from "~/ui/molecules/button.vue";
+import RecordList from "~/ui/molecules/record-list.vue";
+import RecordRow from "~/ui/molecules/record-row.vue";
 import {
   PhGear,
   PhInfo,
@@ -507,14 +510,14 @@ function onTabKeydown(event: KeyboardEvent, id: Tab["id"]) {
           </div>
 
           <div class="flex items-center gap-3">
-            <button
+            <Button
               type="submit"
+              variant="primary"
               :disabled="savingProfile"
-              class="rounded-[var(--radius)] bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary-hover disabled:opacity-60"
               data-testid="config-profile-save"
             >
               {{ savingProfile ? t("config.profile.saving") : t("config.profile.save") }}
-            </button>
+            </Button>
             <p
               v-if="profileSaved"
               class="text-sm text-primary-text"
@@ -554,15 +557,10 @@ function onTabKeydown(event: KeyboardEvent, id: Tab["id"]) {
           {{ t("config.session.subtitle") }}
         </p>
         <div class="mt-4 flex justify-end">
-          <button
-            type="button"
-            class="inline-flex items-center gap-2 rounded-md border border-rule px-4 py-2 text-sm font-medium text-text-primary transition-colors hover:bg-zone"
-            data-testid="config-logout"
-            @click="logout"
-          >
+          <Button variant="secondary" data-testid="config-logout" @click="logout">
             <PhSignOut :size="16" weight="regular" />
             {{ t("config.session.logout") }}
-          </button>
+          </Button>
         </div>
       </article>
     </div>
@@ -621,11 +619,11 @@ function onTabKeydown(event: KeyboardEvent, id: Tab["id"]) {
           </div>
         </template>
         <template #list>
-          <ul class="divide-y divide-rule rounded-[var(--radius)] border border-rule bg-surface">
-            <li
+          <RecordList>
+            <RecordRow
               v-for="type in visibleTypes"
               :key="type.id"
-              class="flex items-center justify-between gap-3 px-4 py-3"
+              data-testid="config-row"
             >
               <div class="min-w-0">
                 <p class="truncate text-sm font-medium text-text-primary">{{ type.name }}</p>
@@ -634,14 +632,14 @@ function onTabKeydown(event: KeyboardEvent, id: Tab["id"]) {
                 </p>
               </div>
               <div class="flex shrink-0 gap-1">
-                <button
-                  type="button"
-                  class="rounded p-1 text-text-secondary transition-colors hover:bg-zone hover:text-text-primary"
+                <Button
+                  variant="ghost"
+                  size="icon"
                   :aria-label="t('config.drawer.editType')"
                   @click="openEdit('tipos', type.id)"
                 >
                   <PhPencilSimple :size="15" weight="regular" />
-                </button>
+                </Button>
                 <ConfigDeleteAction
                   :delete-label="t('config.card.delete')"
                   :delete-confirm="t('config.card.deleteConfirm', { name: type.name })"
@@ -650,8 +648,8 @@ function onTabKeydown(event: KeyboardEvent, id: Tab["id"]) {
                   @remove="removeRecord(deleteType, type.id)"
                 />
               </div>
-            </li>
-          </ul>
+            </RecordRow>
+          </RecordList>
         </template>
       </BaseView>
 
@@ -702,11 +700,11 @@ function onTabKeydown(event: KeyboardEvent, id: Tab["id"]) {
           </div>
         </template>
         <template #list>
-          <ul class="divide-y divide-rule rounded-[var(--radius)] border border-rule bg-surface">
-            <li
+          <RecordList>
+            <RecordRow
               v-for="state in visibleStates"
               :key="state.id"
-              class="flex items-center justify-between gap-3 px-4 py-3"
+              data-testid="config-row"
             >
               <div class="min-w-0">
                 <p class="truncate text-sm font-medium text-text-primary">{{ state.name }}</p>
@@ -715,14 +713,14 @@ function onTabKeydown(event: KeyboardEvent, id: Tab["id"]) {
                 </p>
               </div>
               <div class="flex shrink-0 gap-1">
-                <button
-                  type="button"
-                  class="rounded p-1 text-text-secondary transition-colors hover:bg-zone hover:text-text-primary"
+                <Button
+                  variant="ghost"
+                  size="icon"
                   :aria-label="t('config.drawer.editState')"
                   @click="openEdit('estados', state.id)"
                 >
                   <PhPencilSimple :size="15" weight="regular" />
-                </button>
+                </Button>
                 <ConfigDeleteAction
                   :delete-label="t('config.card.delete')"
                   :delete-confirm="t('config.card.deleteConfirm', { name: state.name })"
@@ -731,8 +729,8 @@ function onTabKeydown(event: KeyboardEvent, id: Tab["id"]) {
                   @remove="removeRecord(deleteState, state.id)"
                 />
               </div>
-            </li>
-          </ul>
+            </RecordRow>
+          </RecordList>
         </template>
       </BaseView>
 
@@ -786,11 +784,11 @@ function onTabKeydown(event: KeyboardEvent, id: Tab["id"]) {
           </div>
         </template>
         <template #list>
-          <ul class="divide-y divide-rule rounded-[var(--radius)] border border-rule bg-surface">
-            <li
+          <RecordList>
+            <RecordRow
               v-for="category in visibleCategories"
               :key="category.id"
-              class="flex items-center justify-between gap-3 px-4 py-3"
+              data-testid="config-row"
             >
               <div class="min-w-0">
                 <p class="truncate text-sm font-medium text-text-primary">{{ category.name }}</p>
@@ -799,14 +797,14 @@ function onTabKeydown(event: KeyboardEvent, id: Tab["id"]) {
                 </p>
               </div>
               <div class="flex shrink-0 gap-1">
-                <button
-                  type="button"
-                  class="rounded p-1 text-text-secondary transition-colors hover:bg-zone hover:text-text-primary"
+                <Button
+                  variant="ghost"
+                  size="icon"
                   :aria-label="t('config.drawer.editCategory')"
                   @click="openEdit('categorias', category.id)"
                 >
                   <PhPencilSimple :size="15" weight="regular" />
-                </button>
+                </Button>
                 <ConfigDeleteAction
                   :delete-label="t('config.card.delete')"
                   :delete-confirm="t('config.card.deleteConfirm', { name: category.name })"
@@ -815,8 +813,8 @@ function onTabKeydown(event: KeyboardEvent, id: Tab["id"]) {
                   @remove="removeRecord(deleteCategory, category.id)"
                 />
               </div>
-            </li>
-          </ul>
+            </RecordRow>
+          </RecordList>
         </template>
       </BaseView>
 
@@ -889,11 +887,11 @@ function onTabKeydown(event: KeyboardEvent, id: Tab["id"]) {
           </div>
         </template>
         <template #list>
-          <ul class="divide-y divide-rule rounded-[var(--radius)] border border-rule bg-surface">
-            <li
+          <RecordList>
+            <RecordRow
               v-for="currency in visibleCurrencies"
               :key="currency.id"
-              class="flex items-center justify-between gap-3 px-4 py-3"
+              data-testid="config-row"
             >
               <div class="min-w-0">
                 <p class="truncate text-sm font-medium text-text-primary">{{ currency.name }}</p>
@@ -901,8 +899,8 @@ function onTabKeydown(event: KeyboardEvent, id: Tab["id"]) {
                   {{ currency.decimals }} {{ t("config.monedas.decimals") }}
                 </p>
               </div>
-            </li>
-          </ul>
+            </RecordRow>
+          </RecordList>
         </template>
       </BaseView>
 

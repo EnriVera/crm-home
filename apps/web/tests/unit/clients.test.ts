@@ -148,6 +148,7 @@ vi.stubGlobal("useI18n", () => ({
 
 describe("clients view", () => {
   beforeEach(() => {
+    localStorage.clear();
     loadMock.mockReset();
     setMock.mockReset();
     for (const mock of Object.values(actionMocks)) mock.mockReset();
@@ -475,6 +476,58 @@ describe("clients view", () => {
       const block = await screen.findByTestId("client-360-drawer-empty");
       expect(block.textContent).toContain("todavía no tiene tiempo");
       expect(screen.queryByTestId("client-360-drawer")).toBeNull();
+    });
+  });
+  /**
+   * The list of the clients is drawn with the shared vocabulary (T9, S1):
+   * one row, one hover, one spacing, one focus. The columns and the
+   * actions of the list stay the ones of the screen.
+   */
+  describe("la lista compartida de los clientes", () => {
+    const CLIENT = {
+      id: "c1",
+      name: "Acme Studio",
+      email: "hola@acme.test",
+      phone: null,
+      createdAt: new Date(),
+      updatedAt: new Date(),
+    };
+
+    beforeEach(() => {
+      clientsState.visibleClients.value = [CLIENT];
+    });
+
+    it("dibuja una fila por cliente con la fila compartida", async () => {
+      render(ClientsView);
+
+      screen.getByTestId("baseview-list").click();
+
+      await waitFor(() =>
+        expect(screen.getByTestId("client-row")).toBeDefined(),
+      );
+      const row = screen.getByTestId("client-row");
+      expect(row.className).toContain("hover:bg-zone");
+      expect(row.className).toContain("focus-within:bg-zone");
+      expect(row.textContent).toContain("Acme Studio");
+    });
+
+    it("la acción de editar de la fila sigue abriendo el drawer", async () => {
+      render(ClientsView);
+
+      screen.getByTestId("baseview-list").click();
+      await waitFor(() =>
+        expect(screen.getByTestId("client-row")).toBeDefined(),
+      );
+
+      await fireEvent.click(screen.getByLabelText("Editar cliente"));
+
+      await waitFor(() =>
+        expect(setMock).toHaveBeenCalledWith({
+          edit: "c1",
+          drawer: "",
+          delete: "",
+        }),
+      );
     });
   });
 });

@@ -10,6 +10,9 @@ import { formatDuration } from "~/domain/time/entities";
 import BaseView from "~/ui/organisms/base-view.vue";
 import ClientDrawer from "~/ui/organisms/client-drawer.vue";
 import ClientCard from "~/ui/molecules/client-card.vue";
+import Button from "~/ui/molecules/button.vue";
+import RecordList from "~/ui/molecules/record-list.vue";
+import RecordRow from "~/ui/molecules/record-row.vue";
 import { PhPencilSimple, PhPlus, PhTrash } from "~/shared/vendor/icons";
 
 const { t } = useI18n();
@@ -143,15 +146,10 @@ async function removeClient(id: string) {
           {{ t("clients.subtitle", { count: clients.length }) }}
         </p>
       </div>
-      <button
-        type="button"
-        class="inline-flex items-center gap-2 rounded-full bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary-hover"
-        data-testid="clients-new"
-        @click="openCreate"
-      >
+      <Button variant="primary" data-testid="clients-new" @click="openCreate">
         <PhPlus :size="16" weight="bold" />
         {{ t("clients.new") }}
-      </button>
+      </Button>
     </header>
 
     <p v-if="error" class="mt-4 text-sm text-error" data-testid="clients-error">
@@ -235,13 +233,11 @@ async function removeClient(id: string) {
       </template>
 
       <template #list>
-        <ul
-          class="divide-y divide-rule rounded-[var(--radius)] border border-rule bg-surface"
-        >
-          <li
+        <RecordList>
+          <RecordRow
             v-for="entry in visibleWithSummary"
             :key="entry.client.id"
-            class="flex items-center justify-between gap-3 px-4 py-3"
+            data-testid="client-row"
           >
             <div class="flex min-w-0 items-center gap-3">
               <span
@@ -278,25 +274,25 @@ async function removeClient(id: string) {
               </div>
             </div>
             <div class="flex shrink-0 gap-1">
-              <button
-                type="button"
-                class="rounded p-1 text-text-secondary transition-colors hover:bg-zone hover:text-text-primary"
+              <Button
+                variant="ghost"
+                size="icon"
                 :aria-label="t('clients.drawer.editTitle')"
                 @click="openEdit(entry.client.id)"
               >
                 <PhPencilSimple :size="15" weight="regular" />
-              </button>
-              <button
-                type="button"
-                class="rounded p-1 text-text-secondary transition-colors hover:bg-zone hover:text-error"
+              </Button>
+              <Button
+                variant="danger"
+                size="icon"
                 :aria-label="t('clients.drawer.delete')"
                 @click="openDelete(entry.client.id)"
               >
                 <PhTrash :size="15" weight="regular" />
-              </button>
+              </Button>
             </div>
-          </li>
-        </ul>
+          </RecordRow>
+        </RecordList>
       </template>
 
       <template #empty>

@@ -8,7 +8,10 @@ import { useToast } from "~/composables/use-toast";
 import { formatDateShort, formatMoney } from "~/domain/finance/entities";
 import BaseView from "~/ui/organisms/base-view.vue";
 import AccountIcon from "~/ui/molecules/account-icon.vue";
+import Button from "~/ui/molecules/button.vue";
 import ConfigDeleteAction from "~/ui/molecules/config-delete-action.vue";
+import RecordList from "~/ui/molecules/record-list.vue";
+import RecordRow from "~/ui/molecules/record-row.vue";
 import AccountDrawer from "~/ui/organisms/finance-drawers/account-drawer.vue";
 import TransferDrawer from "~/ui/organisms/finance-drawers/transfer-drawer.vue";
 
@@ -19,7 +22,13 @@ import TransferDrawer from "~/ui/organisms/finance-drawers/transfer-drawer.vue";
  * ESTADO; el wire no tiene columna de estado (la tabla `transfer` sólo
  * tiene cuentas, monto, moneda, descripción y fecha), así que la pantalla
  * muestra lo que la API trae.
+ *
+ * La lista está dibujada con el vocabulario compartido (T9, S1): la fila,
+ * el hover, el espaciado y el foco son de `record-row.vue`.
  */
+
+/** Las columnas de la lista: las mismas del encabezado y de las filas. */
+const COLUMNS = "grid-cols-[6rem_1fr_10rem_7rem_2rem]";
 const { t } = useI18n();
 const { params, set } = useRouteSearch("transfers");
 const {
@@ -172,15 +181,10 @@ onMounted(async () => {
         with a dashed tile: two entrances to the same action is one too
         many.
       -->
-      <button
-        type="button"
-        class="inline-flex items-center gap-2 rounded-full bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary-hover"
-        data-testid="transfers-new"
-        @click="openCreate"
-      >
+      <Button variant="primary" data-testid="transfers-new" @click="openCreate">
         <PhPlus :size="16" weight="bold" />
         {{ t("transfers.new") }}
-      </button>
+      </Button>
     </header>
 
     <p v-if="error" class="mt-4 text-sm text-error" data-testid="transfers-error">
@@ -276,14 +280,14 @@ onMounted(async () => {
                 </span>
               </span>
               <div class="flex shrink-0 items-center gap-1">
-                <button
-                  type="button"
-                  class="rounded p-1 text-text-secondary transition-colors hover:bg-zone hover:text-text-primary"
+                <Button
+                  variant="ghost"
+                  size="icon"
                   :aria-label="t('transfers.drawer.editTitle')"
                   @click="openEdit(transfer.id)"
                 >
                   <PhPencilSimple :size="15" weight="regular" aria-hidden="true" />
-                </button>
+                </Button>
                 <ConfigDeleteAction
                   :delete-label="t('transfers.delete')"
                   :delete-confirm="t('transfers.deleteConfirm')"
@@ -298,71 +302,65 @@ onMounted(async () => {
       </template>
 
       <template #list>
-        <div
-          class="overflow-hidden rounded-[var(--radius)] border border-rule bg-surface"
-        >
-          <div
-            class="grid grid-cols-[6rem_1fr_10rem_7rem_2rem] items-center gap-3 border-b border-rule px-4 py-2 text-xs font-medium uppercase tracking-wide text-text-secondary"
-          >
+        <RecordList :columns="COLUMNS">
+          <template #header>
             <span>{{ t("transfers.columns.date") }}</span>
             <span>{{ t("transfers.columns.route") }}</span>
             <span>{{ t("transfers.columns.note") }}</span>
             <span class="text-right">{{ t("transfers.columns.amount") }}</span>
             <span></span>
-          </div>
-          <ul class="divide-y divide-rule">
-            <li
-              v-for="transfer in visibleTransfers"
-              :key="transfer.id"
-              class="grid grid-cols-[6rem_1fr_10rem_7rem_2rem] items-center gap-3 px-4 py-3"
-              data-testid="transfer-row"
-            >
-              <span class="text-sm text-text-secondary">{{ formatDateShort(transfer.date) }}</span>
-              <span class="flex min-w-0 items-center gap-1.5 text-sm text-text-primary">
-                <AccountIcon
-                  :icon="accountIconOf(transfer.fromAccountId)"
-                  :color="accountColorOf(transfer.fromAccountId)"
-                  size="sm"
-                />
-                <span class="truncate">
-                  {{ accountName(transfer.fromAccountId) ?? "—" }}
-                </span>
-                <span class="text-text-secondary" aria-hidden="true">→</span>
-                <AccountIcon
-                  :icon="accountIconOf(transfer.toAccountId)"
-                  :color="accountColorOf(transfer.toAccountId)"
-                  size="sm"
-                />
-                <span class="truncate">
-                  {{ accountName(transfer.toAccountId) ?? "—" }}
-                </span>
+          </template>
+          <RecordRow
+            v-for="transfer in visibleTransfers"
+            :key="transfer.id"
+            :columns="COLUMNS"
+            data-testid="transfer-row"
+          >
+            <span class="text-sm text-text-secondary">{{ formatDateShort(transfer.date) }}</span>
+            <span class="flex min-w-0 items-center gap-1.5 text-sm text-text-primary">
+              <AccountIcon
+                :icon="accountIconOf(transfer.fromAccountId)"
+                :color="accountColorOf(transfer.fromAccountId)"
+                size="sm"
+              />
+              <span class="truncate">
+                {{ accountName(transfer.fromAccountId) ?? "—" }}
               </span>
-              <span class="truncate text-sm text-text-secondary">
-                {{ transfer.description ?? t("transfers.noNote") }}
+              <span class="text-text-secondary" aria-hidden="true">→</span>
+              <AccountIcon
+                :icon="accountIconOf(transfer.toAccountId)"
+                :color="accountColorOf(transfer.toAccountId)"
+                size="sm"
+              />
+              <span class="truncate">
+                {{ accountName(transfer.toAccountId) ?? "—" }}
               </span>
-              <span class="text-right text-sm font-semibold tabular-nums text-text-primary">
-                {{ formatMoney(transfer.amount, symbolOf(transfer.currencyId)) }}
-              </span>
-              <span class="flex justify-end gap-1">
-                <button
-                  type="button"
-                  class="rounded p-1 text-text-secondary transition-colors hover:bg-zone hover:text-text-primary"
-                  :aria-label="t('transfers.drawer.editTitle')"
-                  @click="openEdit(transfer.id)"
-                >
-                  <PhPencilSimple :size="15" weight="regular" aria-hidden="true" />
-                </button>
-                <ConfigDeleteAction
-                  :delete-label="t('transfers.delete')"
-                  :delete-confirm="t('transfers.deleteConfirm')"
-                  :confirm-label="t('transfers.deleteConfirmYes')"
-                  :cancel-label="t('config.drawer.cancel')"
-                  @remove="remove(transfer.id)"
-                />
-              </span>
-            </li>
-          </ul>
-        </div>
+            </span>
+            <span class="truncate text-sm text-text-secondary">
+              {{ transfer.description ?? t("transfers.noNote") }}
+            </span>
+            <span class="text-right text-sm font-semibold tabular-nums text-text-primary">
+              {{ formatMoney(transfer.amount, symbolOf(transfer.currencyId)) }}
+            </span>
+            <span class="flex justify-end gap-1">
+              <Button
+                variant="ghost"
+                size="icon"
+                :aria-label="t('transfers.drawer.editTitle')"
+                @click="openEdit(transfer.id)"
+              >
+                <PhPencilSimple :size="15" weight="regular" aria-hidden="true" />
+              </Button>
+              <ConfigDeleteAction
+                :delete-label="t('transfers.delete')"
+                :delete-confirm="t('transfers.deleteConfirm')"
+                :confirm-label="t('transfers.deleteConfirmYes')"
+                :cancel-label="t('config.drawer.cancel')"
+                @remove="remove(transfer.id)"
+              />
+            </span>
+          </RecordRow>
+        </RecordList>
       </template>
 
       <template #empty>
