@@ -459,16 +459,22 @@ los runs del timer que apuntan a ella.
 Esto no es una regla: es la lista de lo que el código todavía no hace, para que nadie lo
 lea como si existiera.
 
-- **El rail de 24 horas de `/time`.** Hoy `/time` es la barra del timer, tres tarjetas de
-  resumen, el donut por tipo, el detalle por día con filtros y el historial con selector
-  de rango (`app/ui/views/time.vue`). No hay línea de tiempo vertical.
 - **El vocabulario plano de filas.** No existen `<Button>`, `<SearchInput>`,
   `<ViewSwitcher>` ni `<RecordRow>`; las cinco listas están escritas a mano.
-- **La adopción de PrimeVue** en DataTable, Select, DatePicker y Toast: están themeados
-  en el preset y no montados.
-- **Los cuatro finance drawers**: utilidades legacy que ya no existen en el `@theme`,
-  `outline-none`, y el `ignores` de Guard 3 que las tapa.
-- **La deduplicación de los colores de dato**, los filtros de `/time` en popovers, la
-  densidad de `/tasks` y el drawer a ras.
+- **La densidad**: los filtros de `/time` siguen en línea y no en popovers, `/tasks`
+  conserva su toolbar de dos filas y el drawer no llega a ras.
+- **La regla de foco llega a once archivos.** Los cuatro `finance-drawers` conservan
+  `outline-none` en los inputs de monto y quedan fuera de
+  `tests/unit/a11y-focus.test.ts`.
+- **`primary-text` sobre `primary-subtle`** se usa en 21 lugares y no está en los `PAIRS`
+  de `tests/e2e/contrast.spec.ts`: no está medido, y este documento no afirma un ratio.
+- **"Ningún color fuera de `tokens.css`"** no tiene regla de lint; sobrevive un
+  `bg-black/40` en el scrim de `edit-drawer.vue`.
+- **`app-topbar.vue` documenta un atajo `[`** que ningún binding registra.
 - **El acento de `PRODUCT.md`**: ese archivo sigue nombrando `#16a34a` como referencia
   del verde claro. El valor real es `#166534` (§2.5).
+
+Ya no está en esta lista, y se sacó al aterrizar: el rail de 24 horas de `/time`
+(`time-rail.vue`), PrimeVue —que se removió en vez de adoptarse, con
+`tests/unit/primevue-removal.test.ts` de guardia—, la deduplicación de los colores de
+dato y los `finance-drawers` dentro de Guard 3.
