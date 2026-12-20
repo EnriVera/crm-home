@@ -163,7 +163,7 @@ function onStart() {
           type="text"
           :list="taskListId"
           :placeholder="t('time.startPlaceholder')"
-          class="h-9 w-full rounded-full border border-rule bg-surface px-4 text-sm text-text-primary outline-none transition-colors placeholder:text-text-secondary focus:border-primary"
+          class="h-9 w-full rounded-full border border-rule bg-surface px-4 text-sm text-text-primary transition-colors placeholder:text-text-secondary focus:border-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
           data-testid="timer-title-input"
           @keydown.enter.prevent="onStart"
         />

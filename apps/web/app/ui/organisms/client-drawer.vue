@@ -171,7 +171,7 @@ function confirmDelete() {
           v-model="name"
           type="text"
           required
-          class="h-10 w-full rounded-[var(--radius-sm)] border border-rule bg-surface px-3 text-sm text-text-primary outline-none transition-colors placeholder:text-text-secondary focus:border-primary"
+          class="h-10 w-full rounded-[var(--radius-sm)] border border-rule bg-surface px-3 text-sm text-text-primary transition-colors placeholder:text-text-secondary focus:border-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
           :placeholder="t('clients.drawer.namePlaceholder')"
         />
       </div>
@@ -184,7 +184,7 @@ function confirmDelete() {
           id="client-email"
           v-model="email"
           type="email"
-          class="h-10 w-full rounded-[var(--radius-sm)] border border-rule bg-surface px-3 text-sm text-text-primary outline-none transition-colors placeholder:text-text-secondary focus:border-primary"
+          class="h-10 w-full rounded-[var(--radius-sm)] border border-rule bg-surface px-3 text-sm text-text-primary transition-colors placeholder:text-text-secondary focus:border-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
           :placeholder="t('clients.drawer.emailPlaceholder')"
         />
       </div>
@@ -197,7 +197,7 @@ function confirmDelete() {
           id="client-phone"
           v-model="phone"
           type="tel"
-          class="h-10 w-full rounded-[var(--radius-sm)] border border-rule bg-surface px-3 text-sm text-text-primary outline-none transition-colors placeholder:text-text-secondary focus:border-primary"
+          class="h-10 w-full rounded-[var(--radius-sm)] border border-rule bg-surface px-3 text-sm text-text-primary transition-colors placeholder:text-text-secondary focus:border-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
           :placeholder="t('clients.drawer.phonePlaceholder')"
         />
       </div>

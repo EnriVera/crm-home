@@ -189,7 +189,7 @@ function startResize(event: PointerEvent) {
         aria-modal="true"
         :aria-label="title"
         tabindex="-1"
-        class="fixed inset-y-4 right-4 z-50 flex flex-col overflow-hidden rounded-[var(--radius-lg)] bg-surface shadow-elevation focus:outline-none"
+        class="fixed inset-y-4 right-4 z-50 flex flex-col overflow-hidden rounded-[var(--radius-lg)] bg-surface shadow-elevation focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
         :style="{ width: `${width}px` }"
         data-testid="drawer-panel"
       >

@@ -347,12 +347,12 @@ async function startRun(item: TimerRun, context: StartContext) {
             type="search"
             :placeholder="t('time.detail.search')"
             :aria-label="t('time.detail.search')"
-            class="h-9 w-full max-w-48 rounded-full border border-rule bg-surface px-3 text-sm text-text-primary outline-none transition-colors placeholder:text-text-secondary focus:border-primary"
+            class="h-9 w-full max-w-48 rounded-full border border-rule bg-surface px-3 text-sm text-text-primary transition-colors placeholder:text-text-secondary focus:border-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
             data-testid="detail-search"
           />
           <select
             v-model="detailTypeId"
-            class="h-9 rounded-full border border-rule bg-surface px-3 text-sm text-text-primary outline-none transition-colors focus:border-primary"
+            class="h-9 rounded-full border border-rule bg-surface px-3 text-sm text-text-primary transition-colors focus:border-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
             :aria-label="t('time.detail.allTypes')"
             data-testid="detail-type-filter"
           >
@@ -363,7 +363,7 @@ async function startRun(item: TimerRun, context: StartContext) {
           </select>
           <select
             v-model="detailCategoryId"
-            class="h-9 rounded-full border border-rule bg-surface px-3 text-sm text-text-primary outline-none transition-colors focus:border-primary"
+            class="h-9 rounded-full border border-rule bg-surface px-3 text-sm text-text-primary transition-colors focus:border-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
             :aria-label="t('time.detail.allCategories')"
             data-testid="detail-category-filter"
           >
@@ -376,7 +376,7 @@ async function startRun(item: TimerRun, context: StartContext) {
           </select>
           <select
             v-model="detailTaskId"
-            class="h-9 rounded-full border border-rule bg-surface px-3 text-sm text-text-primary outline-none transition-colors focus:border-primary"
+            class="h-9 rounded-full border border-rule bg-surface px-3 text-sm text-text-primary transition-colors focus:border-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
             :aria-label="t('time.detail.allTasks')"
             data-testid="detail-task-filter"
           >

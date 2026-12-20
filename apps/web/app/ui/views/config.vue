@@ -362,6 +362,36 @@ watch(activeTab, (tab) => {
 function selectTab(id: Tab["id"]) {
   void set({ tab: id });
 }
+
+/**
+ * The keyboard half of the tab pattern (ARIA APG): the arrows move, Home and
+ * End jump, and the selection follows the focus.
+ */
+function onTabKeydown(event: KeyboardEvent, id: Tab["id"]) {
+  const order = tabs.value.map((tab) => tab.id);
+  const index = order.indexOf(id);
+  let next: number;
+  switch (event.key) {
+    case "ArrowRight":
+      next = (index + 1) % order.length;
+      break;
+    case "ArrowLeft":
+      next = (index - 1 + order.length) % order.length;
+      break;
+    case "Home":
+      next = 0;
+      break;
+    case "End":
+      next = order.length - 1;
+      break;
+    default:
+      return;
+  }
+  event.preventDefault();
+  const target = order[next]!;
+  selectTab(target);
+  document.getElementById(`config-tab-${target}`)?.focus();
+}
 </script>
 
 <template>
@@ -394,10 +424,12 @@ function selectTab(id: Tab["id"]) {
             : 'text-text-secondary hover:text-text-primary'
         "
         :id="`config-tab-${tab.id}`"
+        :tabindex="activeTab === tab.id ? 0 : -1"
         :aria-selected="activeTab === tab.id"
         :aria-controls="`config-panel-${tab.id}`"
         :data-testid="`config-tab-${tab.id}`"
         @click="selectTab(tab.id)"
+        @keydown="onTabKeydown($event, tab.id)"
       >
         {{ tab.label }}
       </button>
@@ -448,7 +480,7 @@ function selectTab(id: Tab["id"]) {
               type="text"
               required
               maxlength="120"
-              class="h-10 w-full max-w-sm rounded-[var(--radius-sm)] border border-rule bg-surface px-3 text-sm text-text-primary outline-none transition-colors placeholder:text-text-secondary focus:border-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+              class="h-10 w-full max-w-sm rounded-[var(--radius-sm)] border border-rule bg-surface px-3 text-sm text-text-primary transition-colors placeholder:text-text-secondary focus:border-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
               data-testid="config-profile-name"
             />
           </div>
@@ -465,7 +497,7 @@ function selectTab(id: Tab["id"]) {
               v-model="profileStudio"
               type="text"
               maxlength="120"
-              class="h-10 w-full max-w-sm rounded-[var(--radius-sm)] border border-rule bg-surface px-3 text-sm text-text-primary outline-none transition-colors placeholder:text-text-secondary focus:border-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+              class="h-10 w-full max-w-sm rounded-[var(--radius-sm)] border border-rule bg-surface px-3 text-sm text-text-primary transition-colors placeholder:text-text-secondary focus:border-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
               :placeholder="t('config.profile.studioPlaceholder')"
               data-testid="config-profile-studio"
             />

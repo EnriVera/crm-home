@@ -51,7 +51,7 @@ const editor = useEditor({
   editorProps: {
     attributes: {
       class:
-        "min-h-28 w-full rounded-b-[var(--radius-sm)] border border-t-0 border-rule bg-surface px-3 py-2 text-sm text-text-primary outline-none focus:border-primary [&_a]:text-primary-text [&_a]:underline",
+        "min-h-28 w-full rounded-b-[var(--radius-sm)] border border-t-0 border-rule bg-surface px-3 py-2 text-sm text-text-primary focus:border-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus [&_a]:text-primary-text [&_a]:underline",
       "data-testid": "richtext-input",
     },
   },

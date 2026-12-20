@@ -128,7 +128,7 @@ const VIEW_META: { id: ViewMode; labelKey: string; icon: typeof PhList }[] = [
           v-model="searchModel"
           type="search"
           :placeholder="searchPlaceholder"
-          class="h-10 w-full rounded-full border border-rule bg-surface pl-9 pr-3 text-sm text-text-primary outline-none transition-colors placeholder:text-text-secondary focus:border-primary"
+          class="h-10 w-full rounded-full border border-rule bg-surface pl-9 pr-3 text-sm text-text-primary transition-colors placeholder:text-text-secondary focus:border-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
         />
       </label>
       <slot v-else name="toolbar-start" />
