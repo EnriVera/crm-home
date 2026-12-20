@@ -244,6 +244,14 @@ L18. Decisión de producto que estaba bloqueada (la tomó el usuario el 2026-12-
      igual, marcado como eliminado o en una fila explícita; una cifra que falta en
      silencio es peor que una fea. Pasado a T13, que es quien agrega por cliente.
 
+L19. Segunda tanda, toda sobre LayerFS (un branch y un worktree por tarea, escritura solo con
+     `lf fs write`, verificación en el sandbox, `land` de a uno): T15 a3ecbbb, T12 18525bf,
+     barrido de alias 9d7137d, T13 efb8cb7, T14 93d7eea, T18 1d7c34d, T16 bd698b3. Tres
+     conflictos resueltos en el camino: time.vue (rail + filtro de cliente, compuesto a mano),
+     account-drawer.vue (dos líneas reaplicadas sobre main) y bun.lock (salteado por land,
+     regenerado con bun install). La suite quedó en 638 tests, typecheck 0, eslint 0.
+     D6 se cerró REMOVIENDO PrimeVue: cero imports fuera del vendor, cero tablas en la app.
+
 L17. Deuda abierta de este lote, con dueño:
      (a) borrar un cliente deja movimientos apuntando a un cliente soft-deleted y la
      consulta de rentabilidad los descuenta en silencio — decisión de producto pendiente;
