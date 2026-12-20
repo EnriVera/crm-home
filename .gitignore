@@ -26,8 +26,6 @@ dist/
 .env.local
 .env.password
 .env.test
-.playwright-cli/
-.playwright-report/
 test-results/
 .codegraph/
 tools/layerfs/lf.env
