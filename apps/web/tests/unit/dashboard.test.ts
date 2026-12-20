@@ -597,3 +597,61 @@ describe("dashboard view", () => {
     });
   });
 });
+
+/**
+ * The figures of the panel (F12, T11).
+ *
+ * The screen was boxes inside boxes: a grid of cards, every card with a
+ * grid of boxes of its own, and the figures of the screen lived in the
+ * middle of it. The figures belong to the header, as rows, and the rest
+ * of the screen stops drawing a box per figure.
+ */
+describe("las cifras del panel", () => {
+  /** The boxes of a subtree: a frame with a surface and a radius. */
+  function cardsIn(element: Element): Element[] {
+    return [element, ...element.querySelectorAll("*")].filter((node) => {
+      const className = String(node.className);
+      return (
+        className.includes("rounded-[var(--radius)]") &&
+        className.includes("bg-surface")
+      );
+    });
+  }
+
+  it("viven en el header y no en cajas", async () => {
+    dashboardState.incomeTotals.value = [
+      { currencyId: "curr-1", symbol: "$", amount: 1840000 },
+    ];
+    dashboardState.expenseTotals.value = [
+      { currencyId: "curr-1", symbol: "$", amount: 486000 },
+    ];
+    dashboardState.totalTasks.value = 12;
+    dashboardState.clients.value = [{ id: "c1", name: "Acme Studio" }];
+    dashboardState.isEmpty.value = false;
+
+    renderDashboard();
+
+    const stats = await screen.findByTestId("dashboard-stats");
+    const header = screen.getByTestId("dashboard-header");
+    expect(header.contains(stats)).toBe(true);
+    expect(cardsIn(stats)).toHaveLength(0);
+  });
+
+  it("las tareas por estado son filas de una lista y no una caja por estado", async () => {
+    dashboardState.tallies.value = [
+      { state: { id: "s1", name: "Pendiente", order: 1 }, count: 2 },
+      { state: { id: "s2", name: "En progreso", order: 2 }, count: 1 },
+      { state: { id: "s3", name: "Hecho", order: 3 }, count: 4 },
+    ];
+    dashboardState.totalTasks.value = 7;
+    dashboardState.isEmpty.value = false;
+
+    renderDashboard();
+
+    const tallies = await screen.findByTestId("dashboard-tallies");
+    expect(tallies.textContent).toContain("Pendiente");
+    expect(tallies.textContent).toContain("4");
+    // One frame for the list, not one card per state.
+    expect(cardsIn(tallies).length).toBeLessThanOrEqual(1);
+  });
+});

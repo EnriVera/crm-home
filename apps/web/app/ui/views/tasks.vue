@@ -14,7 +14,11 @@ import type { SearchParams } from "~/router/search-schemas";
 import BaseView from "~/ui/organisms/base-view.vue";
 import KanbanBoard from "~/ui/organisms/kanban-board.vue";
 import TaskDrawer from "~/ui/organisms/task-drawer.vue";
+import Button from "~/ui/molecules/button.vue";
+import RecordList from "~/ui/molecules/record-list.vue";
+import RecordRow from "~/ui/molecules/record-row.vue";
 import TaskCard from "~/ui/molecules/task-card.vue";
+import ViewSwitcher from "~/ui/molecules/view-switcher.vue";
 import { useKeymap } from "~/composables/use-keymap";
 import { useToast } from "~/composables/use-toast";
 import { useAnnouncer } from "~/shared/composables/use-announcer";
@@ -214,6 +218,28 @@ onMounted(() => {
 
 function selectView(next: ViewMode) {
   void set({ view: next });
+}
+
+/**
+ * The options of the switcher, with the label of the current locale.
+ *
+ * The switcher is the shared one (T9, S1), so the toolbar does not draw a
+ * segmented control of its own with a pill radius and no ring.
+ */
+const viewOptions = computed(() =>
+  VIEWS.map((entry) => ({
+    id: entry.id,
+    label: t(entry.labelKey),
+    icon: entry.icon,
+  })),
+);
+
+/**
+ * The switcher hands over a string: only the three views of the screen
+ * are views of it.
+ */
+function onSelectView(id: string) {
+  if (id === "kanban" || id === "grilla" || id === "lista") selectView(id);
 }
 
 function openCreate(stateId: string | null = null) {
@@ -416,25 +442,33 @@ function categoryColor(task: Task): string | null {
           {{ t("tasks.subtitle", { count: taskCount }) }}
         </p>
       </div>
-      <button
-        type="button"
-        class="inline-flex items-center gap-2 rounded-full bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary-hover"
-        data-testid="tasks-new"
-        @click="openCreate()"
-      >
+      <Button variant="primary" data-testid="tasks-new" @click="openCreate()">
         <PhPlus :size="16" weight="bold" />
         {{ t("tasks.new") }}
-      </button>
+      </Button>
     </header>
 
     <p v-if="error" class="mt-4 text-sm text-error" data-testid="tasks-error">
       {{ t(error) }}
     </p>
 
-    <!-- Toolbar: pill search + "Filtrar" popover + 3-view switcher
-         (PRD-v4 §8.4, D4). -->
-    <div class="mt-5 flex flex-wrap items-center justify-between gap-3">
-      <label class="relative block w-full max-w-sm">
+    <!--
+      The toolbar (F11, D4): ONE row. The search field, the "Filtrar"
+      popover and the switcher of the views share a single row of
+      controls, and the filter does not have a row of its own: the five
+      pills live inside the popover, behind one trigger.
+    -->
+    <div
+      class="mt-5 flex items-center justify-between gap-2"
+      data-testid="tasks-toolbar"
+    >
+      <!--
+        The field of the search stays in the view because the "/" shortcut
+        moves the caret into it and the shared <SearchInput> does not hand
+        out the input element. Its ring is the pattern of the repo (F43):
+        the three classes that paint it, and no utility that turns it off.
+      -->
+      <label class="relative block min-w-0 max-w-sm flex-1">
         <span class="sr-only">{{ t("tasks.search") }}</span>
         <PhMagnifyingGlass
           :size="16"
@@ -445,12 +479,12 @@ function categoryColor(task: Task): string | null {
           v-model="search"
           type="search"
           :placeholder="t('tasks.search')"
-          class="h-10 w-full rounded-full border border-rule bg-surface pl-9 pr-3 text-sm text-text-primary outline-none transition-colors placeholder:text-text-secondary focus:border-primary"
+          class="h-8 w-full rounded-md border border-rule bg-surface pl-9 pr-3 text-sm text-text-primary transition-colors placeholder:text-text-secondary focus:border-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
           data-testid="tasks-search"
         />
       </label>
 
-      <div class="flex flex-wrap items-center gap-2">
+      <div class="flex shrink-0 items-center gap-2">
         <!--
           The due-date filter behind one trigger (D4): the five pills left
           the toolbar, the filter itself did not change. The badge says how
@@ -458,9 +492,8 @@ function categoryColor(task: Task): string | null {
           list.
         -->
         <div ref="filterRoot" class="relative">
-          <button
-            type="button"
-            class="inline-flex items-center gap-1.5 rounded-full border border-rule px-3 py-1.5 text-sm text-text-secondary transition-colors hover:bg-zone hover:text-text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
+          <Button
+            variant="secondary"
             :aria-expanded="filterOpen"
             :aria-controls="filterOpen ? 'tasks-filter-panel' : undefined"
             data-testid="tasks-filter-trigger"
@@ -470,12 +503,12 @@ function categoryColor(task: Task): string | null {
             {{ t("tasks.dueFilter.trigger") }}
             <span
               v-if="activeFilters > 0"
-              class="rounded-full bg-primary-subtle px-1.5 text-xs font-medium tabular-nums text-primary-text"
+              class="rounded-md bg-primary-subtle px-1.5 text-xs font-medium tabular-nums text-primary-text"
               data-testid="tasks-filter-badge"
             >
               {{ activeFilters }}
             </span>
-          </button>
+          </Button>
 
           <div
             v-if="filterOpen"
@@ -489,7 +522,7 @@ function categoryColor(task: Task): string | null {
               v-for="option in DUE_FILTERS"
               :key="option.id"
               type="button"
-              class="rounded-full border px-3 py-1.5 text-sm transition-colors"
+              class="h-8 rounded-md border px-3 text-sm transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
               :class="
                 dueFilter === option.id
                   ? 'border-primary-hover bg-primary-subtle font-medium text-primary-text'
@@ -507,29 +540,13 @@ function categoryColor(task: Task): string | null {
           </div>
         </div>
 
-        <div
-          class="flex gap-1 rounded-full bg-zone p-1"
-          role="group"
-          :aria-label="t('baseview.switcher')"
-        >
-          <button
-            v-for="option in VIEWS"
-            :key="option.id"
-            type="button"
-            class="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sm transition-colors"
-            :class="
-              view === option.id
-                ? 'bg-surface font-medium text-primary-text shadow-sm'
-                : 'text-text-secondary hover:text-text-primary'
-            "
-            :aria-pressed="view === option.id"
-            :data-testid="`tasks-view-${option.id}`"
-            @click="selectView(option.id)"
-          >
-            <component :is="option.icon" :size="16" weight="regular" />
-            <span class="hidden sm:inline">{{ t(option.labelKey) }}</span>
-          </button>
-        </div>
+        <ViewSwitcher
+          :options="viewOptions"
+          :active="view"
+          :label="t('baseview.switcher')"
+          test-id-prefix="tasks-view"
+          @select="onSelectView"
+        />
       </div>
     </div>
 
@@ -545,26 +562,26 @@ function categoryColor(task: Task): string | null {
     >
       <template v-if="hasNoTasks">
         <p class="text-sm text-text-secondary">{{ t("tasks.emptyTitle") }}</p>
-        <button
-          type="button"
-          class="mt-3 inline-flex items-center gap-2 rounded-full bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
+        <Button
+          variant="primary"
+          class="mt-3"
           data-testid="tasks-empty-create"
           @click="openCreate()"
         >
           <PhPlus :size="16" weight="bold" />
           {{ t("tasks.emptyAction") }}
-        </button>
+        </Button>
       </template>
       <template v-else>
         <p class="text-sm text-text-secondary">{{ t("tasks.emptyFiltered") }}</p>
-        <button
-          type="button"
-          class="mt-3 inline-flex items-center gap-2 rounded-full border border-rule px-4 py-2 text-sm text-text-secondary transition-colors hover:bg-zone hover:text-text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
+        <Button
+          variant="secondary"
+          class="mt-3"
           data-testid="tasks-empty-clear"
           @click="clearFilters"
         >
           {{ t("tasks.emptyFilteredAction") }}
-        </button>
+        </Button>
       </template>
     </div>
 
@@ -618,28 +635,28 @@ function categoryColor(task: Task): string | null {
         </div>
       </template>
       <template #list>
-        <ul
-          class="divide-y divide-rule rounded-[var(--radius)] border border-rule bg-surface"
-        >
-          <li
-            v-for="task in visibleTasks"
-            :key="task.id"
-            class="flex items-center justify-between gap-3 px-4 py-3"
-          >
+        <!--
+          The list is the shared one (T9, S1) and its rows are the shared
+          rows: the spacing, the hover and the focus are written once.
+        -->
+        <RecordList>
+          <RecordRow v-for="task in visibleTasks" :key="task.id">
             <div class="min-w-0">
-              <p class="truncate text-sm font-medium text-text-primary">{{ task.title }}</p>
+              <p class="truncate text-sm font-medium text-text-primary">
+                {{ task.title }}
+              </p>
               <p class="truncate text-xs text-text-secondary">
                 {{ clientName(task) ?? t("tasks.noClient") }}
               </p>
             </div>
             <span
               v-if="categoryName(task)"
-              class="shrink-0 rounded-full bg-primary-subtle px-2 py-0.5 text-xs text-primary-text"
+              class="shrink-0 rounded-md bg-primary-subtle px-2 py-0.5 text-xs text-primary-text"
             >
               {{ categoryName(task) }}
             </span>
-          </li>
-        </ul>
+          </RecordRow>
+        </RecordList>
       </template>
     </BaseView>
 

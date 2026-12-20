@@ -518,6 +518,89 @@ describe("el popover Filtrar de /tasks", () => {
 });
 
 /**
+ * The toolbar of /tasks (F11, T11, D4).
+ *
+ * The screen carried two rows of chrome: the row of the search field and
+ * the row of the five due pills. D4 moved the pills into the "Filtrar"
+ * popover and F11 asks for the rest of it: ONE row of controls, drawn
+ * with the vocabulary of the app (32 px, the flat radius, the ring of the
+ * repo).
+ */
+describe("la barra de herramientas de /tasks", () => {
+  beforeEach(() => {
+    state.params.value = { view: "lista" };
+  });
+
+  it("es una sola fila: la busqueda, el filtro y las vistas", () => {
+    render(TasksView);
+
+    const toolbar = screen.getByTestId("tasks-toolbar");
+    expect(toolbar.contains(screen.getByTestId("tasks-search"))).toBe(true);
+    expect(toolbar.contains(screen.getByTestId("tasks-filter-trigger"))).toBe(
+      true,
+    );
+    expect(toolbar.contains(screen.getByTestId("view-switcher"))).toBe(true);
+    // A row that wraps is two rows on a small screen.
+    expect(toolbar.className).not.toContain("flex-wrap");
+  });
+
+  it("no deja los filtros en una fila propia: viven en el popover", () => {
+    render(TasksView);
+
+    expect(screen.queryByTestId("tasks-due-filter")).toBeNull();
+    expect(
+      screen
+        .getByTestId("tasks-toolbar")
+        .querySelectorAll("[data-testid^='tasks-due-filter-']"),
+    ).toHaveLength(0);
+  });
+
+  it("dibuja los controles con la densidad del vocabulario", () => {
+    render(TasksView);
+
+    const search = screen.getByTestId("tasks-search");
+    expect(search.className).toContain("h-8");
+    expect(search.className).not.toContain("rounded-full");
+    expect(screen.getByTestId("tasks-filter-trigger").className).toContain(
+      "h-8",
+    );
+  });
+
+  /**
+   * The switcher of the views is the shared one now, so the behaviour it
+   * had is checked here: the view of the list changes when the user picks
+   * another one.
+   */
+  it("el switcher de las vistas cambia la vista", async () => {
+    render(TasksView);
+
+    await fireEvent.click(screen.getByTestId("tasks-view-kanban"));
+
+    expect(setMock).toHaveBeenCalledWith({ view: "kanban" });
+  });
+
+  /**
+   * The ring of the repo (F43): `outline-none` is not part of it. In
+   * Tailwind v4 it writes `--tw-outline-style: none`, and
+   * `focus-visible:outline-2` only reads that property, so the pair
+   * paints nothing.
+   */
+  it("el buscador pinta el anillo de foco del repo", () => {
+    render(TasksView);
+
+    const search = screen.getByTestId("tasks-search");
+    for (const token of [
+      "focus-visible:outline-2",
+      "focus-visible:outline-offset-2",
+      "focus-visible:outline-focus",
+    ]) {
+      expect(search.className, token).toContain(token);
+    }
+    expect(search.className).not.toContain("outline-none");
+  });
+});
+
+/**
  * The empty state of /tasks (F59, T15, S2).
  *
  * A screen with no tasks said so and stopped there: it named the action in

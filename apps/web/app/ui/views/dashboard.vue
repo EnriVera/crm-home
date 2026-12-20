@@ -10,6 +10,8 @@ import { PhPlus, PhTimer } from "~/shared/vendor/icons";
 import { useDashboard } from "~/shared/composables/use-dashboard";
 import { useTimer } from "~/shared/composables/use-timer";
 import FinanceBars from "~/ui/organisms/finance-bars.vue";
+import RecordList from "~/ui/molecules/record-list.vue";
+import RecordRow from "~/ui/molecules/record-row.vue";
 import TimerBar from "~/ui/molecules/timer-bar.vue";
 
 const { t, locale } = useI18n();
@@ -92,6 +94,45 @@ const expenseFigures = computed(() =>
 );
 
 /**
+ * The rows of the figures of the screen (F12).
+ *
+ * The figures belong to the header, as rows, and not to a box of their
+ * own: the screen was boxes inside boxes. Every row carries the label of
+ * one thing and its figures, and the money of a month can be more than one
+ * figure (one per currency).
+ */
+const statRows = computed(() => [
+  {
+    key: "income",
+    label: t("dashboard.stats.income"),
+    testId: "dashboard-income-total",
+    figures: incomeFigures.value.map((total) =>
+      formatMoney(total.amount, total.symbol),
+    ),
+  },
+  {
+    key: "expense",
+    label: t("dashboard.stats.expense"),
+    testId: "dashboard-expense-total",
+    figures: expenseFigures.value.map((total) =>
+      formatMoney(total.amount, total.symbol),
+    ),
+  },
+  {
+    key: "tasks",
+    label: t("dashboard.stats.activeTasks"),
+    testId: "dashboard-tasks-total",
+    figures: [String(totalTasks.value)],
+  },
+  {
+    key: "clients",
+    label: t("dashboard.stats.clients"),
+    testId: "dashboard-clients-total",
+    figures: [String(clients.value.length)],
+  },
+]);
+
+/**
  * What the screen shows (S3).
  *
  * A user with nothing needs ONE invitation, not six boxes that say the
@@ -168,7 +209,10 @@ async function onStop() {
 
 <template>
   <section class="mx-auto w-full max-w-5xl">
-    <header class="flex flex-wrap items-start justify-between gap-4">
+    <header
+      class="flex flex-wrap items-start justify-between gap-4"
+      data-testid="dashboard-header"
+    >
       <div>
         <h1 class="text-2xl font-semibold tracking-tight text-text-primary">
           {{ t("dashboard.title") }}
@@ -176,6 +220,41 @@ async function onStop() {
         <p class="mt-1 text-sm text-text-secondary">
           {{ t("dashboard.subtitle", { date: today }) }}
         </p>
+
+        <!--
+          The figures of the screen (F12): they belong to the header, as
+          rows, and not to a box of their own. The screen was boxes inside
+          boxes: a grid of cards, every card with a grid of boxes of its
+          own, and the numbers of the month buried in the middle of it.
+        -->
+        <dl
+          v-if="showSummary"
+          class="mt-3 flex flex-wrap items-baseline gap-x-6 gap-y-1"
+          :aria-label="t('dashboard.stats.ariaLabel')"
+          data-testid="dashboard-stats"
+        >
+          <div
+            v-for="row in statRows"
+            :key="row.key"
+            class="flex items-baseline gap-2"
+          >
+            <dt
+              class="text-xs font-medium uppercase tracking-wide text-text-secondary"
+            >
+              {{ row.label }}
+            </dt>
+            <dd class="flex items-baseline gap-2">
+              <p
+                v-for="(figure, index) in row.figures"
+                :key="index"
+                class="text-lg font-semibold tabular-nums text-text-primary"
+                :data-testid="row.testId"
+              >
+                {{ figure }}
+              </p>
+            </dd>
+          </div>
+        </dl>
       </div>
       <!--
         The one solid action of the screen (S2). While the user has no task
@@ -185,7 +264,7 @@ async function onStop() {
       <NuxtLink
         v-if="ready && !showInvitation"
         to="/tasks"
-        class="inline-flex items-center gap-2 rounded-full bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary-hover"
+        class="inline-flex h-8 items-center gap-2 rounded-md bg-primary px-3 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
         data-testid="dashboard-new-task"
       >
         <PhPlus :size="16" weight="bold" />
@@ -228,7 +307,7 @@ async function onStop() {
       <div class="mt-4 flex justify-center">
         <NuxtLink
           to="/tasks"
-          class="inline-flex items-center gap-2 rounded-full bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary-hover"
+          class="inline-flex h-8 items-center gap-2 rounded-md bg-primary px-3 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
           data-testid="dashboard-empty-create-task"
         >
           <PhPlus :size="16" weight="bold" />
@@ -257,84 +336,6 @@ async function onStop() {
         @stop="onStop"
       />
     </article>
-
-    <!--
-      The month in numbers (S1): the money is the protagonist of the
-      screen and the counts are its context. Every figure is a real one:
-      the month with no money shows its zero, not an empty card.
-    -->
-    <section
-      v-if="showSummary"
-      class="mt-6 grid gap-4 lg:grid-cols-12"
-      :aria-label="t('dashboard.stats.ariaLabel')"
-      data-testid="dashboard-stats"
-    >
-      <div
-        class="rounded-[var(--radius)] border border-rule bg-surface p-5 lg:col-span-8"
-      >
-        <div class="grid gap-5 sm:grid-cols-2">
-          <div>
-            <p class="text-xs font-medium uppercase tracking-wide text-text-secondary">
-              {{ t("dashboard.stats.income") }}
-            </p>
-            <div class="mt-2 space-y-1">
-              <p
-                v-for="total in incomeFigures"
-                :key="total.currencyId"
-                class="text-2xl font-semibold tabular-nums text-text-primary"
-                data-testid="dashboard-income-total"
-              >
-                {{ formatMoney(total.amount, total.symbol) }}
-              </p>
-            </div>
-          </div>
-          <div>
-            <p class="text-xs font-medium uppercase tracking-wide text-text-secondary">
-              {{ t("dashboard.stats.expense") }}
-            </p>
-            <div class="mt-2 space-y-1">
-              <p
-                v-for="total in expenseFigures"
-                :key="total.currencyId"
-                class="text-2xl font-semibold tabular-nums text-text-primary"
-                data-testid="dashboard-expense-total"
-              >
-                {{ formatMoney(total.amount, total.symbol) }}
-              </p>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <div
-        class="rounded-[var(--radius)] border border-rule bg-surface p-5 lg:col-span-4"
-      >
-        <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-1">
-          <div>
-            <p class="text-xs font-medium uppercase tracking-wide text-text-secondary">
-              {{ t("dashboard.stats.activeTasks") }}
-            </p>
-            <p
-              class="mt-2 text-xl font-semibold tabular-nums text-text-primary"
-              data-testid="dashboard-tasks-total"
-            >
-              {{ totalTasks }}
-            </p>
-          </div>
-          <div>
-            <p class="text-xs font-medium uppercase tracking-wide text-text-secondary">
-              {{ t("dashboard.stats.clients") }}
-            </p>
-            <p
-              class="mt-2 text-xl font-semibold tabular-nums text-text-primary"
-              data-testid="dashboard-clients-total"
-            >
-              {{ clients.length }}
-            </p>
-          </div>
-        </div>
-      </div>
-    </section>
 
     <!-- Ingresos vs gastos (PRD-v2 §8.2, Fase 2). -->
     <section
@@ -389,54 +390,55 @@ async function onStop() {
           </NuxtLink>
         </div>
 
-        <div
-          class="mt-3 rounded-[var(--radius)] border border-rule bg-surface"
-          data-testid="dashboard-recent"
-        >
-          <ul>
-            <li
-              v-for="task in recentTasks"
-              :key="task.id"
-              class="flex items-center justify-between gap-4 border-b border-rule px-5 py-3 last:border-b-0"
-            >
+        <!--
+          The list of the shared vocabulary (T9, S1): one frame for the
+          rows, and the rows are the shared ones.
+        -->
+        <div class="mt-3" data-testid="dashboard-recent">
+          <RecordList>
+            <RecordRow v-for="task in recentTasks" :key="task.id">
               <div class="min-w-0">
-                <p class="truncate text-sm font-medium text-text-primary">{{ task.title }}</p>
+                <p class="truncate text-sm font-medium text-text-primary">
+                  {{ task.title }}
+                </p>
                 <p class="mt-0.5 truncate text-xs text-text-secondary">
                   {{ task.clientId ? (clientNameById.get(task.clientId) ?? "") : "" }}
                   <span v-if="task.clientId && task.typeId"> · </span>
                   {{ task.typeId ? (typeNameById.get(task.typeId) ?? "") : "" }}
                 </p>
               </div>
-              <span
-                v-if="task.categoryId"
-                class="shrink-0 rounded-full px-2 py-0.5 text-xs font-medium"
-                :class="
-                  categoryColorById.get(task.categoryId)
-                    ? undefined
-                    : 'bg-primary-subtle text-primary-text'
-                "
-                :style="
-                  categoryColorById.get(task.categoryId)
-                    ? {
-                        backgroundColor: dataColorVar(
-                          categoryColorById.get(task.categoryId) ?? null,
-                        ),
-                        color: dataColorFgVar(
-                          categoryColorById.get(task.categoryId) ?? null,
-                        ),
-                      }
-                    : undefined
-                "
-              >
-                {{ categoryNameById.get(task.categoryId) }}
-              </span>
-              <span
-                class="shrink-0 rounded-full bg-zone px-2 py-0.5 text-xs font-medium text-text-secondary"
-              >
-                {{ stateName(task.stateId) }}
-              </span>
-            </li>
-          </ul>
+              <div class="flex shrink-0 items-center gap-2">
+                <span
+                  v-if="task.categoryId"
+                  class="shrink-0 rounded-md px-2 py-0.5 text-xs font-medium"
+                  :class="
+                    categoryColorById.get(task.categoryId)
+                      ? undefined
+                      : 'bg-primary-subtle text-primary-text'
+                  "
+                  :style="
+                    categoryColorById.get(task.categoryId)
+                      ? {
+                          backgroundColor: dataColorVar(
+                            categoryColorById.get(task.categoryId) ?? null,
+                          ),
+                          color: dataColorFgVar(
+                            categoryColorById.get(task.categoryId) ?? null,
+                          ),
+                        }
+                      : undefined
+                  "
+                >
+                  {{ categoryNameById.get(task.categoryId) }}
+                </span>
+                <span
+                  class="shrink-0 rounded-md bg-zone px-2 py-0.5 text-xs font-medium text-text-secondary"
+                >
+                  {{ stateName(task.stateId) }}
+                </span>
+              </div>
+            </RecordRow>
+          </RecordList>
         </div>
       </section>
 
@@ -451,32 +453,27 @@ async function onStop() {
         >
           {{ t("dashboard.activityTitle") }}
         </h2>
-        <div
-          class="mt-3 rounded-[var(--radius)] border border-rule bg-surface p-5"
-          data-testid="dashboard-activity"
-        >
-          <ul class="space-y-4">
-            <li
-              v-for="item in activity"
-              :key="item.id"
-              class="flex items-start gap-3"
-            >
-              <span
-                class="grid size-8 shrink-0 place-items-center rounded-full bg-primary-subtle text-primary-text"
-                aria-hidden="true"
-              >
-                <PhTimer :size="15" weight="bold" />
-              </span>
-              <div class="min-w-0">
-                <p class="truncate text-sm text-text-primary">
-                  {{ t("dashboard.activityTimer", { title: item.title }) }}
-                </p>
-                <p class="mt-0.5 text-xs text-text-secondary">
-                  {{ formatRelativeTime(item.when) }}
-                </p>
+        <div class="mt-3" data-testid="dashboard-activity">
+          <RecordList>
+            <RecordRow v-for="item in activity" :key="item.id">
+              <div class="flex items-start gap-3">
+                <span
+                  class="grid size-8 shrink-0 place-items-center rounded-md bg-primary-subtle text-primary-text"
+                  aria-hidden="true"
+                >
+                  <PhTimer :size="15" weight="bold" />
+                </span>
+                <div class="min-w-0">
+                  <p class="truncate text-sm text-text-primary">
+                    {{ t("dashboard.activityTimer", { title: item.title }) }}
+                  </p>
+                  <p class="mt-0.5 text-xs text-text-secondary">
+                    {{ formatRelativeTime(item.when) }}
+                  </p>
+                </div>
               </div>
-            </li>
-          </ul>
+            </RecordRow>
+          </RecordList>
         </div>
       </section>
     </div>
@@ -600,22 +597,22 @@ async function onStop() {
         </p>
       </div>
 
-      <div
-        class="mt-3 grid gap-4 sm:grid-cols-2 lg:grid-cols-3"
-        data-testid="dashboard-tallies"
-      >
-        <article
-          v-for="tally in tallies"
-          :key="tally.state.id"
-          class="rounded-[var(--radius)] border border-rule bg-surface p-5"
-        >
-          <p class="text-xs font-medium uppercase tracking-wide text-text-secondary">
-            {{ tally.state.name }}
-          </p>
-          <p class="mt-2 text-2xl font-semibold tabular-nums text-text-primary">
-            {{ tally.count }}
-          </p>
-        </article>
+      <!--
+        The states of the board (F12, F54): the counts are rows of one
+        list, not a card per state. A card per state is a box per state,
+        and the screen ends up being boxes inside boxes.
+      -->
+      <div class="mt-3" data-testid="dashboard-tallies">
+        <RecordList>
+          <RecordRow v-for="tally in tallies" :key="tally.state.id">
+            <span class="truncate text-sm text-text-primary">
+              {{ tally.state.name }}
+            </span>
+            <span class="text-sm font-semibold tabular-nums text-text-primary">
+              {{ tally.count }}
+            </span>
+          </RecordRow>
+        </RecordList>
       </div>
     </section>
 

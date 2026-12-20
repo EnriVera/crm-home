@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, ref, watch } from "vue";
 import type { Component } from "vue";
+import { routes } from "~/router/routes";
 import { PhUser } from "~/shared/vendor/icons";
 import AppLogomark from "~/ui/molecules/app-logomark.vue";
 import SidebarNavItem from "~/ui/molecules/sidebar-nav-item.vue";
@@ -104,9 +105,35 @@ readViewport();
 const iconsOnly = computed(() => sidebar.collapsed && isDesktop.value);
 
 /**
+ * The sections of the navigation (F13, F22).
+ *
+ * A route that only redirects is not a section of the product: it is the
+ * same screen under another name. "/tasks-config" redirects to the
+ * "Estados" tab of /config, so the navigation had two entries for one
+ * place and nine entries for eight sections. The route table says which
+ * route is a redirect, so the rule is not a list of paths that has to be
+ * kept by hand.
+ */
+const REDIRECTED_PATHS = new Set(
+  routes
+    .filter((route) => route.redirect !== undefined)
+    .map((route) => route.path),
+);
+
+/** The groups with the sections that are screens of the product. */
+const visibleGroups = computed(() =>
+  props.groups
+    .map((group) => ({
+      ...group,
+      items: group.items.filter((item) => !REDIRECTED_PATHS.has(item.to)),
+    }))
+    .filter((group) => group.items.length > 0),
+);
+
+/**
  * The strip of sections on a phone (S8).
  *
- * There are nine sections and a phone has 390 px, so the strip scrolls. The
+ * There are eight sections and a phone has 390 px, so the strip scrolls. The
  * mask is what says that the strip continues: it fades the edge that has
  * more, and only that edge (a fade on both ends would hide the first
  * section for nothing).
@@ -280,7 +307,7 @@ function onResizeKeydown(event: KeyboardEvent) {
         (S8).
       -->
       <div
-        v-for="group in props.groups"
+        v-for="group in visibleGroups"
         :key="group.label"
         class="shrink-0"
       >
