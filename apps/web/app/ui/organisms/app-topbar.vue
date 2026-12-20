@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { PhList, PhMoon, PhSun } from "~/shared/vendor/icons";
+import AppLogomark from "~/ui/molecules/app-logomark.vue";
 import { useSidebarStore } from "~/stores/sidebar";
 import { useThemeStore } from "~/stores/theme";
 
@@ -35,11 +36,7 @@ function toggleTheme() {
       the bar of the page is what carries the brand, and it carries it once.
     -->
     <div class="flex items-center gap-2 md:hidden" data-testid="topbar-brand">
-      <span
-        class="grid size-8 shrink-0 place-items-center rounded-md bg-fill text-sm font-bold text-text-primary"
-        aria-hidden="true"
-        >C</span
-      >
+      <AppLogomark :size="24" class="text-primary-text" />
       <span class="truncate text-sm font-semibold text-text-primary">{{
         t("app.name")
       }}</span>

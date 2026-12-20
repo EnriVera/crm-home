@@ -103,3 +103,50 @@ describe("la línea de lectura de las pestañas de ajustes", () => {
     );
   });
 });
+
+/**
+ * One vocabulary in Spanish (T17, S1).
+ *
+ * The app speaks one language and names each object with one word: the
+ * overview is called "Panel" (not the English "Dashboard") and the object
+ * that tracks time is called "Timer" in the navigation, on the dashboard
+ * card and in the history, never "Temporizador".
+ */
+describe("el vocabulario del producto", () => {
+  const messages = config.messages.es;
+
+  function strings(
+    node: unknown,
+    path: string[] = [],
+  ): [string, string][] {
+    if (typeof node === "string") return [[path.join("."), node]];
+    if (node && typeof node === "object") {
+      return Object.entries(node as Record<string, unknown>).flatMap(
+        ([key, value]) => strings(value, [...path, key]),
+      );
+    }
+    return [];
+  }
+
+  const entries = strings(messages);
+
+  test("ningún texto en español dice Dashboard", () => {
+    const offenders = entries.filter(([, value]) => /dashboard/i.test(value));
+    expect(offenders).toEqual([]);
+  });
+
+  test("las claves que nombran el timer usan la misma palabra", () => {
+    const timerKeys = [
+      "nav.time",
+      "time.title",
+      "config.modules.time",
+      "dashboard.timerTitle",
+      "time.freeTimer",
+    ];
+    for (const key of timerKeys) {
+      expect(resolve(messages, key), key).toMatch(/timer/i);
+    }
+    const translated = entries.filter(([, value]) => /temporizador/i.test(value));
+    expect(translated).toEqual([]);
+  });
+});

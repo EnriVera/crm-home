@@ -115,7 +115,7 @@ const visibleBoard = computed(() =>
   tasksByColumn(visibleTasks.value, columns.value),
 );
 
-const activeCount = computed(() => tasks.value.length);
+const taskCount = computed(() => tasks.value.length);
 
 const editingTask = computed(
   () => tasks.value.find((task) => task.id === params.value.edit) ?? null,
@@ -236,7 +236,7 @@ function categoryColor(task: Task): string | null {
           {{ t("tasks.title") }}
         </h1>
         <p class="mt-1 text-sm text-text-2">
-          {{ t("tasks.subtitle", { count: activeCount }) }}
+          {{ t("tasks.subtitle", { count: taskCount }) }}
         </p>
       </div>
       <button

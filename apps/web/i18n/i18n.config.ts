@@ -8,10 +8,10 @@ export default defineI18nConfig(() => ({
         general: "General",
         finance: "Finanzas",
         system: "Sistema",
-        dashboard: "Dashboard",
+        dashboard: "Panel",
         tasks: "Tareas",
         tasksConfig: "Configuración de tareas",
-        time: "Temporizador",
+        time: "Timer",
         clients: "Clientes",
         incomes: "Ingresos",
         expenses: "Gastos",
@@ -29,6 +29,7 @@ export default defineI18nConfig(() => ({
       },
       legal: {
         navLabel: "Páginas legales",
+        backHome: "Volver al inicio",
         terms: {
           label: "Términos",
           title: "Términos y condiciones",
@@ -46,7 +47,7 @@ export default defineI18nConfig(() => ({
         },
       },
       dashboard: {
-        title: "Dashboard",
+        title: "Panel",
         subtitle: "Resumen de tu actividad al {date}",
         newTask: "+ Nueva tarea",
         timerTitle: "Timer activo",
@@ -257,7 +258,7 @@ export default defineI18nConfig(() => ({
           tasks: "Tareas",
           incomes: "Ingresos",
           expenses: "Gastos",
-          time: "Temporizador",
+          time: "Timer",
         },
       },
       baseview: {
@@ -267,7 +268,7 @@ export default defineI18nConfig(() => ({
         kanban: "Kanban",
       },
       time: {
-        title: "Temporizador",
+        title: "Timer",
         subtitle: "Registrá tu tiempo y ligalo a una tarea",
         start: "Empezar a contar",
         startPlaceholder: "¿Qué estás haciendo?",
@@ -351,7 +352,7 @@ export default defineI18nConfig(() => ({
       },
       tasks: {
         title: "Tareas",
-        subtitle: "Tablero por estado · {count} tareas activas",
+        subtitle: "Tablero por estado · {count} tareas en total",
         new: "Nueva tarea",
         search: "Buscar por título…",
         empty: "Todavía no tenés tareas. Creá la primera.",
@@ -549,13 +550,13 @@ export default defineI18nConfig(() => ({
       comingSoon: {
         badge: "Módulo en construcción",
         subtitle: "Esta pantalla llega en la Fase 2.",
-        body: "La API ya está lista; falta la pantalla. Por ahora los movimientos del mes se ven en el dashboard.",
-        cta: "Ir al dashboard",
+        body: "La API ya está lista; falta la pantalla. Por ahora los movimientos del mes se ven en el panel.",
+        cta: "Ir al panel",
       },
       notFound: {
         title: "Página no encontrada",
         body: "La dirección no corresponde a ninguna pantalla.",
-        back: "Volver al dashboard",
+        back: "Volver al panel",
       },
       common: {
         loading: "Cargando…",

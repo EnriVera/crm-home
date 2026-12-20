@@ -2,6 +2,7 @@
 import { computed, onMounted, onUnmounted, ref, watch } from "vue";
 import type { Component } from "vue";
 import { PhUser } from "~/shared/vendor/icons";
+import AppLogomark from "~/ui/molecules/app-logomark.vue";
 import SidebarNavItem from "~/ui/molecules/sidebar-nav-item.vue";
 import { useAuthStore } from "~/stores/auth";
 import {
@@ -256,11 +257,7 @@ function onResizeKeydown(event: KeyboardEvent) {
       class="hidden items-center gap-2 px-3 py-3 md:flex"
       data-testid="sidebar-brand"
     >
-      <span
-        class="grid size-8 shrink-0 place-items-center rounded-md bg-fill text-sm font-bold text-text-primary"
-        aria-hidden="true"
-        >C</span
-      >
+      <AppLogomark :size="24" class="text-primary-text" />
       <span
         v-if="!iconsOnly"
         class="truncate text-sm font-semibold text-text-primary"
