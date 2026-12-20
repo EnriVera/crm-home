@@ -45,6 +45,8 @@ const MESSAGES: Record<string, string> = {
   "tasks.drawer.noCategory": "Sin categoría",
   "tasks.drawer.categoryNeedsType": "Elegí un tipo primero",
   "tasks.drawer.delete": "Eliminar tarea",
+  "tasks.drawer.deleteConfirm": "¿Eliminar esta tarea?",
+  "config.card.confirm": "Sí, eliminar",
   "time.start": "Empezar a contar",
 };
 
@@ -231,9 +233,104 @@ describe("task-drawer", () => {
       props: { open: true, initial: task, clients, types },
     });
 
-    screen.getByTestId("task-delete").click();
+    // The confirmation is the first click now (F51): the mutation fires
+    // from the explicit yes of the inline confirmation.
+    await fireEvent.click(screen.getByTestId("task-delete"));
+    await fireEvent.click(screen.getByTestId("inline-confirm-yes"));
 
     await waitFor(() => expect(emitted().remove).toEqual([["task-1"]]));
+  });
+
+  /**
+   * F51: the delete fired from a single click, with no way back (the API
+   * soft-deletes the row and no endpoint restores it). The confirmation
+   * comes first and the mutation only fires from the explicit yes.
+   */
+  it("asks before deleting: the first click opens the confirmation", async () => {
+    const task: Task = {
+      id: "task-1",
+      title: "Tarea",
+      description: null,
+      stateId: "s1",
+      typeId: "t1",
+      categoryId: null,
+      clientId: null,
+      kanbanOrder: 1,
+      createdAt: new Date(),
+      updatedAt: new Date(),
+    };
+    const { emitted } = render(TaskDrawer, {
+      props: { open: true, initial: task, clients, types },
+    });
+
+    await fireEvent.click(screen.getByTestId("task-delete"));
+
+    // The question is on screen and nothing was deleted yet.
+    expect(screen.getByTestId("inline-confirm").textContent).toContain(
+      "¿Eliminar esta tarea?",
+    );
+    expect(emitted().remove).toBeUndefined();
+    // The action that opened it is gone: one destructive action at a time.
+    expect(screen.queryByTestId("task-delete")).toBeNull();
+  });
+
+  it("does not emit remove when the confirmation is cancelled", async () => {
+    const task: Task = {
+      id: "task-1",
+      title: "Tarea",
+      description: null,
+      stateId: "s1",
+      typeId: "t1",
+      categoryId: null,
+      clientId: null,
+      kanbanOrder: 1,
+      createdAt: new Date(),
+      updatedAt: new Date(),
+    };
+    const { emitted } = render(TaskDrawer, {
+      props: { open: true, initial: task, clients, types },
+    });
+
+    await fireEvent.click(screen.getByTestId("task-delete"));
+    await fireEvent.click(screen.getByTestId("inline-confirm-no"));
+
+    expect(emitted().remove).toBeUndefined();
+    // And the delete action is back, so the user can change their mind again.
+    expect(screen.getByTestId("task-delete")).toBeDefined();
+  });
+
+  it("closes the confirmation when the drawer opens for another task", async () => {
+    const task: Task = {
+      id: "task-1",
+      title: "Tarea",
+      description: null,
+      stateId: "s1",
+      typeId: "t1",
+      categoryId: null,
+      clientId: null,
+      kanbanOrder: 1,
+      createdAt: new Date(),
+      updatedAt: new Date(),
+    };
+    const { rerender } = render(TaskDrawer, {
+      props: { open: true, initial: task, clients, types },
+    });
+
+    await fireEvent.click(screen.getByTestId("task-delete"));
+    expect(screen.getByTestId("inline-confirm")).toBeDefined();
+
+    // The drawer closes and opens again on another task: a stale
+    // confirmation would delete the wrong row.
+    await rerender({ open: false, initial: task, clients, types });
+    await rerender({
+      open: true,
+      initial: { ...task, id: "task-2" },
+      clients,
+      types,
+    });
+
+    expect(screen.queryByTestId("inline-confirm")).toBeNull();
+    expect(screen.getByTestId("task-delete")).toBeDefined();
   });
 
   it("starts a timer linked to the task and closes the drawer", async () => {
@@ -281,6 +378,40 @@ describe("task-drawer", () => {
 
     await screen.findByTestId("task-type");
     expect(screen.queryByTestId("task-start-timer")).toBeNull();
+  });
+
+  /**
+   * The focus indicator of every field of the drawer (F43, reported by
+   * T5).
+   *
+   * `outline-none` writes `--tw-outline-style: none` and
+   * `focus-visible:outline-2` only reads it, so the pair painted nothing:
+   * the ring of these inputs was invisible. The pattern of the repo is
+   * the one of `login-verification.vue`, without the utility that turns
+   * the outline off.
+   */
+  it("shows the focus outline of every field", async () => {
+    render(TaskDrawer, {
+      props: { open: true, initial: null, clients, types },
+    });
+
+    const fields = [
+      await screen.findByLabelText("Título"),
+      screen.getByTestId("task-client"),
+      screen.getByTestId("task-type"),
+      screen.getByTestId("task-category"),
+      screen.getByTestId("task-due-date"),
+    ];
+    for (const field of fields) {
+      for (const token of [
+        "focus-visible:outline-2",
+        "focus-visible:outline-offset-2",
+        "focus-visible:outline-focus",
+      ]) {
+        expect(field.className, `${field.id}: ${token}`).toContain(token);
+      }
+      expect(field.className, field.id).not.toContain("outline-none");
+    }
   });
 
   it("prefills the fields with the edited task", async () => {

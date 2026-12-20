@@ -5,6 +5,11 @@ import { PhX } from "~/shared/vendor/icons";
  * An explicit confirmation for a destructive action, inline (PRD-v2 §8.5:
  * deleting never fires from a single click). No modal: the caller swaps
  * its action area for this and emits `confirm` only on the explicit yes.
+ *
+ * The yes is painted with the error token, not with the accent (T6, F52):
+ * the accent is green in every palette, so the most destructive button of
+ * the product read as the safe primary action. The cancel stays neutral
+ * and quiet, the visually secondary action of the pair.
  */
 defineProps<{
   /** The question to confirm. */
@@ -31,7 +36,7 @@ const emit = defineEmits<{
     <span class="text-xs text-text-secondary">{{ question }}</span>
     <button
       type="button"
-      class="rounded-[var(--radius)] bg-primary px-2 py-1 text-xs font-semibold text-primary-foreground transition-colors hover:bg-primary-hover"
+      class="rounded-[var(--radius)] bg-error px-2 py-1 text-xs font-semibold text-error-foreground transition-opacity hover:opacity-90"
       data-testid="inline-confirm-yes"
       @click="emit('confirm')"
     >

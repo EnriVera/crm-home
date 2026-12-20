@@ -27,6 +27,53 @@ export default defineI18nConfig(() => ({
         themeToDark: "Usar tema oscuro",
         noSession: "Sesión sin iniciar",
       },
+      // The feedback layer (T6, F49): what a mutation says when it worked
+      // or when it failed. The calls live in the surface that owns each
+      // mutation; the words live here so the layer speaks one Spanish.
+      feedback: {
+        // The accessible name of the container of the toasts: the library
+        // ships the English "Notifications" and the product speaks Spanish.
+        containerLabel: "Notificaciones",
+        task: {
+          created: "Tarea creada",
+          updated: "Tarea guardada",
+          deleted: "Tarea eliminada",
+          deleteError: "No pudimos eliminar la tarea.",
+          moveError: "No pudimos mover la tarea: volvió a su columna.",
+        },
+        // The blocks below are the words of the project and finance
+        // mutations. The client delete keeps its error inside the open
+        // drawer, so it needs no toast of its own.
+        client: {
+          created: "Cliente creado",
+          updated: "Cliente guardado",
+          deleted: "Cliente eliminado",
+        },
+        project: {
+          created: "Proyecto creado",
+          updated: "Proyecto guardado",
+          deleted: "Proyecto eliminado",
+          deleteError: "No pudimos eliminar el proyecto.",
+        },
+        income: {
+          created: "Ingreso creado",
+          updated: "Ingreso guardado",
+          deleted: "Ingreso eliminado",
+          deleteError: "No pudimos eliminar el ingreso.",
+        },
+        expense: {
+          created: "Gasto creado",
+          updated: "Gasto guardado",
+          deleted: "Gasto eliminado",
+          deleteError: "No pudimos eliminar el gasto.",
+        },
+        transfer: {
+          created: "Transferencia creada",
+          updated: "Transferencia guardada",
+          deleted: "Transferencia eliminada",
+          deleteError: "No pudimos eliminar la transferencia.",
+        },
+      },
       legal: {
         navLabel: "Páginas legales",
         backHome: "Volver al inicio",
@@ -379,6 +426,7 @@ export default defineI18nConfig(() => ({
           noCategory: "Sin categoría",
           categoryNeedsType: "Elegí un tipo primero",
           delete: "Eliminar tarea",
+          deleteConfirm: "¿Eliminar esta tarea? No se puede deshacer.",
           dueDate: "Fecha límite",
           dueDateHint: "Opcional. La tarea aparece como vencida cuando pasa el día.",
         },

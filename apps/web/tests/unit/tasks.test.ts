@@ -1,8 +1,21 @@
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/vue";
+import { flushPromises, mount } from "@vue/test-utils";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Task } from "~/domain/task/entities";
 
-const { state, startMock, loadMock, setMock } = await vi.hoisted(async () => {
+const {
+  state,
+  startMock,
+  loadMock,
+  setMock,
+  addMock,
+  editMock,
+  deleteTaskMock,
+  moveMock,
+  toastSuccessMock,
+  toastErrorMock,
+  announceMock,
+} = await vi.hoisted(async () => {
   // Dynamic import on purpose: vi.hoisted runs before the static imports of
   // the module are evaluated (same pattern as tests/unit/time.test.ts).
   const { ref } = await import("vue");
@@ -23,6 +36,13 @@ const { state, startMock, loadMock, setMock } = await vi.hoisted(async () => {
     startMock: vi.fn(async () => {}),
     loadMock: vi.fn(async () => {}),
     setMock: vi.fn(async () => {}),
+    addMock: vi.fn(async () => {}),
+    editMock: vi.fn(async () => {}),
+    deleteTaskMock: vi.fn(async () => {}),
+    moveMock: vi.fn(async () => {}),
+    toastSuccessMock: vi.fn(() => "id-success"),
+    toastErrorMock: vi.fn(() => "id-error"),
+    announceMock: vi.fn(),
   };
 });
 
@@ -38,10 +58,10 @@ vi.mock("~/shared/composables/use-tasks", () => ({
     categoryNameById: state.categoryNameById,
     categoryColorById: state.categoryColorById,
     load: loadMock,
-    add: vi.fn(async () => {}),
-    edit: vi.fn(async () => {}),
-    deleteTask: vi.fn(async () => {}),
-    move: vi.fn(async () => {}),
+    add: addMock,
+    edit: editMock,
+    deleteTask: deleteTaskMock,
+    move: moveMock,
   }),
 }));
 
@@ -53,6 +73,18 @@ vi.mock("~/shared/composables/use-timer", () => ({
   useTimer: () => ({ start: startMock }),
 }));
 
+// The feedback layer (T6, F49): the view announces through the toast
+// library, which is what the mounted Toaster of app.vue renders.
+vi.mock("vue-sonner", () => ({
+  toast: { success: toastSuccessMock, error: toastErrorMock },
+}));
+
+// The other channel: an inline error that has no toast (the drawer stays
+// open with the message next to the form) goes to the live region.
+vi.mock("~/shared/composables/use-announcer", () => ({
+  useAnnouncer: () => ({ announce: announceMock }),
+}));
+
 import type * as TaskAdapter from "~/infrastructure/task/orpc-task";
 
 vi.mock("~/infrastructure/task/orpc-task", async (importOriginal) => {
@@ -61,6 +93,7 @@ vi.mock("~/infrastructure/task/orpc-task", async (importOriginal) => {
 });
 
 import TasksView from "~/ui/views/tasks.vue";
+import KanbanBoard from "~/ui/organisms/kanban-board.vue";
 
 vi.stubGlobal("useI18n", () => ({
   t: (key: string, named?: Record<string, unknown>) =>
@@ -89,6 +122,13 @@ beforeEach(() => {
   state.params.value = { edit: "task-1", view: "lista" };
   startMock.mockClear();
   setMock.mockClear();
+  addMock.mockClear();
+  editMock.mockClear();
+  deleteTaskMock.mockClear();
+  moveMock.mockClear();
+  toastSuccessMock.mockClear();
+  toastErrorMock.mockClear();
+  announceMock.mockClear();
 });
 
 afterEach(() => cleanup());
@@ -117,5 +157,148 @@ describe("tasks view", () => {
 
     await waitFor(() => expect(startMock).toHaveBeenCalled());
     expect(setMock).toHaveBeenCalledWith({ drawer: "", edit: "" });
+  });
+});
+
+/**
+ * The feedback layer of /tasks (T6, F49, F51 and F56).
+ *
+ * Before this pass a create, an update and a delete happened in silence
+ * and a failed move rolled the card back without a word.
+ */
+describe("la capa de feedback de tareas", () => {
+  it("anuncia la tarea creada", async () => {
+    state.params.value = { drawer: "new", view: "lista" };
+    render(TasksView);
+
+    await fireEvent.update(
+      await screen.findByLabelText("tasks.drawer.title"),
+      "Nueva web",
+    );
+    await fireEvent.click(screen.getByTestId("drawer-save"));
+
+    await waitFor(() => expect(addMock).toHaveBeenCalledTimes(1));
+    expect(toastSuccessMock).toHaveBeenCalledWith("feedback.task.created");
+  });
+
+  it("anuncia la tarea guardada", async () => {
+    render(TasksView);
+
+    await fireEvent.click(await screen.findByTestId("drawer-save"));
+
+    await waitFor(() => expect(editMock).toHaveBeenCalledTimes(1));
+    expect(toastSuccessMock).toHaveBeenCalledWith("feedback.task.updated");
+  });
+
+  /**
+   * A save that fails already says so inside the drawer (PRD-v4 §11.5:
+   * inline, not blocking), so it keeps the drawer open and adds no toast.
+   * The inline message has no channel of its own, so it goes to the live
+   * region: one channel per message.
+   */
+  it("deja el error del guardado en el drawer y lo anuncia en la región viva", async () => {
+    editMock.mockRejectedValueOnce(new Error("boom"));
+    render(TasksView);
+
+    await fireEvent.click(await screen.findByTestId("drawer-save"));
+
+    expect(await screen.findByTestId("drawer-error")).toBeDefined();
+    expect(announceMock).toHaveBeenCalledWith("config.drawer.saveError", {
+      politeness: "assertive",
+    });
+    expect(toastSuccessMock).not.toHaveBeenCalled();
+    expect(toastErrorMock).not.toHaveBeenCalled();
+    // The drawer stays open: a silent close would look like a save.
+    expect(setMock).not.toHaveBeenCalledWith({ drawer: "", edit: "" });
+  });
+
+  it("anuncia en la región viva el error al empezar el timer", async () => {
+    startMock.mockRejectedValueOnce(new Error("boom"));
+    render(TasksView);
+
+    await fireEvent.click(await screen.findByTestId("task-start-timer"));
+
+    expect(await screen.findByTestId("drawer-error")).toBeDefined();
+    expect(announceMock).toHaveBeenCalledWith("time.startError", {
+      politeness: "assertive",
+    });
+    expect(toastErrorMock).not.toHaveBeenCalled();
+  });
+
+  it("pide confirmación antes de eliminar y no borra si se cancela", async () => {
+    render(TasksView);
+
+    await fireEvent.click(await screen.findByTestId("task-delete"));
+
+    expect(screen.getByTestId("inline-confirm")).toBeDefined();
+    expect(deleteTaskMock).not.toHaveBeenCalled();
+
+    await fireEvent.click(screen.getByTestId("inline-confirm-no"));
+
+    expect(deleteTaskMock).not.toHaveBeenCalled();
+    expect(toastSuccessMock).not.toHaveBeenCalled();
+  });
+
+  it("elimina y anuncia cuando la confirmación se acepta", async () => {
+    render(TasksView);
+
+    await fireEvent.click(await screen.findByTestId("task-delete"));
+    await fireEvent.click(screen.getByTestId("inline-confirm-yes"));
+
+    await waitFor(() => expect(deleteTaskMock).toHaveBeenCalledWith("task-1"));
+    expect(toastSuccessMock).toHaveBeenCalledWith("feedback.task.deleted");
+    expect(setMock).toHaveBeenCalledWith({ drawer: "", edit: "" });
+  });
+
+  it("anuncia el error cuando el borrado falla y deja el drawer abierto", async () => {
+    deleteTaskMock.mockRejectedValueOnce(new Error("boom"));
+    render(TasksView);
+
+    await fireEvent.click(await screen.findByTestId("task-delete"));
+    await fireEvent.click(screen.getByTestId("inline-confirm-yes"));
+
+    await waitFor(() =>
+      expect(toastErrorMock).toHaveBeenCalledWith("feedback.task.deleteError"),
+    );
+    expect(setMock).not.toHaveBeenCalledWith({ drawer: "", edit: "" });
+  });
+
+  /**
+   * F56: the failed move rolled the board back and said nothing, so the
+   * user watched the card jump back with no explanation and could try
+   * again forever.
+   */
+  it("anuncia el error cuando el movimiento falla", async () => {
+    state.params.value = { view: "kanban" };
+    moveMock.mockRejectedValueOnce(new Error("boom"));
+    const wrapper = mount(TasksView);
+
+    wrapper.findComponent(KanbanBoard).vm.$emit("move", {
+      id: "task-1",
+      targetStateId: "state-1",
+      index: 0,
+      columnTasks: [],
+    });
+    await flushPromises();
+
+    expect(moveMock).toHaveBeenCalledTimes(1);
+    expect(toastErrorMock).toHaveBeenCalledWith("feedback.task.moveError");
+  });
+
+  it("no anuncia nada cuando el movimiento funciona", async () => {
+    state.params.value = { view: "kanban" };
+    const wrapper = mount(TasksView);
+
+    wrapper.findComponent(KanbanBoard).vm.$emit("move", {
+      id: "task-1",
+      targetStateId: "state-1",
+      index: 0,
+      columnTasks: [],
+    });
+    await flushPromises();
+
+    expect(moveMock).toHaveBeenCalledTimes(1);
+    expect(toastErrorMock).not.toHaveBeenCalled();
+    expect(toastSuccessMock).not.toHaveBeenCalled();
   });
 });

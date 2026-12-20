@@ -15,6 +15,8 @@ import BaseView from "~/ui/organisms/base-view.vue";
 import KanbanBoard from "~/ui/organisms/kanban-board.vue";
 import TaskDrawer from "~/ui/organisms/task-drawer.vue";
 import TaskCard from "~/ui/molecules/task-card.vue";
+import { useToast } from "~/composables/use-toast";
+import { useAnnouncer } from "~/shared/composables/use-announcer";
 import {
   PhKanban,
   PhList,
@@ -42,6 +44,10 @@ const {
   move,
 } = useTasks();
 const { start: startTimer } = useTimer();
+const { success: toastSuccess, error: toastError } = useToast();
+// The inline errors of the open drawer have no toast: the live region is
+// their channel (one channel per message).
+const { announce } = useAnnouncer();
 
 type ViewMode = NonNullable<SearchParams<"tasks">["view"]>;
 type DueFilter = NonNullable<SearchParams<"tasks">["due"]>;
@@ -180,6 +186,7 @@ async function onStartTimer(payload: {
     await startTimer(payload);
   } catch {
     drawerError.value = "time.startError";
+    announce(t("time.startError"), { politeness: "assertive" });
     return;
   }
   await closeDrawer();
@@ -198,6 +205,7 @@ async function submitTask(values: {
   try {
     if (editingTask.value) {
       await edit({ id: editingTask.value.id, ...values });
+      toastSuccess(t("feedback.task.updated"));
     } else {
       // The type is optional (PRD-v5 §12.1-3): a task can be created
       // without one, so there is nothing to reject here.
@@ -210,17 +218,38 @@ async function submitTask(values: {
         dueDate: values.dueDate,
         ...(newTaskStateId.value ? { stateId: newTaskStateId.value } : {}),
       });
+      toastSuccess(t("feedback.task.created"));
     }
     await closeDrawer();
   } catch {
+    // The drawer keeps the inline error (PRD-v4 §11.5): a save that fails
+    // already says so next to the form, so it adds no toast. The inline
+    // message has no channel of its own, so the live region announces it.
     drawerError.value = "config.drawer.saveError";
+    announce(t("config.drawer.saveError"), { politeness: "assertive" });
   } finally {
     saving.value = false;
   }
 }
 
+/**
+ * Deletes the task the drawer confirmed (F51: the confirmation is the
+ * caller's, the mutation fires only from the explicit yes).
+ *
+ * The delete is NOT reversible: the API soft-deletes the row and no
+ * endpoint restores it, so a re-created task would lose its id, its place
+ * in the column and the timer runs that point at it. That is why it asks
+ * first and offers no undo (F53/F55).
+ */
 async function removeTask(taskId: string) {
-  await deleteTask(taskId);
+  try {
+    await deleteTask(taskId);
+  } catch {
+    // Nothing was deleted and the drawer stays open on the task.
+    toastError(t("feedback.task.deleteError"));
+    return;
+  }
+  toastSuccess(t("feedback.task.deleted"));
   await closeDrawer();
 }
 
@@ -233,8 +262,9 @@ async function onMove(payload: {
   try {
     await move(payload);
   } catch {
-    // The composable restored the pre-drag board; the error surfaces in
-    // the next load, not as a toast (PRD-v4 §11.5: inline, not blocking).
+    // The composable restored the pre-drag board. Without a word the card
+    // just jumps back and the user can try again forever (F56).
+    toastError(t("feedback.task.moveError"));
   }
 }
 

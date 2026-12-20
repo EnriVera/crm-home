@@ -9,6 +9,7 @@ import {
 } from "~/infrastructure/task/orpc-task";
 import RichTextEditor from "~/shared/vendor/richtext/RichTextEditor.vue";
 import EditDrawer from "~/ui/organisms/edit-drawer.vue";
+import InlineConfirm from "~/ui/molecules/inline-confirm.vue";
 
 /**
  * "Nueva tarea" / "Editar tarea" (PRD-v4 §9.2 lateral-derecho-tareas,
@@ -71,10 +72,19 @@ const categoryId = ref<string | null>(null);
 const categories = ref<CategoryOption[]>([]);
 /** The deadline, as the `YYYY-MM-DD` the input understands. */
 const dueDate = ref("");
+/**
+ * Whether the footer shows the delete confirmation instead of the delete
+ * action (F51). The API soft-deletes the row and no endpoint restores it,
+ * so the mutation only fires from the explicit yes.
+ */
+const confirmingDelete = ref(false);
 
 watch(
   () => props.open,
   (isOpen) => {
+    // A confirmation belongs to the task that was on screen: it never
+    // survives the drawer closing or opening on another row.
+    confirmingDelete.value = false;
     if (!isOpen) return;
     title.value = props.initial?.title ?? "";
     description.value = props.initial?.description ?? null;
@@ -142,6 +152,18 @@ function onSubmit() {
   });
 }
 
+watch(
+  () => props.initial?.id,
+  () => {
+    confirmingDelete.value = false;
+  },
+);
+
+function onConfirmDelete() {
+  confirmingDelete.value = false;
+  emit("remove", props.initial!.id);
+}
+
 /**
  * "Empezar a contar" on an existing task: the run is born tied to it, with
  * the title and the four ids the task already has. It does not save the
@@ -182,7 +204,7 @@ function onStartTimer() {
           v-model="title"
           type="text"
           required
-          class="h-10 w-full rounded-[var(--radius-sm)] border border-rule bg-surface px-3 text-sm text-text-primary outline-none transition-colors placeholder:text-text-secondary focus:border-primary"
+          class="h-10 w-full rounded-[var(--radius-sm)] border border-rule bg-surface px-3 text-sm text-text-primary transition-colors placeholder:text-text-secondary focus:border-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
           :placeholder="t('tasks.drawer.titlePlaceholder')"
         />
       </div>
@@ -201,7 +223,7 @@ function onStartTimer() {
         <select
           id="task-client"
           v-model="clientId"
-          class="h-10 w-full rounded-[var(--radius-sm)] border border-rule bg-surface px-3 text-sm text-text-primary outline-none transition-colors focus:border-primary"
+          class="h-10 w-full rounded-[var(--radius-sm)] border border-rule bg-surface px-3 text-sm text-text-primary transition-colors focus:border-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
           data-testid="task-client"
         >
           <option :value="null">{{ t("tasks.drawer.noClient") }}</option>
@@ -219,7 +241,7 @@ function onStartTimer() {
           <select
             id="task-type"
             v-model="typeId"
-            class="h-10 w-full rounded-[var(--radius-sm)] border border-rule bg-surface px-3 text-sm text-text-primary outline-none transition-colors focus:border-primary"
+            class="h-10 w-full rounded-[var(--radius-sm)] border border-rule bg-surface px-3 text-sm text-text-primary transition-colors focus:border-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
             data-testid="task-type"
             @change="onTypeChange"
           >
@@ -242,7 +264,7 @@ function onStartTimer() {
           <select
             id="task-category"
             v-model="categoryId"
-            class="h-10 w-full rounded-[var(--radius-sm)] border border-rule bg-surface px-3 text-sm text-text-primary outline-none transition-colors focus:border-primary disabled:cursor-not-allowed disabled:opacity-60"
+            class="h-10 w-full rounded-[var(--radius-sm)] border border-rule bg-surface px-3 text-sm text-text-primary transition-colors focus:border-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:cursor-not-allowed disabled:opacity-60"
             :disabled="!typeId"
             :title="!typeId ? t('tasks.drawer.categoryNeedsType') : undefined"
             :aria-describedby="!typeId ? 'task-category-hint' : undefined"
@@ -279,7 +301,7 @@ function onStartTimer() {
           id="task-due-date"
           v-model="dueDate"
           type="date"
-          class="h-10 w-full rounded-[var(--radius-sm)] border border-rule bg-surface px-3 text-sm text-text-primary outline-none transition-colors focus:border-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+          class="h-10 w-full rounded-[var(--radius-sm)] border border-rule bg-surface px-3 text-sm text-text-primary transition-colors focus:border-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
           data-testid="task-due-date"
         />
         <p class="mt-1.5 text-xs text-text-secondary">
@@ -289,11 +311,21 @@ function onStartTimer() {
     </div>
 
     <template v-if="initial" #footer="{ submitting: saving }">
+      <InlineConfirm
+        v-if="confirmingDelete"
+        class="mr-auto"
+        :question="t('tasks.drawer.deleteConfirm')"
+        :confirm-label="t('config.card.confirm')"
+        :cancel-label="t('config.drawer.cancel')"
+        @confirm="onConfirmDelete"
+        @cancel="confirmingDelete = false"
+      />
       <button
+        v-else
         type="button"
         class="mr-auto rounded-[var(--radius)] border border-rule px-4 py-2 text-sm font-medium text-error transition-colors hover:bg-zone"
         data-testid="task-delete"
-        @click="emit('remove', initial.id)"
+        @click="confirmingDelete = true"
       >
         {{ t("tasks.drawer.delete") }}
       </button>

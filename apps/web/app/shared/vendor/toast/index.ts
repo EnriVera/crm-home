@@ -1,1 +1,1 @@
-export { Toaster } from 'vue-sonner'
+export { Toaster, toast } from 'vue-sonner'
