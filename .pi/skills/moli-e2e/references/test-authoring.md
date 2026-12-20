@@ -1,11 +1,11 @@
 # Cómo escribir pruebas que pasan, y pruebas que no pediste
 
-Esta guía acompaña a la skill `moli-e2e`. Explica cómo grabar una cinta que
-prueba lo que se pidió, cómo sumar la órbita de pruebas que no se pidieron pero
-que demuestran que nada más se rompió, y qué hace que una corrida tarde
-segundos y no horas.
+Esta guía acompaña a la skill `moli-e2e`. Explica cómo escribir una cinta que
+prueba lo que se pidió y pasa por la razón correcta, cómo sumar la órbita de
+pruebas que no se pidieron pero que demuestran que nada más se rompió, y qué
+revisar antes de dar una cinta por terminada.
 
-## 1. Por qué una cinta es rápida
+## 1. Por qué una cinta es rápida (y dónde está el costo real)
 
 Una cinta es un archivo JSON con los pasos de un flujo: qué selector se toca,
 qué se escribe y qué se afirma. El trabajo caro (mirar el DOM, adivinar dónde
@@ -14,39 +14,75 @@ click) se hace **una sola vez**, cuando se escribe la cinta. Después se
 reproduce: el mapa de clicks queda guardado en el repositorio en lugar de
 buscarse en cada corrida.
 
-Medido en este repo, contra el build de producción y con la sesión ya abierta:
+Escribir la cinta es lo que costaba tiempo, porque había que buscar cada
+`data-testid` en el código. Eso ya no se hace a mano:
 
-| Cinta | Qué hace | Pasos | Total |
-| --- | --- | --- | --- |
-| `apps/web/tests/moli/login.json` | login completo con código por Mailpit | 12 | 1,2 s |
-| `apps/web/tests/moli/orbit.json` | 9 rutas y 26 aserciones | 26 | 3,9 s |
+- **Catálogo de selectores:** `references/selectors.md` se genera desde
+  `apps/web/app/**` y agrupa cada `data-testid` por pantalla, con el componente
+  y el `archivo:línea` donde vive. Se regenera con:
 
-Comparado con la suite de Playwright, que además levanta su propio navegador,
-la diferencia no está en la velocidad del motor: está en que la cinta no
-vuelve a explorar la interfaz.
+  ```bash
+  bun .pi/skills/moli-e2e/scripts/selector-catalog.ts
+  ```
 
-## 2. Anatomía de una prueba que pasa
+- **Cintas guardadas:** `apps/web/tests/moli/*.json`. El catálogo y la cinta
+  juntos son el "mapa de clicks guardado": el autor lee un archivo en vez de
+  recorrer el DOM.
+
+Si agregás o renombrás un `data-testid`, corré el generador y incluí el cambio
+de `selectors.md` en el mismo cambio que la vista. No edites `selectors.md` a
+mano.
+
+## 2. Cómo se escribe una cinta que pasa por la razón correcta
 
 Cinco condiciones. Si falta una, la prueba falla tarde o pasa por accidente.
 
 1. **Un dato propio por corrida.** Cada cinta que crea un usuario usa
    `"vars": { "email": "$unique" }`. Un email fijo choca con la corrida
    anterior y la prueba pasa o falla según el orden en que se corrió.
-2. **Un selector estable por elemento.** Se usa `data-testid`. Los selectores
-   por texto o por clase se rompen cuando cambia una etiqueta o un estilo, y
-   obligan a reescribir la cinta cada vez que se toca el diseño.
-3. **Esperar la condición, no el reloj.** `waitFor`, `expect`, `expectUrl`,
-   `expectGone` vuelven en cuanto la condición se cumple. Un `sleep` de 2 s es
-   2 s perdidos en cada corrida y, además, una carrera esperando pasar.
-4. **Una aserción por regla pedida.** La cinta afirma el efecto observable:
-   la ruta nueva, el elemento que aparece, el texto que se lee, el error que no
-   está. No afirma cómo se llegó ahí.
-5. **Un presupuesto de tiempo.** `budgetMs` en la cinta. Si la corrida se pasa,
-   el runner falla aunque los pasos hayan pasado: así una espera que se coló
-   se ve en el mismo momento, no tres semanas después.
+2. **Un selector estable, sacado del catálogo.** Se usa `data-testid` y se
+   copia de `references/selectors.md` (o se confirma con `--probe` cuando el
+   patrón es dinámico o se acaba de agregar). Los selectores por texto o por
+   clase se rompen cuando cambia una etiqueta o un estilo. Un patrón con
+   `${...}` es dinámico: se elige un id conocido o un selector que no dependa
+   del valor.
+3. **Esperar la condición, no el reloj.**
+   - `waitFor`, `expect`, `expectGone` y `waitForUrl` esperan hasta que la
+     condición se cumple o se agota su `timeoutMs`.
+   - `expectUrl` **no espera**: mira la URL una sola vez y falla si no
+     coincide. Para esperar una navegación se usa `waitForUrl`; `expectUrl`
+     sirve para afirmar una URL que ya debería estar estable.
+   - Un `sleep` de 2 s son 2 s perdidos en cada corrida y, además, una carrera
+     esperando pasar. El runner lo avisa.
+4. **Una aserción por regla pedida, sobre el efecto observable.** La cinta
+   afirma la ruta nueva, el elemento que aparece, el texto que se lee o el
+   error que no está. No afirma cómo se llegó ahí ni que un contenedor genérico
+   exista. Un `expect` tiene que apuntar a algo que solo existe si la pantalla
+   se dibujó de verdad (el botón de crear, el estado vacío, el total), nunca
+   `body` ni un elemento que también estaba en la pantalla anterior.
+5. **Un presupuesto de tiempo medido.** `budgetMs` en la cinta se pone después
+   de correrla y medir: el valor es el tiempo real con un margen chico, no un
+   número inventado. Si la corrida supera el presupuesto, el runner falla
+   aunque los pasos hayan pasado: así una espera que se coló se ve en el mismo
+   momento, no tres semanas después.
 
-Ejemplo de la cinta de login, que prueba una regla: "el código de acceso deja
-entrar al dashboard".
+### Sobre los clicks y el fallback
+
+Un `click` hace un click real con hit-testing. Solo cuando Moli deja geometría
+vieja después de una navegación cliente (el elemento está montado pero no tiene
+caja) el runner cae a un click DOM y lo reporta distinto: `(dom-click: stale
+geometry)`. Un click limpio no lleva nota.
+
+Un overlay que intercepta pointer events, un control deshabilitado o cualquier
+otro error **no** cae al fallback: la cinta falla. Si ves un fallo de click con
+"intercepts pointer events" o "element is not enabled", eso es un problema real
+de la pantalla, no algo que se arregle poniendo `"dom": true`. `"dom": true` es
+una decisión explícita del paso (se reporta `(dom-click)`), no una forma de
+saltar una falla.
+
+### Ejemplo de la cinta de login
+
+Prueba una regla: "el código de acceso deja entrar al dashboard".
 
 ```json
 {
@@ -59,11 +95,14 @@ entrar al dashboard".
     { "id": "email-field", "do": "expect", "selector": "input[name=email]" },
     { "id": "type-email", "do": "fill", "selector": "input[name=email]", "value": "{{email}}" },
     { "id": "send-code", "do": "click", "selector": "form button[type=submit]" },
-    { "id": "read-code", "do": "otp", "var": "code", "email": "{{email}}" },
+    { "id": "otp-screen", "do": "waitForUrl", "pattern": "/login-verification" },
+    { "id": "otp-cells", "do": "waitFor", "selector": "[data-testid=otp-cell-0]" },
+    { "id": "read-code", "do": "otp", "var": "code", "email": "{{email}}", "timeoutMs": 15000 },
     { "id": "type-code", "do": "keys", "selector": "[data-testid=otp-cell-0]", "text": "{{code}}" },
     { "id": "verify", "do": "click", "selector": "[data-testid=verify-code]" },
     { "id": "dashboard-url", "do": "waitForUrl", "pattern": "/dashboard" },
-    { "id": "dashboard-empty", "do": "expect", "selector": "[data-testid=dashboard-empty]" }
+    { "id": "dashboard-empty", "do": "expect", "selector": "[data-testid=dashboard-empty]" },
+    { "id": "no-login-error", "do": "expectGone", "selector": "[data-testid=login-error]", "timeoutMs": 500 }
   ]
 }
 ```
@@ -71,8 +110,14 @@ entrar al dashboard".
 ## 3. Las pruebas que no pediste: la órbita
 
 Probar solo lo que se pidió deja sin cubrir el resto del flujo. La órbita es el
-conjunto de pruebas que rodea al cambio y que contesta una sola pregunta:
+conjunto de pruebas que rodea al cambio y contesta una sola pregunta:
 **¿esto que toqué rompió algo que no era parte del pedido?**
+
+La idea central: **después de tocar la pantalla X, afirmá que las pantallas
+vecinas siguen renderizando y que los números siguen coincidiendo.** No alcanza
+con que la pantalla tocada pase; las que comparten shell, store, composable o
+tabla también tienen que seguir de pie, y los totales tienen que decir la
+verdad.
 
 Se elige por vecindad, no por capricho. Cuatro capas, de la más cercana a la
 más lejana:
@@ -83,6 +128,34 @@ más lejana:
 | Shell | La navegación, la barra, el guard de sesión | Un cambio de rutas o de middleware deja al usuario afuera o adentro de más |
 | Estados vacíos | Cada lista con un usuario nuevo | Un estado vacío que no renderiza parece un error de carga |
 | Bordes | Ruta inexistente, sin sesión, con sesión | Un guard mal puesto redirige de más o de menos |
+
+### Qué afirmar en la órbita
+
+1. **Render de la vecina, con un ancla real.** Para cada ruta hermana, su
+   testid que solo existe si dibujó: `tasks-new`, `clients-new`, `incomes-new`,
+   `expenses-new`, `transfers-new`, `time-empty`/`time-row`/`time-total`,
+   `config-perfil`, `dashboard-empty`/`dashboard-stats`. Los nombres exactos
+   salen de `references/selectors.md`.
+2. **Ausencia de error de la vecina.** `expectGone` contra el `*-error` de esa
+   pantalla (`tasks-error`, `clients-error`, `incomes-error`, `expenses-error`,
+   `transfers-error`, `time-error`, `config-error`, `dashboard-error`) con un
+   `timeoutMs` corto: si el error apareciera tarde, el paso no debe quedarse
+   esperando el timeout largo.
+3. **Shell y guard.** El shell (`app-sidebar`, `sidebar-nav-/dashboard`,
+   `topbar-theme`) sigue presente en una ruta protegida; una ruta inexistente
+   muestra `not-found`; sin sesión, una ruta protegida redirige a login.
+4. **Los conteos coinciden.** Si el cambio crea o borra datos, no alcanza con
+   ver la fila nueva: los totales que muestran otras pantallas tienen que
+   moverse en el mismo sentido y coincidir con las filas visibles. Por ejemplo,
+   al crear un cliente, la lista muestra un `client-card` más y el dashboard
+   muestra `dashboard-clients-total` actualizado; al crear una tarea, el
+   kanban (`kanban-count` por columna) y `dashboard-tasks-total` tienen que
+   reflejar la misma cantidad. Si un total queda viejo, eso es una regresión
+   aunque la pantalla nueva haya pasado.
+5. **Los estados vacíos siguen siendo estados, no errores.** Con un usuario
+   nuevo, cada lista muestra su `*-empty` y su `*-error` no está: un estado
+   vacío que no renderiza parece un error de carga y rompe la primera impresión
+   del flujo.
 
 La órbita de este repo es `apps/web/tests/moli/orbit.json`. Corre con la sesión
 que dejó `login.json` y afirma, por cada ruta protegida, dos cosas: que el
@@ -97,26 +170,30 @@ Cuando se agrega una ruta nueva, la órbita crece con dos pasos y nada más:
 { "id": "nueva-no-error", "do": "expectGone", "selector": "[data-testid=nueva-error]", "timeoutMs": 300 }
 ```
 
-La regla para escribir la aserción de "está": un selector que solo existe si la
-pantalla se dibujó de verdad (el botón de crear, el estado vacío o el total),
-nunca `body` ni un contenedor que también está en la pantalla anterior.
+Y si el cambio tocó datos o un componente compartido, la órbita de esa cinta
+suma además las vecinas afectadas, el shell y la comprobación de conteos de
+arriba. Si el cambio toca una pantalla concreta, es más barato agregar esos
+pasos a la cinta del cambio que esperar a que la órbita general los descubra.
 
 ## 4. Playbook: grabar una cinta nueva en cinco pasos
 
 1. **Levantar el objetivo.** `moli serve --port 9222 --layout --timeout 60`,
    la API en el 3000 y el build de la web en el 5175 (ver la skill).
-2. **Descubrir los selectores una sola vez.**
-   `bun .pi/skills/moli-e2e/scripts/moli-flow.ts --probe "[data-testid=...]" --url /ruta`
-   imprime cuántos elementos matchean y el HTML del primero. Con eso alcanza
-   para escribir el paso; no hace falta una captura ni un snapshot completo.
-3. **Escribir la cinta** en `apps/web/tests/moli/<flujo>.json` con el
-   presupuesto al final, después de medir: el primer número es el doble del
-   tiempo real, el que se deja en la cinta es el real con un margen chico.
+2. **Buscar los selectores en el catálogo.**
+   `references/selectors.md` ya tiene el testid, la pantalla y el archivo:línea.
+   Solo si el selector es dinámico, nuevo o dudoso, confirmarlo una vez con
+   `bun .pi/skills/moli-e2e/scripts/moli-flow.ts --probe "[data-testid=...]" --url /ruta`.
+   Agregar o renombrar un `data-testid` obliga a regenerar el catálogo.
+3. **Escribir la cinta** en `apps/web/tests/moli/<flujo>.json`. Poné el
+   `budgetMs` al final, después de medir la corrida real.
 4. **Correrla dos veces seguidas.** La primera calienta, la segunda es la que
    vale. Si la segunda tarda lo mismo que la primera, hay un `sleep` o una
    espera de más escondida.
-5. **Limpiar.** `bun apps/web/tests/e2e/cleanup.ts --prefix moli` y confirmar
-   que `git status` solo muestra la cinta nueva.
+5. **Limpiar y comprobar.** `bun apps/web/tests/e2e/cleanup.ts --prefix moli`
+   informa cuántas filas borró; si la base no está disponible sale distinto de
+   cero y lo dice, así que no des por limpia una corrida que falló. Confirmar
+   que `git status` solo muestra la cinta nueva y, si tocaste vistas, el
+   `selectors.md` regenerado.
 
 ## 5. Cuando algo falla, qué significa
 
@@ -125,7 +202,8 @@ nunca `body` ni un contenedor que también está en la pantalla anterior.
 | El paso 2 no encuentra `input[name=email]` | Ya hay sesión: `/login` redirige a `/dashboard` | La cinta de login lleva `"freshSession": true`; las demás no |
 | Un paso tarda 10 s y el SPA no aparece | `moli serve` sin `--timeout 60`: el módulo de Nuxt dev tarda más que el corte de 10 s | Subir el timeout, o mejor, probar contra el build |
 | El SPA no hidrata y no hay ningún error visible | Vite dev reoptimizó dependencias y recargó a mitad de montaje | Probar contra el build de producción |
-| Un `click` tarda ~1,5 s y sigue | Geometría vieja después de una navegación cliente | Ya cae a DOM click; si se repite, `"dom": true` en ese paso |
+| Un `click` tarda y falla con "intercepts pointer events" o "element is not enabled" | Un overlay tapa el elemento o el control está deshabilitado: no es geometría vieja | Arreglar la pantalla o el paso; no usar `"dom": true` para taparlo |
+| Un `click` reporta `(dom-click: stale geometry)` | Geometría vieja después de una navegación cliente | Es el fallback documentado; si se repite, refrescar geometría o marcar `"dom": true` a conciencia |
 | Todo pasa pero el total supera el presupuesto | Un `sleep` o un paso esperando el timeout largo | Bajar `timeoutMs` del paso y sacar el `sleep` |
 | El runner no conecta | `moli serve` no está corriendo | Levantarlo; es el único proceso que se comparte entre corridas |
 
@@ -144,10 +222,20 @@ entero y volver a correrlo en segundos después de cada cambio.
 
 ## 7. Checklist antes de dar una cinta por terminada
 
-- [ ] Tiene `budgetMs` y la última corrida quedó por debajo.
+- [ ] Los selectores salen de `references/selectors.md` y, si tocaste una
+      vista, el catálogo está regenerado.
+- [ ] Tiene `budgetMs` medido y la última corrida quedó por debajo.
 - [ ] Usa `$unique` si crea un usuario.
 - [ ] No tiene `sleep`.
 - [ ] Cada `expect` afirma algo que solo existe si la pantalla se dibujó.
-- [ ] Si el cambio tocó código compartido, la órbita pasó completa.
+- [ ] Las esperas de URL usan `waitForUrl`; `expectUrl` solo afirma una URL ya
+      estable.
+- [ ] No hay `(dom-click: stale geometry)` inesperado; ningún fallo real de
+      overlay o control deshabilitado quedó tapado con `"dom": true`.
+- [ ] Si el cambio tocó código compartido o datos, agregaste las aserciones
+      fuera de lo pedido: vecinas renderizan, sus `*-error` no están, el shell
+      sigue y los conteos coinciden.
+- [ ] La órbita pasó completa.
 - [ ] Corrió dos veces seguidas con el mismo resultado.
-- [ ] Se limpiaron los usuarios `moli-*` de la base de desarrollo.
+- [ ] La limpieza reportó éxito y borró lo que dejó la corrida; si falló, se
+      vio el error y no se dio la cinta por terminada.

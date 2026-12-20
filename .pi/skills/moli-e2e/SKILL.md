@@ -33,6 +33,12 @@ into a tape:
 bun .pi/skills/moli-e2e/scripts/moli-flow.ts --probe "[data-testid=tasks-new]" --url /tasks
 ```
 
+Before probing, read the generated catalog
+[references/selectors.md](references/selectors.md): every `data-testid` in
+`apps/web/app/**` grouped by screen, with its component and `file:line`. After
+adding or renaming a `data-testid`, regenerate it with
+`bun .pi/skills/moli-e2e/scripts/selector-catalog.ts`.
+
 ## The four rules that keep a run short
 
 1. **Test the built app, not the dev server.** `bun --filter @crm/web build`
@@ -48,9 +54,12 @@ bun .pi/skills/moli-e2e/scripts/moli-flow.ts --probe "[data-testid=tasks-new]" -
    `--layout` costs a paint. Ask for `"visible": true` only when the assertion
    is about a painted box (contrast, touch targets, screenshots). Otherwise the
    default `attached` state answers in milliseconds.
-4. **Assert, never sleep.** `waitFor`, `expect`, `expectUrl`, `expectGone` poll
-   the condition and return as soon as it holds. A `sleep` step prints a warning
-   because it is the usual way a 1 s flow becomes a 30 s one.
+4. **Assert, never sleep.** `waitFor`, `expect`, `expectGone` and
+   `waitForUrl` wait for the condition and return as soon as it holds.
+   `expectUrl` **does not wait**: it checks the current URL once and throws if
+   it does not match; use it after the URL has settled, or use `waitForUrl` to
+   wait for a navigation. A `sleep` step prints a warning because it is the
+   usual way a 1 s flow becomes a 30 s one.
 
 Measured in this repo, production build, warm session: the full login with OTP
 and Mailpit is 1.2 s, and the orbit tape (9 routes, 26 assertions) is 3.9 s.
@@ -61,11 +70,12 @@ and Mailpit is 1.2 s, and the orbit tape (9 routes, 26 assertions) is 3.9 s.
   module takes longer, Moli fails the fetch, the SPA never hydrates and the
   failure looks like a broken app. Raise it with `--timeout 60`.
 - A client-side route change keeps the **old layout geometry**: an element is
-  mounted but has no box, so a hit-tested click waits and gives up. The runner
-  therefore tries a real click for `clickTimeoutMs` (400 ms by default) and
-  falls back to the same DOM click the element receives from a person, marking
-  the step `(dom-click)`. A paint (`shot` step, or a screenshot) refreshes the
-  geometry when a step really needs a box.
+  mounted but has no box, so a hit-tested click waits and gives up. Only that
+  missing-geometry case falls back to a DOM click, reported as
+  `(dom-click: stale geometry)`; an overlay intercepting the click, a disabled
+  control or any other error fails the step. A step with `"dom": true` is an
+  explicit DOM click and reports `(dom-click)`. A paint (`shot` step, or a
+  screenshot) refreshes the geometry when a step really needs a box.
 - `browser.close()` over CDP tears down Moli's browser and with it the session.
   The runner closes only its own tab and exits.
 - Every run opens a fresh tab: leftover tabs from earlier runs keep an older app
@@ -83,7 +93,7 @@ Tape fields: `name`, `baseUrl` (default `http://localhost:5175`), `budgetMs`
 | Verb | Fields | What it does |
 | --- | --- | --- |
 | `goto` | `url` | Navigate relative to `baseUrl` |
-| `click` | `selector`, `nth?`, `dom?`, `timeoutMs?` | Hit-tested click, DOM-click fallback |
+| `click` | `selector`, `nth?`, `dom?`, `timeoutMs?` | Hit-tested click; DOM-click fallback only for stale geometry |
 | `fill` | `selector`, `value` | Set an input value |
 | `keys` | `selector`, `text`, `delayMs?` | Focus and type, for cell inputs like the OTP |
 | `press` | `key`, `selector?` | Press a key on an element or the page |
@@ -92,7 +102,7 @@ Tape fields: `name`, `baseUrl` (default `http://localhost:5175`), `budgetMs`
 | `waitForUrl` | `pattern`, `timeoutMs?` | Wait until the URL matches a regex |
 | `expect` | `selector`, `text?`, `visible?`, `timeoutMs?` | Wait, then assert optional text |
 | `expectGone` | `selector`, `timeoutMs?` | Assert the element is absent |
-| `expectUrl` | `pattern` | Assert the current URL |
+| `expectUrl` | `pattern` | Assert the current URL once (does not wait) |
 | `otp` | `email`, `var`, `timeoutMs?` | Read the 6-digit code from Mailpit into a variable |
 | `shot` | `path?` | Screenshot (and refresh layout geometry) |
 | `sleep` | `ms` | Fixed wait; warned, avoid it |
