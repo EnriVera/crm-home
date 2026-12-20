@@ -337,7 +337,7 @@ function categoryColor(task: Task): string | null {
         class="rounded-full border px-3 py-1.5 text-sm transition-colors"
         :class="
           dueFilter === option.id
-            ? 'border-primary-300 bg-primary-50 font-medium text-primary-700'
+            ? 'border-primary-hover bg-primary-subtle font-medium text-primary-text'
             : 'border-border text-text-2 hover:bg-surface-2 hover:text-text'
         "
         :aria-pressed="dueFilter === option.id"
@@ -417,7 +417,7 @@ function categoryColor(task: Task): string | null {
             </div>
             <span
               v-if="categoryName(task)"
-              class="shrink-0 rounded-full bg-primary-50 px-2 py-0.5 text-xs text-primary-700"
+              class="shrink-0 rounded-full bg-primary-subtle px-2 py-0.5 text-xs text-primary-text"
             >
               {{ categoryName(task) }}
             </span>

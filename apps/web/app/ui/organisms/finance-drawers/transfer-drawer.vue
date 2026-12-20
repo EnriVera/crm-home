@@ -191,10 +191,10 @@ function onSubmit() {
   >
     <div class="space-y-5">
       <!-- Monto: hero card con tinte verde (catálogo lateral-derecho-trasferencia). -->
-      <div class="rounded-[var(--radius)] bg-primary-50 px-4 py-3">
+      <div class="rounded-[var(--radius)] bg-primary-subtle px-4 py-3">
         <label
           for="transfer-amount"
-          class="block text-xs font-medium uppercase tracking-wide text-primary-700"
+          class="block text-xs font-medium uppercase tracking-wide text-primary-text"
         >
           {{ t("transfers.drawer.amount") }}
         </label>

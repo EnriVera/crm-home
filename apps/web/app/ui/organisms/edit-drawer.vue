@@ -198,8 +198,8 @@ function startResize(event: PointerEvent) {
           role="separator"
           aria-orientation="vertical"
           aria-label="resize"
-          class="absolute inset-y-0 left-0 w-1 cursor-col-resize touch-none transition-colors hover:bg-primary-300"
-          :class="resizing ? 'bg-primary-400' : 'bg-transparent'"
+          class="absolute inset-y-0 left-0 w-1 cursor-col-resize touch-none transition-colors hover:bg-primary-hover"
+          :class="resizing ? 'bg-primary' : 'bg-transparent'"
           data-testid="drawer-resize"
           @pointerdown="startResize"
         />

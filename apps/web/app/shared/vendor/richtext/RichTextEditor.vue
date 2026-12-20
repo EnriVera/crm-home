@@ -101,7 +101,7 @@ function setLink() {
       <button
         type="button"
         class="rounded p-1 transition-colors hover:bg-surface"
-        :class="{ 'bg-surface text-primary-700': editor?.isActive('bold') }"
+        :class="{ 'bg-surface text-primary-text': editor?.isActive('bold') }"
         :aria-label="t('tasks.drawer.bold')"
         data-testid="richtext-bold"
         @click="editor?.chain().focus().toggleBold().run()"
@@ -111,7 +111,7 @@ function setLink() {
       <button
         type="button"
         class="rounded p-1 transition-colors hover:bg-surface"
-        :class="{ 'bg-surface text-primary-700': editor?.isActive('italic') }"
+        :class="{ 'bg-surface text-primary-text': editor?.isActive('italic') }"
         :aria-label="t('tasks.drawer.italic')"
         @click="editor?.chain().focus().toggleItalic().run()"
       >
@@ -120,7 +120,7 @@ function setLink() {
       <button
         type="button"
         class="rounded p-1 transition-colors hover:bg-surface"
-        :class="{ 'bg-surface text-primary-700': editor?.isActive('bulletList') }"
+        :class="{ 'bg-surface text-primary-text': editor?.isActive('bulletList') }"
         :aria-label="t('tasks.drawer.list')"
         data-testid="richtext-list"
         @click="editor?.chain().focus().toggleBulletList().run()"
@@ -130,7 +130,7 @@ function setLink() {
       <button
         type="button"
         class="rounded p-1 transition-colors hover:bg-surface"
-        :class="{ 'bg-surface text-primary-700': editor?.isActive('link') }"
+        :class="{ 'bg-surface text-primary-text': editor?.isActive('link') }"
         :aria-label="t('tasks.drawer.link')"
         data-testid="richtext-link"
         @click="setLink"

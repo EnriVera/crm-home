@@ -114,8 +114,8 @@ function onSubmit() {
   >
     <div class="space-y-5">
       <!-- Monto: hero card con tinte verde (catálogo lateral-derecho-ingreso). -->
-      <div class="rounded-[var(--radius)] bg-primary-50 px-4 py-3">
-        <label for="income-amount" class="block text-xs font-medium text-primary-700">
+      <div class="rounded-[var(--radius)] bg-primary-subtle px-4 py-3">
+        <label for="income-amount" class="block text-xs font-medium text-primary-text">
           {{ t("incomes.drawer.amount") }}
         </label>
         <div class="flex items-baseline gap-2">

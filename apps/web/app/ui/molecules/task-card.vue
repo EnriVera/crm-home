@@ -42,7 +42,7 @@ const dueLabel = computed(() => {
 <template>
   <button
     type="button"
-    class="block w-full cursor-pointer rounded-[var(--radius)] border border-border bg-surface p-4 text-left shadow-sm transition-[border-color,transform] duration-150 ease-out hover:-translate-y-px hover:border-primary-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+    class="block w-full cursor-pointer rounded-[var(--radius)] border border-border bg-surface p-4 text-left shadow-sm transition-[border-color,transform] duration-150 ease-out hover:-translate-y-px hover:border-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
     :data-task-id="task.id"
     data-testid="task-card"
     @click="emit('open', task.id)"
@@ -53,7 +53,7 @@ const dueLabel = computed(() => {
       <span v-if="categoryName" class="min-w-0">
         <span
           class="inline-block rounded-full px-2 py-0.5 text-xs"
-          :class="categoryColor ? undefined : 'bg-primary-50 text-primary-700'"
+          :class="categoryColor ? undefined : 'bg-primary-subtle text-primary-text'"
           :style="
             categoryColor
               ? {

@@ -513,7 +513,7 @@ async function startRun(item: TimerRun, context: StartContext) {
           <button
             type="button"
             :disabled="busy"
-            class="grid size-8 shrink-0 place-items-center rounded-full bg-primary-50 text-primary-700 transition-transform duration-100 ease-out hover:opacity-90 active:scale-95 disabled:opacity-60"
+            class="grid size-8 shrink-0 place-items-center rounded-full bg-primary-subtle text-primary-text transition-transform duration-100 ease-out hover:opacity-90 active:scale-95 disabled:opacity-60"
             :aria-label="t('time.history.resume')"
             :data-testid="`time-resume-${item.id}`"
             @click="onResume(item)"

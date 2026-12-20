@@ -124,7 +124,7 @@ function onStart() {
       </p>
       <span
         v-if="typeName"
-        class="shrink-0 rounded-full bg-primary-50 px-2.5 py-1 text-xs font-medium text-primary-700"
+        class="shrink-0 rounded-full bg-primary-subtle px-2.5 py-1 text-xs font-medium text-primary-text"
         data-testid="timer-type-chip"
       >
         {{ typeName }}

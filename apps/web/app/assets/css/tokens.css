@@ -3,8 +3,9 @@
  *
  * Rules of the file (DESIGN.md §2, §4, §5):
  *  - Every colour is a semantic token declared here; no component hardcodes one.
- *  - Greys are written in `oklch()`; the brand greens stay in hex because their
- *    exact value matters for contrast (DESIGN.md §2).
+ *  - Greys are written in `oklch()`; the global accent stays in hex because
+ *    its exact value matters for contrast (DESIGN.md §2), and the brand ramp
+ *    derives from it with the relative colour syntax.
  *  - The theme is a class (`.dark` on `<html>`); the palette is the attribute
  *    `data-palette="<id>"` on `<html>`. Without the attribute the app is
  *    Neutro.
@@ -330,21 +331,24 @@
 }
 
 /* ---------------------------------------------------------------------------
- * Brand green ramp (DESIGN.md §2 keeps the brand greens in hex).
- * The semantic `primary` token above is what the UI uses; the ramp is still
- * referenced by the login screen and by the kanban focus ring.
+ * Brand green ramp (T3, D2): derived from the global `--primary` with the
+ * relative colour syntax, like `--zone`, `--fill`, `--hover` and
+ * `--primary-hover`. The lightness and chroma are the explicit values of the
+ * former ladder; only the hue follows the accent, nothing is interpolated.
+ * The PrimeVue preset is the only consumer: the UI paints with the semantic
+ * pairs (`primary-subtle`, `primary-text`, `primary-hover`).
  * ------------------------------------------------------------------------- */
 :root {
-  --color-primary-50: #f0fdf4;
-  --color-primary-100: #dcfce7;
-  --color-primary-200: #bbf7d0;
-  --color-primary-300: #86efac;
-  --color-primary-400: #4ade80;
-  --color-primary-500: #22c55e; /* the accent of the dark theme */
-  --color-primary-600: #16a34a;
-  --color-primary-700: #15803d;
-  --color-primary-800: #166534; /* the accent of the light theme (T2, S8) */
-  --color-primary-900: #14532d;
+  --color-primary-50: oklch(from var(--primary) 0.982 0.018 h);
+  --color-primary-100: oklch(from var(--primary) 0.962 0.043 h);
+  --color-primary-200: oklch(from var(--primary) 0.925 0.081 h);
+  --color-primary-300: oklch(from var(--primary) 0.871 0.136 h);
+  --color-primary-400: oklch(from var(--primary) 0.8 0.182 h);
+  --color-primary-500: oklch(from var(--primary) 0.723 0.192 h);
+  --color-primary-600: oklch(from var(--primary) 0.627 0.17 h);
+  --color-primary-700: oklch(from var(--primary) 0.527 0.137 h);
+  --color-primary-800: oklch(from var(--primary) 0.448 0.108 h);
+  --color-primary-900: oklch(from var(--primary) 0.392 0.09 h);
 }
 
 /* ---------------------------------------------------------------------------

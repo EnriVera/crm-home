@@ -255,7 +255,7 @@ onBeforeUnmount(() => {
 :deep(.sortable-drag) {
   transform: scale(1.02);
   box-shadow: var(--shadow-elevation);
-  outline: 2px solid var(--color-primary-300);
+  outline: 2px solid var(--focus);
   outline-offset: 1px;
 }
 

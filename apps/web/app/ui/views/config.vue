@@ -390,7 +390,7 @@ function selectTab(id: Tab["id"]) {
         class="flex-none whitespace-nowrap rounded-full px-3 py-2 text-sm transition-colors sm:flex-1"
         :class="
           activeTab === tab.id
-            ? 'bg-primary-50 font-medium text-primary-700'
+            ? 'bg-primary-subtle font-medium text-primary-text'
             : 'text-text-2 hover:text-text'
         "
         :id="`config-tab-${tab.id}`"
@@ -421,7 +421,7 @@ function selectTab(id: Tab["id"]) {
 
         <div class="mt-5 flex items-center gap-4">
           <span
-            class="grid size-12 shrink-0 place-items-center rounded-full bg-primary-50 text-sm font-semibold text-primary-700"
+            class="grid size-12 shrink-0 place-items-center rounded-full bg-primary-subtle text-sm font-semibold text-primary-text"
             aria-hidden="true"
           >
             {{ initials }}
@@ -579,7 +579,7 @@ function selectTab(id: Tab["id"]) {
             />
             <button
               type="button"
-              class="flex min-h-24 flex-col items-center justify-center gap-1 rounded-[var(--radius)] border border-dashed border-border p-5 text-text-2 transition-colors hover:border-primary-300 hover:text-text"
+              class="flex min-h-24 flex-col items-center justify-center gap-1 rounded-[var(--radius)] border border-dashed border-border p-5 text-text-2 transition-colors hover:border-primary-hover hover:text-text"
               data-testid="config-add-type"
               @click="openCreate('tipos')"
             >
@@ -624,7 +624,7 @@ function selectTab(id: Tab["id"]) {
       </BaseView>
 
       <p
-        class="mt-6 flex items-start gap-2 rounded-lg bg-primary-50 px-4 py-3 text-sm text-primary-700"
+        class="mt-6 flex items-start gap-2 rounded-lg bg-primary-subtle px-4 py-3 text-sm text-primary-text"
       >
         <PhInfo :size="16" weight="bold" class="mt-0.5 shrink-0" aria-hidden="true" />
         <span>{{ t("config.types.info") }}</span>
@@ -660,7 +660,7 @@ function selectTab(id: Tab["id"]) {
             />
             <button
               type="button"
-              class="flex min-h-24 flex-col items-center justify-center gap-1 rounded-[var(--radius)] border border-dashed border-border p-5 text-text-2 transition-colors hover:border-primary-300 hover:text-text"
+              class="flex min-h-24 flex-col items-center justify-center gap-1 rounded-[var(--radius)] border border-dashed border-border p-5 text-text-2 transition-colors hover:border-primary-hover hover:text-text"
               data-testid="config-add-state"
               @click="openCreate('estados')"
             >
@@ -705,7 +705,7 @@ function selectTab(id: Tab["id"]) {
       </BaseView>
 
       <p
-        class="mt-6 flex items-start gap-2 rounded-lg bg-primary-50 px-4 py-3 text-sm text-primary-700"
+        class="mt-6 flex items-start gap-2 rounded-lg bg-primary-subtle px-4 py-3 text-sm text-primary-text"
       >
         <PhInfo :size="16" weight="bold" class="mt-0.5 shrink-0" aria-hidden="true" />
         <span>{{ t("config.states.info") }}</span>
@@ -744,7 +744,7 @@ function selectTab(id: Tab["id"]) {
             />
             <button
               type="button"
-              class="flex min-h-24 flex-col items-center justify-center gap-1 rounded-[var(--radius)] border border-dashed border-border p-5 text-text-2 transition-colors hover:border-primary-300 hover:text-text"
+              class="flex min-h-24 flex-col items-center justify-center gap-1 rounded-[var(--radius)] border border-dashed border-border p-5 text-text-2 transition-colors hover:border-primary-hover hover:text-text"
               data-testid="config-add-category"
               @click="openCreate('categorias')"
             >
@@ -789,7 +789,7 @@ function selectTab(id: Tab["id"]) {
       </BaseView>
 
       <p
-        class="mt-6 flex items-start gap-2 rounded-lg bg-primary-50 px-4 py-3 text-sm text-primary-700"
+        class="mt-6 flex items-start gap-2 rounded-lg bg-primary-subtle px-4 py-3 text-sm text-primary-text"
       >
         <PhInfo :size="16" weight="bold" class="mt-0.5 shrink-0" aria-hidden="true" />
         <span>{{ t("config.categorias.info") }}</span>
@@ -807,7 +807,7 @@ function selectTab(id: Tab["id"]) {
           class="rounded-lg border border-border bg-surface p-5"
         >
           <span
-            class="grid size-9 place-items-center rounded-full bg-primary-50 text-primary-700"
+            class="grid size-9 place-items-center rounded-full bg-primary-subtle text-primary-text"
             aria-hidden="true"
           >
             <PhGear :size="16" weight="regular" aria-hidden="true" />
@@ -816,7 +816,7 @@ function selectTab(id: Tab["id"]) {
         </article>
       </div>
       <p
-        class="mt-6 flex items-start gap-2 rounded-lg bg-primary-50 px-4 py-3 text-sm text-primary-700"
+        class="mt-6 flex items-start gap-2 rounded-lg bg-primary-subtle px-4 py-3 text-sm text-primary-text"
       >
         <PhInfo :size="16" weight="bold" class="mt-0.5 shrink-0" aria-hidden="true" />
         <span>{{ t("config.apps.info") }}</span>
@@ -847,7 +847,7 @@ function selectTab(id: Tab["id"]) {
             />
             <button
               type="button"
-              class="flex min-h-24 flex-col items-center justify-center gap-1 rounded-[var(--radius)] border border-dashed border-border p-5 text-text-2 transition-colors hover:border-primary-300 hover:text-text"
+              class="flex min-h-24 flex-col items-center justify-center gap-1 rounded-[var(--radius)] border border-dashed border-border p-5 text-text-2 transition-colors hover:border-primary-hover hover:text-text"
               data-testid="config-add-currency"
               @click="openCreate('monedas')"
             >
@@ -875,7 +875,7 @@ function selectTab(id: Tab["id"]) {
       </BaseView>
 
       <p
-        class="mt-6 flex items-start gap-2 rounded-lg bg-primary-50 px-4 py-3 text-sm text-primary-700"
+        class="mt-6 flex items-start gap-2 rounded-lg bg-primary-subtle px-4 py-3 text-sm text-primary-text"
       >
         <PhInfo :size="16" weight="bold" class="mt-0.5 shrink-0" aria-hidden="true" />
         <span>{{ t("config.monedas.info") }}</span>

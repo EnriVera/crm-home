@@ -137,7 +137,7 @@ async function removeClient(id: string) {
           />
           <button
             type="button"
-            class="flex min-h-24 flex-col items-center justify-center gap-1 rounded-[var(--radius)] border border-dashed border-border p-5 text-text-2 transition-colors hover:border-primary-300 hover:text-text"
+            class="flex min-h-24 flex-col items-center justify-center gap-1 rounded-[var(--radius)] border border-dashed border-border p-5 text-text-2 transition-colors hover:border-primary-hover hover:text-text"
             data-testid="clients-add"
             @click="openCreate"
           >
@@ -158,7 +158,7 @@ async function removeClient(id: string) {
           >
             <div class="flex min-w-0 items-center gap-3">
               <span
-                class="grid size-8 shrink-0 place-items-center rounded-full bg-primary-50 text-xs font-semibold text-primary-700"
+                class="grid size-8 shrink-0 place-items-center rounded-full bg-primary-subtle text-xs font-semibold text-primary-text"
                 aria-hidden="true"
               >
                 {{ client.name.slice(0, 2).toUpperCase() }}

@@ -99,7 +99,7 @@ function onSubmit() {
             class="rounded-full border px-3 py-1 text-xs transition-colors"
             :class="
               modules.includes(module)
-                ? 'border-accent bg-primary-50 text-primary-700'
+                ? 'border-accent bg-primary-subtle text-primary-text'
                 : 'border-border text-text-2 hover:text-text'
             "
             :aria-pressed="modules.includes(module)"

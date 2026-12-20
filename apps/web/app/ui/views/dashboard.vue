@@ -378,7 +378,7 @@ async function onStop() {
                 :class="
                   categoryColorById.get(task.categoryId)
                     ? undefined
-                    : 'bg-primary-50 text-primary-700'
+                    : 'bg-primary-subtle text-primary-text'
                 "
                 :style="
                   categoryColorById.get(task.categoryId)
@@ -427,7 +427,7 @@ async function onStop() {
               class="flex items-start gap-3"
             >
               <span
-                class="grid size-8 shrink-0 place-items-center rounded-full bg-primary-50 text-primary-700"
+                class="grid size-8 shrink-0 place-items-center rounded-full bg-primary-subtle text-primary-text"
                 aria-hidden="true"
               >
                 <PhTimer :size="15" weight="bold" />

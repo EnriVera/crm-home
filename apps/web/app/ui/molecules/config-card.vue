@@ -39,7 +39,7 @@ const emit = defineEmits<{
 
 <template>
   <article
-    class="flex flex-col rounded-[var(--radius)] border border-border bg-surface p-5 transition-[border-color,transform] duration-150 ease-out hover:-translate-y-px hover:border-primary-300"
+    class="flex flex-col rounded-[var(--radius)] border border-border bg-surface p-5 transition-[border-color,transform] duration-150 ease-out hover:-translate-y-px hover:border-primary-hover"
     data-testid="config-card"
   >
     <div class="flex items-start justify-between gap-2">
