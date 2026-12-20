@@ -39,6 +39,10 @@ S7. El timer se liga a tarea y cliente. `time.subtitle` ya promete "Registrá tu
     no puede cumplir su propio posicionamiento ("la rentabilidad por cliente es una consulta,
     no una exportación", PRODUCT.md) sin esto.
 
+S9. La plata se liga al cliente por movimiento: "para el t19, agrega las columnas".
+    Operacionalizado como una columna de cliente en `income` y en `expense`, para que
+    "¿qué cliente me deja más plata?" sea una consulta sobre el mismo modelo de datos.
+
 S8. Ninguna tarea baja el piso de accesibilidad ya medido: `--rule` a 44% (3:1 sobre
     7 paletas × 2 temas), `--primary-text` a 4.5:1 sobre `--selected`, y
     `apps/web/tests/e2e/contrast.spec.ts` sigue pasando.
@@ -77,6 +81,13 @@ D8. **El cliente 360 se parte en dos por evidencia del backend** (ver L5). Horas
     almacenados) y sale de esta feature: queda como T19, bloqueada hasta que el usuario
     decida si la plata se liga por movimiento o por un modelo de tarifas sobre `schedules`.
 
+D10. **La columna de cliente es aditiva y nullable, sin backfill ni FK dura.** Es el mismo
+     criterio que ya usó `008_timer_runs.ts:20-27` para sus cuatro columnas de enlace: un
+     movimiento sin cliente es válido (un gasto de estructura no tiene cliente), y los
+     movimientos que ya existen quedan en `NULL` en vez de inventarles dueño. La
+     agregación por cliente NO entra en T19: con la columna puesta, el front la resuelve
+     en T13; un endpoint agregado se agrega cuando el volumen lo pida, no antes.
+
 D9. **La ejecución va sobre LayerFS** (pedido del usuario, L6): una Branch por unidad de
     trabajo, writers en paralelo solo sobre superficies de edición disjuntas, y `./lf land`
     por unidad antes de commitear en git.
@@ -92,10 +103,10 @@ D7. **Un commit por unidad de trabajo, ~400 líneas, en rama de feature.** Push,
 
 | ID | S | Qué | Ruta | Commit |
 |---|---|---|---|---|
-| T1 | S7, S6 | Ligar el timer a tarea/cliente/tipo/categoría desde `/time` y desde el drawer de tarea (F23, F24) | TDD inline | |
-| T2 | S4, S8 | Paletas solo-neutros + `--primary` verde global; re-medir contraste (F35, F36) | TDD inline | |
-| T3 | S4, S1 | Derivar la rampa de `--primary` y migrar los 53 usos a pares semánticos (F37, F46) | worker | |
-| T4 | S1 | Borrar los alias legacy de `main.css` y migrar ~30 call sites + regla ESLint (F44, F45, F19) | worker | |
+| T1 | S7, S6 | Ligar el timer a tarea/cliente/tipo/categoría desde `/time` y desde el drawer de tarea (F23, F24) | worker + cierre inline | `593ba58` |
+| T2 | S4, S8 | Paletas solo-neutros + `--primary` verde global; re-medir contraste (F35, F36) | worker | `6008294` |
+| T3 | S4, S1 | Derivar la rampa de `--primary` y migrar los 53 usos a pares semánticos (F37, F46) | worker | `04e7422` |
+| T4 | S1 | Borrar los alias legacy de `main.css` y migrar ~30 call sites + regla ESLint (F44, F45, F19) | worker | `cc685cf` |
 | T5 | S8 | Foco visible en todos los inputs; región `aria-live`; teclado en el tablist de config (F43, F50) | TDD inline | |
 | T6 | S1 | Capa de feedback: toasts de éxito, undo en delete, confirm de borrado de tarea, confirm destructivo en rojo, error de kanban no tragado (F49, F51, F52, F53, F55, F56) | worker | |
 | T7 | S2 | `useKeymap` + hoja de atajos `?` + teclado en el kanban (F3, F4) | worker | |
@@ -110,7 +121,7 @@ D7. **Un commit por unidad de trabajo, ~400 líneas, en rama de feature.** Push,
 | T16 | S1, D6 | Adoptar PrimeVue en DataTable/Select/DatePicker/Toast (F14, F48) | worker | |
 | T17 | S1, S5 | Copy: "Panel" en vez de "Dashboard", una sola palabra para el timer, `tasks.subtitle` honesto, logomark SVG único (F57, F58, F18) | worker | `2ff1bcd` |
 | T18 | S3, S5 | Reescribir DESIGN.md y enmendar el compromiso tipográfico de PRODUCT.md (D3, F38, F39) | inline | |
-| T19 | S7, D8 | **Bloqueada:** plata por cliente (migración `inco_clie_id`/`expe_clie_id` + contrato + agregación). Espera decisión del usuario sobre el modelo. Alto riesgo item 1. | — | |
+| T19 | S9, D10 | Plata por cliente: columnas `inco_clie_id`/`expe_clie_id` + contrato + repositorio + UI de los drawers. Alto riesgo item 1. | worker + verify + review | `02347ee`, `021de26` |
 
 ## Log
 
@@ -142,6 +153,9 @@ L6. Tercer mensaje del usuario, verbatim: "Porbemos de lanzar varias tareas usan
 
 L7. Cuarto mensaje del usuario, verbatim: "usa kiri no docker"
 
+L12. Quinto mensaje del usuario, verbatim: "para el t19, agrega las columnas". Desbloquea
+     T19 con el modelo "cliente por movimiento" (no tarifas sobre `schedules`).
+
 L8. Substrato de ejecución: LayerFS quedó con el Store al día (`main@9fe02627f1d2`) y
     `lf sync` commiteado, pero el sandbox no arranca (`sandbox create stopped at
     Executable: Io(NotFound)` en `engine/crates/layerfs-api/src/sandbox/create.rs:329`):
@@ -150,6 +164,85 @@ L8. Substrato de ejecución: LayerFS quedó con el Store al día (`main@9fe02627
     el lote corre con **writers en paralelo sobre el árbol principal con superficies de
     edición disjuntas**, que es la otra forma que el runtime acepta. T0b persigue el
     sandbox sobre Kiri.
+
+L10. T2 cerrado en `6008294`. **Corrección medida a D1**: el `#15803d` que D1 fijaba no
+     llega a 4.5:1 contra el `--selected` de ninguna paleta clara (el mejor es Neutro con
+     4.14:1; el más ajustado, Tokyo `#d0d3de`, da 3.36:1). El acento claro shipéa como
+     `#166534`, el siguiente escalón de la rampa de marca, con Tokyo en 4.77:1. El oscuro
+     sigue en `#22c55e` (Nord oscuro, 4.77:1). D1 queda enmendado por esta medición.
+     El worker rompió dos suites que no había corrido (`appearance-settings`, por las
+     previews que espejan tokens.css, y `comment-style`, por un em dash); ambas cerradas
+     inline antes del commit.
+
+L11. T1 cerrado en `593ba58`. El worker dejó el botón del drawer emitiendo `startTimer` sin
+     handler en `tasks.vue` (lo declaró en su Risk); se cerró inline con RED observado
+     (`expected "vi.fn()" to be called 1 times, but got 0 times`) en
+     `tests/unit/tasks.test.ts`. Pendiente de T13: `use-time-filters` recorta
+     `clientId/typeId/categoryId` del `taskList`, así que `/time` pide `/rpc/tasks/list`
+     dos veces por montaje; ensanchar el composable y borrar `loadTimerTasks`.
+
+L13. T3 cerrado en `04e7422`. Eran 56 usos crudos, no 53: el mapa del audit no vio
+     `time.vue:516` ni los cuatro de `RichTextEditor.vue`. La rampa ya no la referencia
+     ningún `.vue`; quedan la declaración en `tokens.css`, el mapeo de `preset.ts:107-117`
+     y los alias `@theme` de `main.css:74-83` (T4). Única desviación del mapeo mecánico:
+     el handle de resize de `edit-drawer.vue`, que no tiene equivalente semántico de los
+     pasos 300/400 y usa `primary-hover`/`primary`.
+
+L14. D9 cerrado como **no viable**, con evidencia (`483ef07`). Kiri 0.3.1 y 0.3.3 responden
+     el upgrade de `POST /v1.54/exec/{id}/start` con
+     `Content-Type: application/vnd.docker.raw-stream`; LayerFS 1.x exige
+     `application/vnd.docker.multiplexed-stream` (`http.rs:513-523`) y aborta con
+     `Protocol("Engine upgrade framing")`. El payload de Kiri **sí** viene multiplexado:
+     solo está mal etiquetado, y el literal vive dentro del binario `/usr/bin/kiri`.
+     Lo que sí quedó: Store migrado al volumen de Kiri (`sqlite3 .backup`,
+     `integrity_check ok`), imagen `layerfs-crm-runtime` cargada en Kiri con su digest
+     re-identificado, daemon 1.x correcto localizado, limpieza de `lf run` y `lf sync
+     --dry-run` arregladas. Los comandos de Store funcionan; `lf run` no.
+     **La ejecución del feature sigue con writers en paralelo sobre el árbol principal
+     con superficies de edición disjuntas**, que es la otra forma que el runtime acepta.
+     D9 queda enmendado por esta evidencia.
+
+L15. T4 cerrado en `cc685cf`. Tres hallazgos que el audit no tenía:
+     (a) `--color-success: var(--primary-text)` — "éxito" era el verde de marca con otro
+     nombre; se eliminó el alias en vez de inventar un token, porque un producto con
+     acento verde no puede tener un segundo verde distinto para "salió bien".
+     (b) La regla de ESLint tuvo que ser un plugin: el recorrido de ESLint nunca entra al
+     template de un SFC, así que `no-restricted-syntax` jamás vería una clase en el markup.
+     (c) 11 líneas `divide-border` en 7 vistas pintaban con un alias inexistente; la regla
+     ahora cruza utilidad de color × nombre de token, así que `divide-border` y
+     `border-b-accent` no se escapan.
+     **Deuda con dueño:** `ignores: ['app/ui/organisms/finance-drawers/**']` en Guard 3,
+     con las 63 utilidades legacy que quedan en los 4 drawers. Lo borra el barrido del
+     parent cuando T19 libere esos archivos.
+     Sobre `text-accent` → `text-primary-text`: los 9 sitios estaban sobre `background` o
+     `surface`, ninguno sobre relleno sólido, así que el verde más claro del tema oscuro
+     no genera ningún par que revisar.
+
+L16. T19 cerrado en `02347ee` + `021de26`. Verificador independiente: S9 y D10 cumplidos
+     (migración uuid/nullable, cero FK, cero índices, filas viejas en NULL, `up` idempotente,
+     `down`/`up` con snapshot idéntico, 695 pass, input malformado → 400 con la fila
+     `md5(row_to_json)` intacta, balance de cuentas = 70.0000 ignorando la columna).
+     **La review nativa encontró un agujero que yo había autorizado**: le dije al worker que
+     no validara la pertenencia del cliente, por consistencia con `timr_clie_id`. Dos
+     lecturas independientes probaron que el usuario A podía guardar el cliente del usuario
+     B, y el verificador agregó que un UUID bien formado inexistente también se guardaba.
+     Corregido en `021de26` con `assertOwnedClient`, reusando el mensaje del chequeo de
+     cuenta ajena para que "no es tuyo" y "no existe" sean indistinguibles desde afuera
+     (si no, el endpoint es un oráculo de ids de otros tenants). El test que afirmaba el
+     defecto como comportamiento esperado fue invertido.
+     **Asimetría declarada**: finanzas valida el cliente, el timer no. `timr_clie_id`
+     conserva el criterio de D10 y cerrarlo le toca a quien sea dueño del timer.
+     Review `review-c4016d4d2479d87d`: aprobada y acknowledged, autoridad quemada.
+     La entrega (push, PR, merge) sigue siendo decisión del usuario.
+
+L17. Deuda abierta de este lote, con dueño:
+     (a) borrar un cliente deja movimientos apuntando a un cliente soft-deleted y la
+     consulta de rentabilidad los descuenta en silencio — decisión de producto pendiente;
+     (b) 63 utilidades legacy en los 4 finance-drawers y el `ignores` de Guard 3 que las tapa;
+     (c) tres comentarios falsos (`client/contracts.ts:80-87`,
+     `list-client-dependencies.ts:22`, `incomes.vue:22-26`);
+     (d) `listClients()` falla en silencio en las dos vistas: el selector cae a "Sin cliente"
+     y el movimiento se guarda igual.
 
 L9. T17 cerrado en `2ff1bcd`. Decisión de vocabulario del worker: se adopta "Timer" sin
     traducir (el término que ya usan los usuarios de Toggl/Clockify) y "Panel" para
