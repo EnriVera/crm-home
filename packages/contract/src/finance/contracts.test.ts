@@ -4,10 +4,16 @@ import {
   createExpenseInputSchema,
   createIncomeInputSchema,
   createTransferInputSchema,
+  expenseSchema,
+  incomeSchema,
+  updateExpenseInputSchema,
+  updateIncomeInputSchema,
 } from "./contracts";
 
 const CURRENCY_ID = "11111111-1111-4111-8111-111111111111";
 const ACCOUNT_ID = "22222222-2222-4222-8222-222222222222";
+const MOVEMENT_ID = "44444444-4444-4444-8444-444444444444";
+const CLIENT_ID = "33333333-3333-4333-8333-333333333333";
 
 function incomeInput(amount: string, date = "2024-01-15") {
   return {
@@ -227,5 +233,153 @@ describe("initial amount de cuenta", () => {
     expect(
       createAccountInputSchema.safeParse(accountInput("1.23456")).success,
     ).toBe(false);
+  });
+});
+
+/**
+ * The client of a movement (S9, D10): the link is optional on purpose. A
+ * structural expense has no client, so an omitted field means "no client"
+ * and never an error.
+ */
+describe("client of a movement", () => {
+  test("an income without the field means no client", () => {
+    const parsed = createIncomeInputSchema.parse(incomeInput("10"));
+    expect(parsed.inco_clie_id).toBeNull();
+  });
+
+  test("an income with a client keeps it", () => {
+    const parsed = createIncomeInputSchema.parse({
+      ...incomeInput("10"),
+      inco_clie_id: CLIENT_ID,
+    });
+    expect(parsed.inco_clie_id).toBe(CLIENT_ID);
+  });
+
+  test("an income rejects a client id that is not a uuid", () => {
+    expect(
+      createIncomeInputSchema.safeParse({
+        ...incomeInput("10"),
+        inco_clie_id: "acme",
+      }).success,
+    ).toBe(false);
+  });
+
+  test("an expense without the field means no client", () => {
+    const parsed = createExpenseInputSchema.parse(expenseInput("10"));
+    expect(parsed.expe_clie_id).toBeNull();
+  });
+
+  test("an expense with a client keeps it", () => {
+    const parsed = createExpenseInputSchema.parse({
+      ...expenseInput("10"),
+      expe_clie_id: CLIENT_ID,
+    });
+    expect(parsed.expe_clie_id).toBe(CLIENT_ID);
+  });
+
+  test("an expense rejects a client id that is not a uuid", () => {
+    expect(
+      createExpenseInputSchema.safeParse({
+        ...expenseInput("10"),
+        expe_clie_id: "acme",
+      }).success,
+    ).toBe(false);
+  });
+
+  test("updating an income without the field does not touch the client", () => {
+    const parsed = updateIncomeInputSchema.parse({
+      inco_id: MOVEMENT_ID,
+      inco_amount: "10",
+    });
+    expect(parsed.inco_clie_id).toBeUndefined();
+  });
+
+  test("updating an income can set and clear the client", () => {
+    expect(
+      updateIncomeInputSchema.parse({
+        inco_id: MOVEMENT_ID,
+        inco_clie_id: CLIENT_ID,
+      }).inco_clie_id,
+    ).toBe(CLIENT_ID);
+    expect(
+      updateIncomeInputSchema.parse({
+        inco_id: MOVEMENT_ID,
+        inco_clie_id: null,
+      }).inco_clie_id,
+    ).toBeNull();
+  });
+
+  test("updating an expense without the field does not touch the client", () => {
+    const parsed = updateExpenseInputSchema.parse({
+      expe_id: MOVEMENT_ID,
+      expe_amount: "10",
+    });
+    expect(parsed.expe_clie_id).toBeUndefined();
+  });
+
+  test("updating an expense can set and clear the client", () => {
+    expect(
+      updateExpenseInputSchema.parse({
+        expe_id: MOVEMENT_ID,
+        expe_clie_id: CLIENT_ID,
+      }).expe_clie_id,
+    ).toBe(CLIENT_ID);
+    expect(
+      updateExpenseInputSchema.parse({
+        expe_id: MOVEMENT_ID,
+        expe_clie_id: null,
+      }).expe_clie_id,
+    ).toBeNull();
+  });
+
+  test("the wire of an income carries the client field", () => {
+    const wire = {
+      inco_id: MOVEMENT_ID,
+      inco_account_id: ACCOUNT_ID,
+      inco_amount: "10.0000",
+      inco_currency_id: CURRENCY_ID,
+      inco_description: null,
+      inco_category: null,
+      inco_date: "2024-01-15",
+      inco_clie_id: null,
+      inco_created_at: new Date(),
+      inco_updated_at: new Date(),
+    };
+    expect(incomeSchema.parse(wire).inco_clie_id).toBeNull();
+    expect(
+      incomeSchema.parse({ ...wire, inco_clie_id: CLIENT_ID }).inco_clie_id,
+    ).toBe(CLIENT_ID);
+    expect(incomeSchema.safeParse({ ...wire, inco_clie_id: "acme" }).success).toBe(
+      false,
+    );
+    const withoutField: Record<string, unknown> = { ...wire };
+    delete withoutField.inco_clie_id;
+    expect(incomeSchema.safeParse(withoutField).success).toBe(false);
+  });
+
+  test("the wire of an expense carries the client field", () => {
+    const wire = {
+      expe_id: MOVEMENT_ID,
+      expe_account_id: ACCOUNT_ID,
+      expe_amount: "10.0000",
+      expe_currency_id: CURRENCY_ID,
+      expe_description: null,
+      expe_category: null,
+      expe_date: "2024-01-15",
+      expe_receipt_url: null,
+      expe_clie_id: null,
+      expe_created_at: new Date(),
+      expe_updated_at: new Date(),
+    };
+    expect(expenseSchema.parse(wire).expe_clie_id).toBeNull();
+    expect(
+      expenseSchema.parse({ ...wire, expe_clie_id: CLIENT_ID }).expe_clie_id,
+    ).toBe(CLIENT_ID);
+    expect(expenseSchema.safeParse({ ...wire, expe_clie_id: "acme" }).success).toBe(
+      false,
+    );
+    const withoutField: Record<string, unknown> = { ...wire };
+    delete withoutField.expe_clie_id;
+    expect(expenseSchema.safeParse(withoutField).success).toBe(false);
   });
 });

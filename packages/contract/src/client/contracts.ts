@@ -80,9 +80,12 @@ export const removeClientInputSchema = z.object({
  * What a client is attached to.
  *
  * The PRD requires that deleting a client with tasks or movements asks
- * for an explicit confirmation that LISTS the dependencies. The DB only
- * links clients to tasks (`task_clie_id`); income/expense/transfer have
- * no client column, so tasks are the only dependency there is.
+ * for an explicit confirmation that LISTS the dependencies. The DB links
+ * clients to tasks (`task_clie_id`), to projects (`proj_clie_id`) and to
+ * timer runs (`timr_clie_id`); since migration `015_movement_client`,
+ * income and expense carry an optional client (`inco_clie_id`,
+ * `expe_clie_id`, nullable and without a FK) and `transfer` carries none.
+ * The list below reports the tasks of the client.
  */
 export const clientDependencySchema = z.object({
   task_id: uuidSchema,

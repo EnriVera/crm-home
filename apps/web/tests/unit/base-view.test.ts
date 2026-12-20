@@ -111,6 +111,31 @@ describe("base-view", () => {
     expect(screen.getByTestId("baseview-grid-view")).toBeDefined();
   });
 
+  /**
+   * The toolbar is made of the shared molecules (T9, S1): the search field
+   * and the switcher are components, not markup that each screen repeats.
+   */
+  it("the search field is the shared one", () => {
+    render(Host);
+
+    const search = screen.getByPlaceholderText("Buscar…");
+    expect(search.className).toContain("h-8");
+    expect(search.className).toContain("rounded-md");
+  });
+
+  it("the switcher paints the focus ring of the repo", () => {
+    render(Host);
+
+    const button = screen.getByTestId("baseview-grid");
+    for (const token of [
+      "focus-visible:outline-2",
+      "focus-visible:outline-offset-2",
+      "focus-visible:outline-focus",
+    ]) {
+      expect(button.className, token).toContain(token);
+    }
+  });
+
   it("shows the skeleton while loading", () => {
     const Loading = defineComponent({
       setup: () => () =>

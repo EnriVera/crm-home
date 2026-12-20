@@ -98,7 +98,7 @@ function onSubmit() {
   >
     <div class="space-y-5">
       <div>
-        <label for="state-name" class="mb-1.5 block text-sm font-medium text-text">
+        <label for="state-name" class="mb-1.5 block text-sm font-medium text-text-primary">
           {{ t("config.drawer.name") }}
         </label>
         <input
@@ -106,19 +106,19 @@ function onSubmit() {
           v-model="name"
           type="text"
           required
-          class="h-10 w-full rounded-[var(--radius-sm)] border border-border bg-surface px-3 text-sm text-text outline-none transition-colors placeholder:text-text-2 focus:border-accent"
+          class="h-10 w-full rounded-[var(--radius-sm)] border border-rule bg-surface px-3 text-sm text-text-primary transition-colors placeholder:text-text-secondary focus:border-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
           :placeholder="t('config.drawer.nameStatePlaceholder')"
         />
       </div>
 
       <div>
-        <label for="state-position" class="mb-1.5 block text-sm font-medium text-text">
+        <label for="state-position" class="mb-1.5 block text-sm font-medium text-text-primary">
           {{ t("config.drawer.position") }}
         </label>
         <select
           id="state-position"
           v-model.number="position"
-          class="h-10 w-full rounded-[var(--radius-sm)] border border-border bg-surface px-3 text-sm text-text outline-none transition-colors focus:border-accent"
+          class="h-10 w-full rounded-[var(--radius-sm)] border border-rule bg-surface px-3 text-sm text-text-primary transition-colors focus:border-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
           data-testid="state-position"
         >
           <option

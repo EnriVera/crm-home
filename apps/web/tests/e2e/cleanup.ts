@@ -101,24 +101,84 @@ const DELETES: { table: string; where: string }[] = [
   { table: '"user"', where: "user_email LIKE $1" },
 ];
 
+export interface CleanupReport {
+  prefix: string;
+  ok: boolean;
+  deletedRows: number;
+  error?: string;
+}
+
 /**
- * Borra los usuarios `e2e-*` y todo lo que cuelga de ellos.
+ * Borra los usuarios `<prefix>-*` y todo lo que cuelga de ellos.
+ *
+ * El prefijo es un parámetro porque el smoke de Playwright no es el único que
+ * crea usuarios: las cintas de moli (`moli-*`) también, y la limpieza tiene
+ * que poder alcanzarlas sin tocar las filas del otro.
  *
  * No lanza: si la base no está disponible, el test ya falló antes por otra
- * razón y un error de limpieza taparía el diagnóstico real.
+ * razón y un error de limpieza taparía el diagnóstico real. Devuelve qué pasó
+ * para que quien la corra a mano pueda reportar el fallo y salir distinto de 0.
  */
-export async function cleanupE2eData(): Promise<void> {
+export async function cleanupE2eData(
+  prefix: string = E2E_EMAIL_PREFIX,
+): Promise<CleanupReport> {
+  const report: CleanupReport = { prefix, ok: false, deletedRows: 0 };
   const client = new Client({ connectionString: DATABASE_URL });
   try {
     await client.connect();
     for (const { table, where } of DELETES) {
-      await client.query(`DELETE FROM ${table} WHERE ${where}`, [
-        `${E2E_EMAIL_PREFIX}-%`,
+      const result = await client.query(`DELETE FROM ${table} WHERE ${where}`, [
+        `${prefix}-%`,
       ]);
+      report.deletedRows += result.rowCount ?? 0;
     }
+    report.ok = true;
   } catch (error) {
+    report.error = error instanceof Error ? error.message : String(error);
     console.warn("[e2e] no se pudo limpiar la base:", error);
   } finally {
     await client.end().catch(() => undefined);
   }
+  return report;
+}
+
+// Se puede correr a mano para limpiar lo que dejó una corrida de cintas:
+//   bun apps/web/tests/e2e/cleanup.ts --prefix moli
+if (import.meta.main) {
+  const args = process.argv.slice(2);
+  let prefix = E2E_EMAIL_PREFIX;
+  for (let i = 0; i < args.length; i += 1) {
+    const arg = args[i]!;
+    if (arg === "--help" || arg === "-h") {
+      console.log("usage: cleanup.ts [--prefix <prefix>]");
+      process.exit(0);
+    }
+    if (arg === "--prefix") {
+      const value = args[i + 1];
+      if (value === undefined || value.length === 0 || value.startsWith("--")) {
+        console.error("cleanup: --prefix needs a value");
+        process.exit(2);
+      }
+      prefix = value;
+      i += 1;
+      continue;
+    }
+    if (arg.startsWith("--prefix=")) {
+      const value = arg.slice("--prefix=".length);
+      if (value.length === 0) {
+        console.error("cleanup: --prefix needs a value");
+        process.exit(2);
+      }
+      prefix = value;
+      continue;
+    }
+    console.error(`cleanup: unknown argument ${arg}`);
+    process.exit(2);
+  }
+  const report = await cleanupE2eData(prefix);
+  if (!report.ok) {
+    console.error(`cleanup failed (${report.prefix}-*): ${report.error}`);
+    process.exit(1);
+  }
+  console.log(`cleanup ok (${report.prefix}-*): ${report.deletedRows} rows deleted`);
 }

@@ -77,6 +77,7 @@ export class KyselyExpenseRepository implements ExpenseRepository {
     currencyId: string;
     description: string | null;
     category: string | null;
+    clientId: string | null;
     date: string;
     receiptUrl: string | null;
   }) {
@@ -90,6 +91,7 @@ export class KyselyExpenseRepository implements ExpenseRepository {
         expe_currency_id: params.currencyId,
         expe_description: params.description,
         expe_category: params.category,
+        expe_clie_id: params.clientId,
         // El literal "YYYY-MM-DD" casteado a date: un Date (medianoche
         // UTC) se correría un día en las zonas horarias negativas.
         expe_date: sql<Date>`${params.date}::date`,
@@ -109,6 +111,7 @@ export class KyselyExpenseRepository implements ExpenseRepository {
     currencyId?: string;
     description?: string | null;
     category?: string | null;
+    clientId?: string | null;
     date?: string;
     receiptUrl?: string | null;
   }) {
@@ -118,6 +121,7 @@ export class KyselyExpenseRepository implements ExpenseRepository {
       expe_currency_id: string;
       expe_description: string | null;
       expe_category: string | null;
+      expe_clie_id: string | null;
       expe_date: Date | RawBuilder<Date>;
       expe_receipt_url: string | null;
       expe_updated_at: Date;
@@ -131,6 +135,8 @@ export class KyselyExpenseRepository implements ExpenseRepository {
       setValues.expe_description = params.description;
     if (params.category !== undefined)
       setValues.expe_category = params.category;
+    // undefined = no se toca; null = se le saca el cliente.
+    if (params.clientId !== undefined) setValues.expe_clie_id = params.clientId;
     if (params.date !== undefined)
       setValues.expe_date = sql<Date>`${params.date}::date`;
     if (params.receiptUrl !== undefined)

@@ -170,4 +170,63 @@ describe("edit-drawer", () => {
 
     expect(await screen.findByTestId("drawer-resize")).toBeDefined();
   });
+
+  /**
+   * F9 (T10, S1): the drawer stops floating.
+   *
+   * The panel was a rounded card with a shadow, sixteen pixels away from
+   * the edge of the window: the page under it stayed visible and the
+   * drawer read as a card over the page instead of a place you went to.
+   * The panel now goes edge to edge: no radius, no shadow, no margin.
+   */
+  describe("F9: el drawer va a ras y no flota", () => {
+    it("el panel no es una caja redondeada con sombra", async () => {
+      render(Host);
+      screen.getByText("open").click();
+
+      const panel = await screen.findByTestId("drawer-panel");
+
+      expect(panel.className).not.toContain("rounded-");
+      expect(panel.className).not.toContain("shadow-");
+    });
+
+    it("el panel llega al borde de la ventana", async () => {
+      render(Host);
+      screen.getByText("open").click();
+
+      const panel = await screen.findByTestId("drawer-panel");
+
+      expect(panel.className).toContain("inset-y-0");
+      expect(panel.className).toContain("right-0");
+      expect(panel.className).not.toContain("inset-y-4");
+      expect(panel.className).not.toContain("right-4");
+    });
+
+    it("el velo sale de un token y no de un color fijo", async () => {
+      render(Host);
+      screen.getByText("open").click();
+
+      const overlay = await screen.findByTestId("drawer-overlay");
+
+      // The veil paints the token of `tokens.css`: the class names it,
+      // there is no colour written in the markup.
+      expect(overlay.className).toContain("bg-scrim");
+      expect(overlay.className).not.toContain("bg-black");
+    });
+
+    it("el panel conserva su foco visible", async () => {
+      render(Host);
+      screen.getByText("open").click();
+
+      const panel = await screen.findByTestId("drawer-panel");
+
+      for (const token of [
+        "focus-visible:outline-2",
+        "focus-visible:outline-offset-2",
+        "focus-visible:outline-focus",
+      ]) {
+        expect(panel.className, token).toContain(token);
+      }
+    });
+  });
 });

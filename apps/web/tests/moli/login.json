@@ -1,0 +1,22 @@
+{
+  "name": "login-otp",
+  "freshSession": true,
+  "baseUrl": "http://localhost:5175",
+  "budgetMs": 8000,
+  "clickTimeoutMs": 400,
+  "vars": { "email": "$unique" },
+  "steps": [
+    { "id": "open-login", "do": "goto", "url": "/login" },
+    { "id": "email-field", "do": "expect", "selector": "input[name=email]" },
+    { "id": "type-email", "do": "fill", "selector": "input[name=email]", "value": "{{email}}" },
+    { "id": "send-code", "do": "click", "selector": "form button[type=submit]" },
+    { "id": "otp-screen", "do": "waitForUrl", "pattern": "/login-verification" },
+    { "id": "otp-cells", "do": "waitFor", "selector": "[data-testid=otp-cell-0]" },
+    { "id": "read-code", "do": "otp", "var": "code", "email": "{{email}}", "timeoutMs": 15000 },
+    { "id": "type-code", "do": "keys", "selector": "[data-testid=otp-cell-0]", "text": "{{code}}" },
+    { "id": "verify", "do": "click", "selector": "[data-testid=verify-code]" },
+    { "id": "dashboard-url", "do": "waitForUrl", "pattern": "/dashboard" },
+    { "id": "dashboard-empty", "do": "expect", "selector": "[data-testid=dashboard-empty]" },
+    { "id": "no-login-error", "do": "expectGone", "selector": "[data-testid=login-error]", "timeoutMs": 500 }
+  ]
+}

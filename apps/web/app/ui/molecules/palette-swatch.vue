@@ -102,7 +102,7 @@ const previewStyle = computed(() => {
     </span>
     <span
       class="flex items-center gap-1.5 px-0.5 text-xs"
-      :class="selected ? 'font-medium text-text' : 'text-text-secondary'"
+      :class="selected ? 'font-medium text-text-primary' : 'text-text-secondary'"
     >
       {{ label }}
       <span

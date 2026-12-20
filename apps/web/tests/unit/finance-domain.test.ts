@@ -81,7 +81,9 @@ describe("finance domain", () => {
       balance: 0,
       createdAt: new Date(),
     };
-    expect(accountColor(account)).toBe("#64748b");
-    expect(accountColor({ ...account, color: "#3b82f6" })).toBe("#3b82f6");
+    expect(accountColor(account)).toBe("var(--color-data-gray)");
+    expect(accountColor({ ...account, color: "#3b82f6" })).toBe(
+      "var(--color-data-blue)",
+    );
   });
 });

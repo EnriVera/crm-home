@@ -38,9 +38,9 @@ const GROUPS = [
   },
 ];
 
-function renderSidebar() {
+function renderSidebar(groups = GROUPS) {
   return render(AppSidebar, {
-    props: { groups: GROUPS },
+    props: { groups },
     global: {
       stubs: {
         // NuxtLink is a Nuxt component: outside the app there is no router,
@@ -221,5 +221,52 @@ describe("la barra lateral", () => {
     const grip = screen.getByTestId("sidebar-resize-grip");
     expect(grip.getAttribute("aria-hidden")).toBe("true");
     expect(grip.className).toContain("bg-text-secondary");
+  });
+});
+
+/**
+ * The sections of the navigation (F13, F22, T11).
+ *
+ * The navigation carried nine entries and eight of them are a screen of
+ * the product. The ninth one, "/tasks-config", is a route that only
+ * redirects to the "Estados" tab of /config: the same place twice, so it
+ * is not a section of its own.
+ */
+const NINE_GROUPS = [
+  {
+    label: "General",
+    items: [
+      { label: "Panel", to: "/dashboard", icon: PhSquaresFour },
+      { label: "Tareas", to: "/tasks", icon: PhCheckSquare },
+      { label: "Timer", to: "/time", icon: PhCheckSquare },
+      { label: "Clientes", to: "/clients", icon: PhCheckSquare },
+    ],
+  },
+  {
+    label: "Finanzas",
+    items: [
+      { label: "Ingresos", to: "/incomes", icon: PhCheckSquare },
+      { label: "Gastos", to: "/expenses", icon: PhCheckSquare },
+      { label: "Transferencias", to: "/transfers", icon: PhCheckSquare },
+    ],
+  },
+  {
+    label: "Sistema",
+    items: [
+      { label: "Configuración de tareas", to: "/tasks-config", icon: PhCheckSquare },
+      { label: "Configuración", to: "/config", icon: PhCheckSquare },
+    ],
+  },
+];
+
+describe("las secciones de la navegación", () => {
+  it("muestra ocho entradas: la que solo redirige no es una sección", () => {
+    renderSidebar(NINE_GROUPS);
+
+    const links = screen.getAllByRole("link");
+    expect(links).toHaveLength(8);
+    expect(links.map((link) => link.getAttribute("href"))).not.toContain(
+      "/tasks-config",
+    );
   });
 });

@@ -3,6 +3,7 @@ import type {
   AccountRow,
 } from "../../domain/ports/account-repository";
 import type { CurrencyRepository } from "../../domain/ports/currency-repository";
+import type { ClientRepository } from "../../domain/ports/client-repository";
 
 export interface FinanceValidationDependencies {
   accountRepository: AccountRepository;
@@ -48,6 +49,26 @@ export async function assertOwnedAccount(
     throw invalid("account does not belong to the user");
   }
   return account;
+}
+
+/**
+ * Valida que el cliente sea DEL USUARIO. La columna no tiene FK (D10), y un
+ * cliente ajeno y uno que no existe dan el mismo error: así no se filtra qué
+ * ids existen. `null`/`undefined` es "sin cliente" y es válido.
+ */
+export async function assertOwnedClient(
+  deps: { clientRepository: ClientRepository },
+  input: { userId: string; clientId: string | null | undefined },
+  invalid: (message: string) => Error,
+): Promise<void> {
+  if (input.clientId === null || input.clientId === undefined) return;
+  const client = await deps.clientRepository.findById({
+    userId: input.userId,
+    clientId: input.clientId,
+  });
+  if (!client) {
+    throw invalid("client does not belong to the user");
+  }
 }
 
 /**

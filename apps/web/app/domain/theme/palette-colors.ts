@@ -49,7 +49,7 @@ export const PALETTE_PREVIEWS: Record<
       selected: "oklch(0.935 0 0)",
       textPrimary: "oklch(0.18 0 0)",
       textSecondary: "oklch(0.45 0 0)",
-      primary: "oklch(0.5023 0.1371 150.07)",
+      primary: "#166534",
     },
     dark: {
       background: "oklch(0.185 0 0)",
@@ -67,7 +67,7 @@ export const PALETTE_PREVIEWS: Record<
       selected: "#d8dee9",
       textPrimary: "#2e3440",
       textSecondary: "#4c566a",
-      primary: "oklch(0.4831 0.1048 136.09)",
+      primary: "#166534",
     },
     dark: {
       background: "#2e3440",
@@ -75,7 +75,7 @@ export const PALETTE_PREVIEWS: Record<
       selected: "#434c5e",
       textPrimary: "#eceff4",
       textSecondary: "#c0c7d4",
-      primary: "#a3be8c",
+      primary: "#22c55e",
     },
   },
   catppuccin: {
@@ -85,7 +85,7 @@ export const PALETTE_PREVIEWS: Record<
       selected: "#dce0e8",
       textPrimary: "#4c4f69",
       textSecondary: "#5c5f77",
-      primary: "oklch(0.4834 0.1489 140.61)",
+      primary: "#166534",
     },
     dark: {
       background: "#1e1e2e",
@@ -93,7 +93,7 @@ export const PALETTE_PREVIEWS: Record<
       selected: "#45475a",
       textPrimary: "#cdd6f4",
       textSecondary: "oklch(0.7844 0.0396 273.93)",
-      primary: "#a6e3a1",
+      primary: "#22c55e",
     },
   },
   gruvbox: {
@@ -103,7 +103,7 @@ export const PALETTE_PREVIEWS: Record<
       selected: "#ebdbb2",
       textPrimary: "#3c3836",
       textSecondary: "#5f554d",
-      primary: "#66620c",
+      primary: "#166534",
     },
     dark: {
       background: "#282828",
@@ -111,7 +111,7 @@ export const PALETTE_PREVIEWS: Record<
       selected: "#504945",
       textPrimary: "#ebdbb2",
       textSecondary: "oklch(0.793 0.041 82.28)",
-      primary: "#b8bb26",
+      primary: "#22c55e",
     },
   },
   solarized: {
@@ -121,7 +121,7 @@ export const PALETTE_PREVIEWS: Record<
       selected: "#e6dfc8",
       textPrimary: "#073642",
       textSecondary: "#4f6369",
-      primary: "#586800",
+      primary: "#166534",
     },
     dark: {
       background: "#002b36",
@@ -129,7 +129,7 @@ export const PALETTE_PREVIEWS: Record<
       selected: "#0d4552",
       textPrimary: "#eee8d5",
       textSecondary: "#a3b1b1",
-      primary: "#859900",
+      primary: "#22c55e",
     },
   },
   tokyo: {
@@ -139,7 +139,7 @@ export const PALETTE_PREVIEWS: Record<
       selected: "#d0d3de",
       textPrimary: "#343b58",
       textSecondary: "#565a6e",
-      primary: "oklch(0.4574 0.1244 134.5)",
+      primary: "#166534",
     },
     dark: {
       background: "#1a1b26",
@@ -147,7 +147,7 @@ export const PALETTE_PREVIEWS: Record<
       selected: "#2f3549",
       textPrimary: "#c0caf5",
       textSecondary: "#9aa5ce",
-      primary: "#9ece6a",
+      primary: "#22c55e",
     },
   },
   one: {
@@ -157,7 +157,7 @@ export const PALETTE_PREVIEWS: Record<
       selected: "#e5e5e6",
       textPrimary: "#383a42",
       textSecondary: "#5c5f69",
-      primary: "oklch(0.4955 0.1177 143.41)",
+      primary: "#166534",
     },
     dark: {
       background: "#282c34",
@@ -165,7 +165,7 @@ export const PALETTE_PREVIEWS: Record<
       selected: "#3a404b",
       textPrimary: "#d7dae0",
       textSecondary: "oklch(0.7455 0.0199 265.94)",
-      primary: "#98c379",
+      primary: "#22c55e",
     },
   },
 };

@@ -48,8 +48,15 @@ A diferencia de las herramientas puntuales que el usuario combina hoy, CRM-HOME 
 Vinculantes por decisión del usuario (PRD §9):
 
 - Diseño **minimalista**: mucho aire, una acción primaria por pantalla, sin ornamento.
-- **Color primario verde**, definido como token semántico con valores por tema (referencia `#16a34a` claro / `#22c55e` oscuro).
-- **Tipografía Poppins** (`@fontsource/poppins`, pesos 400/500/600/700).
+- **Color primario verde**, definido como token semántico con valores por tema (referencia `#166534` claro / `#22c55e` oscuro).
+- **Tipografía Inter** (`@fontsource-variable/inter`, self-hosted). El compromiso
+  original nombraba Poppins (`@fontsource/poppins`, pesos 400/500/600/700) y se corrige
+  acá: a 11-14 px, el tamaño de casi toda esta app, Poppins es geométrica y ancha, y en
+  tablas densas eso se paga en ancho de columna y en lectura de cifras. El código es la
+  fuente de verdad: `apps/web/app/assets/css/main.css` importa
+  `@fontsource-variable/inter` y `apps/web/app/assets/css/tokens.css` declara
+  `--font-family: "Inter Variable", ui-sans-serif, system-ui, sans-serif`. La decisión
+  queda registrada en `odd/tasks/linear-rize-redesign.md` (D3).
 - **Modo oscuro** soportado en toda la app, configurable en Config → apariencia.
 
 ## Evidence on Hand

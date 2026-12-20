@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { PhCheck } from "~/shared/vendor/icons";
+import AppLogomark from "~/ui/molecules/app-logomark.vue";
 
 const { t } = useI18n();
 
@@ -20,11 +21,7 @@ const highlights = ["brand.task", "brand.timer", "brand.finance"];
       <div class="grid w-full max-w-5xl items-center gap-12 md:grid-cols-2">
         <section class="hidden md:block">
           <div class="flex items-center gap-2.5">
-            <span
-              class="flex h-9 w-9 items-center justify-center rounded-md bg-fill text-sm font-bold text-text-primary"
-            >
-              C
-            </span>
+            <AppLogomark :size="32" class="text-primary-text" />
             <span class="text-sm font-semibold text-text-primary">{{ t('app.name') }}</span>
           </div>
 

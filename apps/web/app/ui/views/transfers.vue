@@ -3,10 +3,15 @@ import { computed, onMounted, ref } from "vue";
 import { PhPencilSimple, PhPlus } from "~/shared/vendor/icons";
 import { useRouteSearch } from "~/shared/composables/use-route-search";
 import { useTransfers } from "~/shared/composables/use-transfers";
+import { useAnnouncer } from "~/shared/composables/use-announcer";
+import { useToast } from "~/composables/use-toast";
 import { formatDateShort, formatMoney } from "~/domain/finance/entities";
 import BaseView from "~/ui/organisms/base-view.vue";
 import AccountIcon from "~/ui/molecules/account-icon.vue";
+import Button from "~/ui/molecules/button.vue";
 import ConfigDeleteAction from "~/ui/molecules/config-delete-action.vue";
+import RecordList from "~/ui/molecules/record-list.vue";
+import RecordRow from "~/ui/molecules/record-row.vue";
 import AccountDrawer from "~/ui/organisms/finance-drawers/account-drawer.vue";
 import TransferDrawer from "~/ui/organisms/finance-drawers/transfer-drawer.vue";
 
@@ -17,7 +22,13 @@ import TransferDrawer from "~/ui/organisms/finance-drawers/transfer-drawer.vue";
  * ESTADO; el wire no tiene columna de estado (la tabla `transfer` sólo
  * tiene cuentas, monto, moneda, descripción y fecha), así que la pantalla
  * muestra lo que la API trae.
+ *
+ * La lista está dibujada con el vocabulario compartido (T9, S1): la fila,
+ * el hover, el espaciado y el foco son de `record-row.vue`.
  */
+
+/** Las columnas de la lista: las mismas del encabezado y de las filas. */
+const COLUMNS = "grid-cols-[6rem_1fr_10rem_7rem_2rem]";
 const { t } = useI18n();
 const { params, set } = useRouteSearch("transfers");
 const {
@@ -45,6 +56,10 @@ const {
 
 const saving = ref(false);
 const drawerError = ref<string | null>(null);
+const { success: toastSuccess, error: toastError } = useToast();
+// The inline errors of an open drawer have no toast: the live region is
+// their channel (one channel per message).
+const { announce } = useAnnouncer();
 const accountDrawerOpen = ref(false);
 
 const drawerOpen = computed(
@@ -92,12 +107,15 @@ async function submitTransfer(values: {
   try {
     if (editingTransfer.value) {
       await edit({ id: editingTransfer.value.id, ...values });
+      toastSuccess(t("feedback.transfer.updated"));
     } else {
       await add(values);
+      toastSuccess(t("feedback.transfer.created"));
     }
     await closeDrawer();
   } catch {
     drawerError.value = "transfers.saveError";
+    announce(t("transfers.saveError"), { politeness: "assertive" });
   } finally {
     saving.value = false;
   }
@@ -123,6 +141,7 @@ async function submitAccount(values: {
     accountDrawerOpen.value = false;
   } catch {
     drawerError.value = "accounts.saveError";
+    announce(t("accounts.saveError"), { politeness: "assertive" });
   } finally {
     saving.value = false;
   }
@@ -132,8 +151,12 @@ async function remove(id: string) {
   drawerError.value = null;
   try {
     await deleteTransfer(id);
+    toastSuccess(t("feedback.transfer.deleted"));
   } catch {
-    drawerError.value = "transfers.deleteError";
+    // The delete fires from the list, with the drawer closed: the error
+    // used to land on a drawer nobody could see, so the toast is the only
+    // channel it has.
+    toastError(t("feedback.transfer.deleteError"));
   }
 }
 
@@ -146,10 +169,10 @@ onMounted(async () => {
   <section class="mx-auto w-full max-w-5xl">
     <header class="flex flex-wrap items-start justify-between gap-4">
       <div>
-        <h1 class="text-2xl font-semibold tracking-tight text-text">
+        <h1 class="text-2xl font-semibold tracking-tight text-text-primary">
           {{ t("transfers.title") }}
         </h1>
-        <p class="mt-1 text-sm text-text-2">{{ t("transfers.subtitle") }}</p>
+        <p class="mt-1 text-sm text-text-secondary">{{ t("transfers.subtitle") }}</p>
       </div>
       <!--
         The one invitation of the screen. It lives in the header because
@@ -158,15 +181,10 @@ onMounted(async () => {
         with a dashed tile: two entrances to the same action is one too
         many.
       -->
-      <button
-        type="button"
-        class="inline-flex items-center gap-2 rounded-full bg-accent px-4 py-2.5 text-sm font-semibold text-accent-fg transition-colors hover:bg-accent-hover"
-        data-testid="transfers-new"
-        @click="openCreate"
-      >
+      <Button variant="primary" data-testid="transfers-new" @click="openCreate">
         <PhPlus :size="16" weight="bold" />
         {{ t("transfers.new") }}
-      </button>
+      </Button>
     </header>
 
     <p v-if="error" class="mt-4 text-sm text-error" data-testid="transfers-error">
@@ -174,36 +192,36 @@ onMounted(async () => {
     </p>
 
     <div class="mt-5 grid gap-4 sm:grid-cols-3">
-      <article class="rounded-[var(--radius)] border border-border bg-surface p-5">
-        <p class="text-xs font-medium uppercase tracking-wide text-text-2">
+      <article class="rounded-[var(--radius)] border border-rule bg-surface p-5">
+        <p class="text-xs font-medium uppercase tracking-wide text-text-secondary">
           {{ t("transfers.cards.monthTotal") }}
         </p>
-        <p class="mt-2 text-2xl font-semibold tabular-nums text-text">
+        <p class="mt-2 text-2xl font-semibold tabular-nums text-text-primary">
           {{ formatMoney(monthTotal, currencySymbol) }}
         </p>
-        <p class="mt-1 text-xs text-text-2">
+        <p class="mt-1 text-xs text-text-secondary">
           {{ t("transfers.cards.monthTotalHint", { count: monthCount }) }}
         </p>
       </article>
-      <article class="rounded-[var(--radius)] border border-border bg-surface p-5">
-        <p class="text-xs font-medium uppercase tracking-wide text-text-2">
+      <article class="rounded-[var(--radius)] border border-rule bg-surface p-5">
+        <p class="text-xs font-medium uppercase tracking-wide text-text-secondary">
           {{ t("transfers.cards.accounts") }}
         </p>
-        <p class="mt-2 text-2xl font-semibold tabular-nums text-text">
+        <p class="mt-2 text-2xl font-semibold tabular-nums text-text-primary">
           {{ accounts.length }}
         </p>
-        <p class="mt-1 text-xs text-text-2">
+        <p class="mt-1 text-xs text-text-secondary">
           {{ t("transfers.cards.accountsHint", { count: accounts.length }) }}
         </p>
       </article>
-      <article class="rounded-[var(--radius)] border border-border bg-surface p-5">
-        <p class="text-xs font-medium uppercase tracking-wide text-text-2">
+      <article class="rounded-[var(--radius)] border border-rule bg-surface p-5">
+        <p class="text-xs font-medium uppercase tracking-wide text-text-secondary">
           {{ t("transfers.cards.lastTransfer") }}
         </p>
-        <p class="mt-2 text-2xl font-semibold tabular-nums text-text">
+        <p class="mt-2 text-2xl font-semibold tabular-nums text-text-primary">
           {{ lastTransfer ? formatDateShort(lastTransfer.date) : "—" }}
         </p>
-        <p class="mt-1 truncate text-xs text-text-2">
+        <p class="mt-1 truncate text-xs text-text-secondary">
           <template v-if="lastTransfer">
             {{ accountName(lastTransfer.fromAccountId) ?? "—" }} →
             {{ accountName(lastTransfer.toAccountId) ?? "—" }}
@@ -225,24 +243,24 @@ onMounted(async () => {
           <article
             v-for="transfer in visibleTransfers"
             :key="transfer.id"
-            class="flex flex-col rounded-[var(--radius)] border border-border bg-surface p-5"
+            class="flex flex-col rounded-[var(--radius)] border border-rule bg-surface p-5"
             data-testid="transfer-card"
           >
             <div class="flex items-start justify-between gap-2">
               <div class="min-w-0">
-                <p class="truncate text-sm font-medium text-text">
+                <p class="truncate text-sm font-medium text-text-primary">
                   {{ transfer.description ?? t("transfers.noNote") }}
                 </p>
-                <p class="mt-1 truncate text-xs text-text-2">
+                <p class="mt-1 truncate text-xs text-text-secondary">
                   {{ formatDateShort(transfer.date) }}
                 </p>
               </div>
-              <p class="shrink-0 text-sm font-semibold tabular-nums text-text">
+              <p class="shrink-0 text-sm font-semibold tabular-nums text-text-primary">
                 {{ formatMoney(transfer.amount, symbolOf(transfer.currencyId)) }}
               </p>
             </div>
             <div class="mt-3 flex items-center justify-between gap-2">
-              <span class="flex min-w-0 items-center gap-1.5 text-xs text-text-2">
+              <span class="flex min-w-0 items-center gap-1.5 text-xs text-text-secondary">
                 <AccountIcon
                   :icon="accountIconOf(transfer.fromAccountId)"
                   :color="accountColorOf(transfer.fromAccountId)"
@@ -262,14 +280,14 @@ onMounted(async () => {
                 </span>
               </span>
               <div class="flex shrink-0 items-center gap-1">
-                <button
-                  type="button"
-                  class="rounded p-1 text-text-2 transition-colors hover:bg-surface-2 hover:text-text"
+                <Button
+                  variant="ghost"
+                  size="icon"
                   :aria-label="t('transfers.drawer.editTitle')"
                   @click="openEdit(transfer.id)"
                 >
                   <PhPencilSimple :size="15" weight="regular" aria-hidden="true" />
-                </button>
+                </Button>
                 <ConfigDeleteAction
                   :delete-label="t('transfers.delete')"
                   :delete-confirm="t('transfers.deleteConfirm')"
@@ -284,77 +302,71 @@ onMounted(async () => {
       </template>
 
       <template #list>
-        <div
-          class="overflow-hidden rounded-[var(--radius)] border border-border bg-surface"
-        >
-          <div
-            class="grid grid-cols-[6rem_1fr_10rem_7rem_2rem] items-center gap-3 border-b border-border px-4 py-2 text-xs font-medium uppercase tracking-wide text-text-2"
-          >
+        <RecordList :columns="COLUMNS">
+          <template #header>
             <span>{{ t("transfers.columns.date") }}</span>
             <span>{{ t("transfers.columns.route") }}</span>
             <span>{{ t("transfers.columns.note") }}</span>
             <span class="text-right">{{ t("transfers.columns.amount") }}</span>
             <span></span>
-          </div>
-          <ul class="divide-y divide-border">
-            <li
-              v-for="transfer in visibleTransfers"
-              :key="transfer.id"
-              class="grid grid-cols-[6rem_1fr_10rem_7rem_2rem] items-center gap-3 px-4 py-3"
-              data-testid="transfer-row"
-            >
-              <span class="text-sm text-text-2">{{ formatDateShort(transfer.date) }}</span>
-              <span class="flex min-w-0 items-center gap-1.5 text-sm text-text">
-                <AccountIcon
-                  :icon="accountIconOf(transfer.fromAccountId)"
-                  :color="accountColorOf(transfer.fromAccountId)"
-                  size="sm"
-                />
-                <span class="truncate">
-                  {{ accountName(transfer.fromAccountId) ?? "—" }}
-                </span>
-                <span class="text-text-2" aria-hidden="true">→</span>
-                <AccountIcon
-                  :icon="accountIconOf(transfer.toAccountId)"
-                  :color="accountColorOf(transfer.toAccountId)"
-                  size="sm"
-                />
-                <span class="truncate">
-                  {{ accountName(transfer.toAccountId) ?? "—" }}
-                </span>
+          </template>
+          <RecordRow
+            v-for="transfer in visibleTransfers"
+            :key="transfer.id"
+            :columns="COLUMNS"
+            data-testid="transfer-row"
+          >
+            <span class="text-sm text-text-secondary">{{ formatDateShort(transfer.date) }}</span>
+            <span class="flex min-w-0 items-center gap-1.5 text-sm text-text-primary">
+              <AccountIcon
+                :icon="accountIconOf(transfer.fromAccountId)"
+                :color="accountColorOf(transfer.fromAccountId)"
+                size="sm"
+              />
+              <span class="truncate">
+                {{ accountName(transfer.fromAccountId) ?? "—" }}
               </span>
-              <span class="truncate text-sm text-text-2">
-                {{ transfer.description ?? t("transfers.noNote") }}
+              <span class="text-text-secondary" aria-hidden="true">→</span>
+              <AccountIcon
+                :icon="accountIconOf(transfer.toAccountId)"
+                :color="accountColorOf(transfer.toAccountId)"
+                size="sm"
+              />
+              <span class="truncate">
+                {{ accountName(transfer.toAccountId) ?? "—" }}
               </span>
-              <span class="text-right text-sm font-semibold tabular-nums text-text">
-                {{ formatMoney(transfer.amount, symbolOf(transfer.currencyId)) }}
-              </span>
-              <span class="flex justify-end gap-1">
-                <button
-                  type="button"
-                  class="rounded p-1 text-text-2 transition-colors hover:bg-surface-2 hover:text-text"
-                  :aria-label="t('transfers.drawer.editTitle')"
-                  @click="openEdit(transfer.id)"
-                >
-                  <PhPencilSimple :size="15" weight="regular" aria-hidden="true" />
-                </button>
-                <ConfigDeleteAction
-                  :delete-label="t('transfers.delete')"
-                  :delete-confirm="t('transfers.deleteConfirm')"
-                  :confirm-label="t('transfers.deleteConfirmYes')"
-                  :cancel-label="t('config.drawer.cancel')"
-                  @remove="remove(transfer.id)"
-                />
-              </span>
-            </li>
-          </ul>
-        </div>
+            </span>
+            <span class="truncate text-sm text-text-secondary">
+              {{ transfer.description ?? t("transfers.noNote") }}
+            </span>
+            <span class="text-right text-sm font-semibold tabular-nums text-text-primary">
+              {{ formatMoney(transfer.amount, symbolOf(transfer.currencyId)) }}
+            </span>
+            <span class="flex justify-end gap-1">
+              <Button
+                variant="ghost"
+                size="icon"
+                :aria-label="t('transfers.drawer.editTitle')"
+                @click="openEdit(transfer.id)"
+              >
+                <PhPencilSimple :size="15" weight="regular" aria-hidden="true" />
+              </Button>
+              <ConfigDeleteAction
+                :delete-label="t('transfers.delete')"
+                :delete-confirm="t('transfers.deleteConfirm')"
+                :confirm-label="t('transfers.deleteConfirmYes')"
+                :cancel-label="t('config.drawer.cancel')"
+                @remove="remove(transfer.id)"
+              />
+            </span>
+          </RecordRow>
+        </RecordList>
       </template>
 
       <template #empty>
         <p
           v-if="visibleTransfers.length === 0"
-          class="rounded-[var(--radius)] border border-dashed border-border px-4 py-10 text-center text-sm text-text-2"
+          class="rounded-[var(--radius)] border border-dashed border-rule px-4 py-10 text-center text-sm text-text-secondary"
           data-testid="transfers-empty"
         >
           {{ t("transfers.empty") }}

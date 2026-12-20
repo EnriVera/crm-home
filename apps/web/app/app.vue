@@ -9,6 +9,7 @@ import { Toaster } from '~/shared/vendor/toast'
 
 const route = useRoute()
 const theme = useThemeStore()
+const { t } = useI18n()
 
 const layouts: Record<string, Component> = {
   default: markRaw(DefaultLayout),
@@ -34,7 +35,9 @@ watch(isPublicPage, (publicPage) => theme.setPublicPage(publicPage))
 
 <template>
   <div>
-    <Toaster />
+    <!-- The accessible name of the live region of the toasts: the library
+         ships the English "Notifications" and the product speaks Spanish. -->
+    <Toaster :container-aria-label="t('feedback.containerLabel')" />
     <!-- With `pages: false` there is no pages module, so each layout renders the
          matched view itself through RouterView (PRD-v4 §12.3). -->
     <component :is="layout" />

@@ -71,7 +71,7 @@ function formatSlice(seconds: number): string {
           :cy="SIZE / 2"
           :r="RADIUS"
           fill="none"
-          stroke="var(--color-surface-2)"
+          stroke="var(--color-zone)"
           :stroke-width="STROKE"
         />
         <circle
@@ -90,7 +90,7 @@ function formatSlice(seconds: number): string {
         />
       </svg>
       <span
-        class="absolute inset-0 grid place-items-center text-center text-sm font-semibold tabular-nums text-text"
+        class="absolute inset-0 grid place-items-center text-center text-sm font-semibold tabular-nums text-text-primary"
         data-testid="donut-total"
       >
         {{ formatSlice(total) }}
@@ -109,14 +109,14 @@ function formatSlice(seconds: number): string {
           :style="{ backgroundColor: slice.color }"
           aria-hidden="true"
         />
-        <span class="min-w-0 flex-1 truncate text-text">{{ slice.label }}</span>
-        <span class="shrink-0 tabular-nums text-text-2">
+        <span class="min-w-0 flex-1 truncate text-text-primary">{{ slice.label }}</span>
+        <span class="shrink-0 tabular-nums text-text-secondary">
           {{ formatSlice(slice.seconds) }}
         </span>
       </li>
       <li
         v-if="slices.length === 0"
-        class="text-sm text-text-2"
+        class="text-sm text-text-secondary"
         data-testid="time-donut-empty"
       >
         {{ t("time.chart.empty") }}

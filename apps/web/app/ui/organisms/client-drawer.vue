@@ -1,6 +1,9 @@
 <script setup lang="ts">
 import { computed, ref, watch } from "vue";
 import type { Client, ClientDependencies } from "~/domain/client/entities";
+import type { Client360 } from "~/composables/use-client-360";
+import { formatMoney } from "~/domain/finance/entities";
+import { formatDuration } from "~/domain/time/entities";
 import EditDrawer from "~/ui/organisms/edit-drawer.vue";
 
 /**
@@ -31,6 +34,13 @@ const props = defineProps<{
   loadDependencies?: ((id: string) => Promise<ClientDependencies>) | undefined;
   /** Opens straight into the delete confirmation (from the card's trash). */
   startInDeleteConfirm?: boolean | undefined;
+  /**
+   * What the client has (T13): hours, tasks and money. `null` means the
+   * client has nothing yet, which is not the same as a row of zeros.
+   */
+  summary?: Client360 | null | undefined;
+  /** True when the history filled a page: the hours are a floor. */
+  summaryPartial?: boolean | undefined;
 }>();
 
 const emit = defineEmits<{
@@ -129,7 +139,7 @@ function confirmDelete() {
   >
     <!-- Delete confirmation: the dependencies are listed here. -->
     <div v-if="mode === 'confirm'" data-testid="client-delete-confirm">
-      <p class="text-sm text-text">
+      <p class="text-sm text-text-primary">
         {{
           dependencyTotal > 0
             ? t("clients.drawer.deleteWithDependencies", {
@@ -140,13 +150,13 @@ function confirmDelete() {
       </p>
       <ul
         v-if="dependencyList.length > 0"
-        class="mt-3 space-y-1 rounded-[var(--radius-sm)] border border-border bg-surface-2 p-3"
+        class="mt-3 space-y-1 rounded-[var(--radius-sm)] border border-rule bg-zone p-3"
         data-testid="client-dependencies"
       >
         <li
           v-for="dependency in dependencyList"
           :key="dependency.taskId"
-          class="text-sm text-text-2"
+          class="text-sm text-text-secondary"
         >
           {{ dependency.taskTitle }}
         </li>
@@ -163,7 +173,7 @@ function confirmDelete() {
     <!-- The fields. -->
     <div v-else class="space-y-5">
       <div>
-        <label for="client-name" class="mb-1.5 block text-sm font-medium text-text">
+        <label for="client-name" class="mb-1.5 block text-sm font-medium text-text-primary">
           {{ t("clients.drawer.name") }}
         </label>
         <input
@@ -171,44 +181,131 @@ function confirmDelete() {
           v-model="name"
           type="text"
           required
-          class="h-10 w-full rounded-[var(--radius-sm)] border border-border bg-surface px-3 text-sm text-text outline-none transition-colors placeholder:text-text-2 focus:border-accent"
+          class="h-10 w-full rounded-[var(--radius-sm)] border border-rule bg-surface px-3 text-sm text-text-primary transition-colors placeholder:text-text-secondary focus:border-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
           :placeholder="t('clients.drawer.namePlaceholder')"
         />
       </div>
 
       <div>
-        <label for="client-email" class="mb-1.5 block text-sm font-medium text-text">
+        <label for="client-email" class="mb-1.5 block text-sm font-medium text-text-primary">
           {{ t("clients.drawer.email") }}
         </label>
         <input
           id="client-email"
           v-model="email"
           type="email"
-          class="h-10 w-full rounded-[var(--radius-sm)] border border-border bg-surface px-3 text-sm text-text outline-none transition-colors placeholder:text-text-2 focus:border-accent"
+          class="h-10 w-full rounded-[var(--radius-sm)] border border-rule bg-surface px-3 text-sm text-text-primary transition-colors placeholder:text-text-secondary focus:border-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
           :placeholder="t('clients.drawer.emailPlaceholder')"
         />
       </div>
 
       <div>
-        <label for="client-phone" class="mb-1.5 block text-sm font-medium text-text">
+        <label for="client-phone" class="mb-1.5 block text-sm font-medium text-text-primary">
           {{ t("clients.drawer.phone") }}
         </label>
         <input
           id="client-phone"
           v-model="phone"
           type="tel"
-          class="h-10 w-full rounded-[var(--radius-sm)] border border-border bg-surface px-3 text-sm text-text outline-none transition-colors placeholder:text-text-2 focus:border-accent"
+          class="h-10 w-full rounded-[var(--radius-sm)] border border-rule bg-surface px-3 text-sm text-text-primary transition-colors placeholder:text-text-secondary focus:border-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
           :placeholder="t('clients.drawer.phonePlaceholder')"
         />
       </div>
+
+      <!--
+        What the client has (T13). A client with 40 hours and no revenue is
+        a different conversation from one with 2, so the drawer says it.
+      -->
+      <section
+        v-if="initial"
+        class="border-t border-rule pt-4"
+        data-testid="client-360-section"
+      >
+        <h3 class="text-sm font-medium text-text-primary">
+          {{ t("clients.drawer.summaryTitle") }}
+        </h3>
+
+        <div v-if="summary" data-testid="client-360-drawer">
+          <dl class="mt-2 grid grid-cols-3 gap-2">
+            <div>
+              <dt class="text-xs text-text-secondary">
+                {{ t("clients.drawer.summaryHours") }}
+              </dt>
+              <dd class="text-sm tabular-nums text-text-primary">
+                {{ formatDuration(summary.seconds) }}
+              </dd>
+            </div>
+            <div>
+              <dt class="text-xs text-text-secondary">
+                {{ t("clients.drawer.summarySessions") }}
+              </dt>
+              <dd class="text-sm tabular-nums text-text-primary">
+                {{ summary.sessions }}
+              </dd>
+            </div>
+            <div>
+              <dt class="text-xs text-text-secondary">
+                {{ t("clients.drawer.summaryTasks") }}
+              </dt>
+              <dd class="text-sm tabular-nums text-text-primary">
+                {{ summary.tasks.length }}
+              </dd>
+            </div>
+          </dl>
+
+          <ul v-if="summary.money.length > 0" class="mt-3 space-y-1">
+            <li
+              v-for="money in summary.money"
+              :key="money.currencyId"
+              class="text-sm text-text-secondary"
+            >
+              {{
+                t("clients.summary.income", {
+                  amount: formatMoney(money.income, money.symbol),
+                })
+              }}
+              ·
+              {{
+                t("clients.summary.expense", {
+                  amount: formatMoney(money.expense, money.symbol),
+                })
+              }}
+            </li>
+          </ul>
+
+          <ul v-if="summary.tasks.length > 0" class="mt-3 space-y-1">
+            <li
+              v-for="task in summary.tasks"
+              :key="task.id"
+              class="text-sm text-text-secondary"
+            >
+              {{ task.title }}
+            </li>
+          </ul>
+        </div>
+
+        <p
+          v-else
+          class="mt-2 text-sm text-text-secondary"
+          data-testid="client-360-drawer-empty"
+        >
+          {{ t("clients.drawer.summaryEmpty") }}
+        </p>
+
+        <p v-if="summaryPartial" class="mt-2 text-xs text-text-secondary">
+          {{ t("clients.drawer.summaryPartial") }}
+        </p>
+      </section>
     </div>
 
+    <!-- The buttons of the footer carry the ring of the repo (F43): a
+         keyboard user has to see the button it is on. -->
     <template v-if="initial" #footer="{ submitting: saving }">
       <!-- Delete confirmation footer. -->
       <template v-if="mode === 'confirm'">
         <button
           type="button"
-          class="mr-auto rounded-[var(--radius)] border border-border px-4 py-2 text-sm font-medium text-text transition-colors hover:bg-surface-2"
+          class="mr-auto rounded-[var(--radius)] border border-rule px-4 py-2 text-sm font-medium text-text-primary transition-colors hover:bg-zone focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
           data-testid="client-delete-cancel"
           @click="mode = 'form'"
         >
@@ -217,7 +314,7 @@ function confirmDelete() {
         <button
           type="button"
           :disabled="saving || loadingDependencies || dependenciesError"
-          class="rounded-[var(--radius)] bg-error px-4 py-2 text-sm font-semibold text-error-foreground transition-opacity hover:opacity-90 disabled:opacity-60"
+          class="rounded-[var(--radius)] bg-error px-4 py-2 text-sm font-semibold text-error-foreground transition-opacity hover:opacity-90 disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
           data-testid="client-delete-confirm-button"
           @click="confirmDelete"
         >
@@ -229,7 +326,7 @@ function confirmDelete() {
       <template v-else>
         <button
           type="button"
-          class="mr-auto rounded-[var(--radius)] border border-border px-4 py-2 text-sm font-medium text-error transition-colors hover:bg-surface-2"
+          class="mr-auto rounded-[var(--radius)] border border-rule px-4 py-2 text-sm font-medium text-error transition-colors hover:bg-zone focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
           data-testid="client-delete"
           @click="requestDelete"
         >
@@ -237,7 +334,7 @@ function confirmDelete() {
         </button>
         <button
           type="button"
-          class="rounded-[var(--radius)] border border-border px-4 py-2 text-sm font-medium text-text transition-colors hover:bg-surface-2"
+          class="rounded-[var(--radius)] border border-rule px-4 py-2 text-sm font-medium text-text-primary transition-colors hover:bg-zone focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
           @click="emit('close')"
         >
           {{ t("config.drawer.cancel") }}
@@ -245,7 +342,7 @@ function confirmDelete() {
         <button
           type="submit"
           :disabled="saving || !canSubmit"
-          class="rounded-[var(--radius)] bg-accent px-4 py-2 text-sm font-semibold text-accent-fg transition-colors hover:bg-accent-hover disabled:opacity-60"
+          class="rounded-[var(--radius)] bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary-hover disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
           data-testid="drawer-save"
         >
           {{ saving ? t("config.drawer.saving") : t("config.drawer.save") }}

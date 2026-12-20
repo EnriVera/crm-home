@@ -1,8 +1,12 @@
 import type { ExpenseRepository } from "../../domain/ports/expense-repository";
 import type { AccountRepository } from "../../domain/ports/account-repository";
 import type { CurrencyRepository } from "../../domain/ports/currency-repository";
+import type { ClientRepository } from "../../domain/ports/client-repository";
 import type { ExpenseRow } from "../../domain/types";
-import { validateMovementCurrencyChange } from "../shared/finance-validation";
+import {
+  assertOwnedClient,
+  validateMovementCurrencyChange,
+} from "../shared/finance-validation";
 import { normalizeAmount } from "../shared/money";
 import { ExpenseNotFound, InvalidExpenseInput } from "./errors";
 
@@ -14,6 +18,8 @@ export interface UpdateExpenseInput {
   currencyId?: string;
   description?: string | null;
   category?: string | null;
+  /** undefined = no se toca; null = se le saca el cliente. */
+  clientId?: string | null;
   date?: string;
   receiptUrl?: string | null;
 }
@@ -22,6 +28,7 @@ export interface UpdateExpenseDependencies {
   expenseRepository: ExpenseRepository;
   accountRepository: AccountRepository;
   currencyRepository: CurrencyRepository;
+  clientRepository: ClientRepository;
 }
 
 export class UpdateExpense {
@@ -76,6 +83,12 @@ export class UpdateExpense {
         (message) => new InvalidExpenseInput(message),
       );
     }
+
+    await assertOwnedClient(
+      this.deps,
+      { userId: input.userId, clientId: input.clientId },
+      (message) => new InvalidExpenseInput(message),
+    );
 
     try {
       return await this.deps.expenseRepository.update(input);

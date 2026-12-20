@@ -7,6 +7,7 @@ import type {
   Currency,
   CurrencyRepository,
 } from "../../domain/ports/currency-repository";
+import type { ClientRepository } from "../../domain/ports/client-repository";
 import type {
   IncomeRepository,
   IncomeRow,
@@ -73,6 +74,7 @@ function makeDeps(options: {
         accountId: params.accountId,
         description: params.description,
         category: params.category,
+        clientId: params.clientId,
         date: params.date,
         createdAt: new Date(),
         updatedAt: new Date(),
@@ -84,8 +86,15 @@ function makeDeps(options: {
     update: () => Promise.resolve(inserted[0]!),
     softDelete: () => Promise.resolve(inserted[0]!),
   };
+  // Como el repo real: el cliente se busca por user + id, y acá existe sólo "clie-1".
+  const clientRepository = {
+    findById: (params: { userId: string; clientId: string }) =>
+      Promise.resolve(
+        params.clientId === "clie-1" ? { id: "clie-1", userId: params.userId } : null,
+      ),
+  } as ClientRepository;
   return {
-    deps: { incomeRepository, accountRepository, currencyRepository },
+    deps: { incomeRepository, accountRepository, currencyRepository, clientRepository },
     inserted,
   };
 }
@@ -97,6 +106,7 @@ const INPUT = {
   currencyId: "curr-1",
   description: "Factura #1",
   category: null,
+  clientId: null,
   date: "2026-10-30",
 };
 
@@ -139,5 +149,19 @@ describe("CreateIncome", () => {
     await expect(useCase.execute(INPUT)).rejects.toBeInstanceOf(
       InvalidIncomeInput,
     );
+  });
+
+  test("pasa el cliente al repositorio cuando se lo mandan", async () => {
+    const useCase = new CreateIncome(deps);
+    const row = await useCase.execute({ ...INPUT, clientId: "clie-1" });
+    expect(inserted[0]?.clientId).toBe("clie-1");
+    expect(row.clientId).toBe("clie-1");
+  });
+
+  test("sin cliente guarda null y no es un error", async () => {
+    const useCase = new CreateIncome(deps);
+    const row = await useCase.execute({ ...INPUT, clientId: null });
+    expect(inserted[0]?.clientId).toBeNull();
+    expect(row.clientId).toBeNull();
   });
 });

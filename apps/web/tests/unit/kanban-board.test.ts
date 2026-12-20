@@ -1,9 +1,20 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
+import { nextTick } from "vue";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/vue";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { mount } from "@vue/test-utils";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import KanbanBoard from "~/ui/organisms/kanban-board.vue";
+import DragList from "~/shared/vendor/dnd/DragList.vue";
 import { tasksByColumn, type Task, type TaskColumn } from "~/domain/task/entities";
+
+const { announceMock } = await vi.hoisted(() => ({ announceMock: vi.fn() }));
+
+// The board announces a keyboard move in the live region of the app (the
+// one of T5): the test asserts what it says, not the DOM of the region.
+vi.mock("~/shared/composables/use-announcer", () => ({
+  useAnnouncer: () => ({ announce: announceMock }),
+}));
 
 /**
  * The board of /tasks (design audit 003, S6, S7 and S12).
@@ -25,6 +36,12 @@ import { tasksByColumn, type Task, type TaskColumn } from "~/domain/task/entitie
 const MESSAGES: Record<string, string> = {
   "tasks.emptyColumn": "Arrastrá una tarea acá",
   "tasks.addInColumn": "Agregar tarea en {name}",
+  "tasks.keyboard.moved": "{title} ahora está en {column}, posición {position} de {total}",
+  "tasks.keyboard.edge": "{title} ya está en el límite del tablero",
+  "shortcuts.kanban.up": "Subir la tarjeta dentro de la columna",
+  "shortcuts.kanban.down": "Bajar la tarjeta dentro de la columna",
+  "shortcuts.kanban.left": "Mover la tarjeta a la columna de la izquierda",
+  "shortcuts.kanban.right": "Mover la tarjeta a la columna de la derecha",
 };
 
 vi.stubGlobal("useI18n", () => ({
@@ -78,7 +95,15 @@ function source(): string {
   );
 }
 
+/** A keydown on the element, the way a focused card receives it. */
+function pressOn(element: Element, key: string) {
+  element.dispatchEvent(
+    new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true }),
+  );
+}
+
 describe("el tablero de tareas", () => {
+  beforeEach(() => announceMock.mockClear());
   afterEach(cleanup);
 
   it("muestra una columna por estado con su contador", () => {
@@ -169,6 +194,111 @@ describe("el tablero de tareas", () => {
     });
   });
 
+  describe("F4: el tablero se maneja con el teclado", () => {
+    it("cada tarjeta se alcanza con Tab", () => {
+      renderBoard([task("a", "s1", 1), task("b", "s2", 1)]);
+
+      const cards = screen.getAllByTestId("task-card");
+
+      expect(cards).toHaveLength(2);
+      for (const card of cards) {
+        expect(card.tagName).toBe("BUTTON");
+        expect(card.getAttribute("tabindex")).not.toBe("-1");
+      }
+    });
+
+    it("mueve la tarjeta a la columna de la derecha y lo anuncia", async () => {
+      const { emitted } = renderBoard([task("a", "s1", 1), task("b", "s2", 1)]);
+
+      pressOn(screen.getAllByTestId("task-card")[0]!, "ArrowRight");
+      await nextTick();
+
+      expect(emitted().move).toEqual([
+        [
+          {
+            id: "a",
+            targetStateId: "s2",
+            index: 0,
+            columnTasks: [expect.objectContaining({ id: "b" })],
+          },
+        ],
+      ]);
+      expect(announceMock).toHaveBeenCalledWith(
+        "Tarea a ahora está en En progreso, posición 1 de 2",
+      );
+    });
+
+    it("mueve la tarjeta a la columna de la izquierda", async () => {
+      const { emitted } = renderBoard([task("a", "s1", 1), task("b", "s2", 1)]);
+
+      pressOn(screen.getAllByTestId("task-card")[1]!, "ArrowLeft");
+      await nextTick();
+
+      expect(emitted().move).toEqual([
+        [
+          expect.objectContaining({
+            id: "b",
+            targetStateId: "s1",
+            // The card keeps the index it had, clamped to what the
+            // target column holds: it was the first of its column.
+            index: 0,
+          }),
+        ],
+      ]);
+    });
+
+    it("reordena la tarjeta dentro de la columna", async () => {
+      const { emitted } = renderBoard([
+        task("a", "s1", 1),
+        task("b", "s1", 2),
+        task("c", "s1", 3),
+      ]);
+
+      pressOn(screen.getAllByTestId("task-card")[1]!, "ArrowUp");
+      await nextTick();
+
+      expect(emitted().move).toEqual([
+        [
+          {
+            id: "b",
+            targetStateId: "s1",
+            index: 0,
+            columnTasks: [
+              expect.objectContaining({ id: "a" }),
+              expect.objectContaining({ id: "c" }),
+            ],
+          },
+        ],
+      ]);
+      expect(announceMock).toHaveBeenCalledWith(
+        "Tarea b ahora está en Pendiente, posición 1 de 3",
+      );
+    });
+
+    it("no mueve nada cuando la tarjeta ya está en el límite", async () => {
+      const { emitted } = renderBoard([task("a", "s1", 1)]);
+
+      pressOn(screen.getAllByTestId("task-card")[0]!, "ArrowUp");
+      pressOn(screen.getAllByTestId("task-card")[0]!, "ArrowLeft");
+      await nextTick();
+
+      expect(emitted().move).toBeUndefined();
+      expect(announceMock).toHaveBeenCalledWith(
+        "Tarea a ya está en el límite del tablero",
+      );
+    });
+
+    it("ignora las flechas que no llegan desde una tarjeta", async () => {
+      const { emitted } = renderBoard([task("a", "s1", 1)]);
+
+      pressOn(screen.getByTestId("kanban-column-s1"), "ArrowRight");
+      await nextTick();
+
+      expect(emitted().move).toBeUndefined();
+      expect(announceMock).not.toHaveBeenCalled();
+    });
+  });
+
   describe("S12: en el teléfono se ve que las columnas siguen", () => {
     it("el tablero se desplaza de lado y encaja columna por columna", () => {
       renderBoard([]);
@@ -198,6 +328,89 @@ describe("el tablero de tareas", () => {
       // El desvanecido lo pinta el borde con una máscara, no un color propio.
       expect(source()).toContain("mask-image");
       expect(source()).toContain(".board-fade-right");
+    });
+  });
+
+  /**
+   * F17 (T10, S1): the board is flat.
+   *
+   * The column was a box and the card inside it was another box: the
+   * board read as boxes inside boxes. The column is a lane now, the card
+   * is a row with a hairline and the only thing with elevation is the card
+   * that is being dragged.
+   */
+  describe("F17: el tablero es plano", () => {
+    it("la tarjeta es una fila con una línea, no una caja", () => {
+      const css = source();
+
+      // The card keeps its own box because it is also a card in the list
+      // of /tasks: the board is the one that takes the box away from it.
+      expect(css).toContain(':deep([data-testid="task-card"]');
+      expect(css).toContain("border-bottom: 1px solid var(--rule)");
+      expect(css).toContain("box-shadow: none");
+      expect(css).toContain("border-radius: 0");
+    });
+
+    it("las filas de la columna se tocan: no hay caja dentro de caja", () => {
+      renderBoard([task("a", "s1", 1), task("b", "s1", 2)]);
+
+      const drop = screen.getByTestId("kanban-drop-s1");
+
+      // The rows of a lane are contiguous: the hairline between them is
+      // the line of the lane.
+      expect(drop.className).toContain("gap-0");
+      expect(drop.className).not.toContain("gap-3");
+      expect(drop.className).not.toContain("rounded-");
+    });
+
+    it("la única elevación es la tarjeta que se arrastra", () => {
+      const css = source();
+
+      expect(css).toContain(".sortable-drag");
+      expect(css).toContain("box-shadow: var(--shadow-elevation)");
+      // The flat rule leaves the dragged card alone.
+      expect(css).toContain(":not(.sortable-drag)");
+    });
+
+    /**
+     * The drag path survives the flattening: the drag and the keyboard
+     * emit the same `move`, with the same payload.
+     */
+    it("el arrastre emite el mismo move que el teclado", async () => {
+      const wrapper = mount(KanbanBoard, {
+        props: {
+          columns,
+          board: tasksByColumn([task("a", "s1", 1), task("b", "s2", 1)], columns),
+          clientNameById: new Map(),
+          categoryNameById: new Map(),
+        },
+      });
+
+      const item = document.createElement("div");
+      item.setAttribute("data-task-id", "a");
+      const column = document.createElement("div");
+      column.setAttribute("data-state-id", "s2");
+
+      wrapper.findComponent(DragList).vm.$emit("end", {
+        item,
+        from: column,
+        to: column,
+        newIndex: 0,
+      });
+      await nextTick();
+
+      expect(wrapper.emitted("move")).toEqual([
+        [
+          {
+            id: "a",
+            targetStateId: "s2",
+            index: 0,
+            columnTasks: [expect.objectContaining({ id: "b" })],
+          },
+        ],
+      ]);
+
+      wrapper.unmount();
     });
   });
 });

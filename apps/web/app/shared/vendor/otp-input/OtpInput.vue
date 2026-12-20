@@ -52,8 +52,8 @@ const inputRefs = shallowRef<HTMLInputElement[]>([]);
 const joined = computed(() => cells.value.join(""));
 
 const cellClasses = computed(() => [
-  "h-12 w-10 rounded-sm border border-border bg-surface text-center text-lg font-semibold tabular-nums text-text transition-colors",
-  "focus:border-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent",
+  "h-12 w-10 rounded-sm border border-rule bg-surface text-center text-lg font-semibold tabular-nums text-text-primary transition-colors",
+  "focus:border-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus",
   props.invalid ? "border-error" : "",
   props.disabled ? "opacity-50" : "",
 ]);

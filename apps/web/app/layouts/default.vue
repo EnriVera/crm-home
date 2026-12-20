@@ -14,6 +14,8 @@ import {
 } from "~/shared/vendor/icons";
 import AppSidebar from "~/ui/organisms/app-sidebar.vue";
 import AppTopbar from "~/ui/organisms/app-topbar.vue";
+import CommandPalette from "~/ui/molecules/command-palette.vue";
+import ShortcutsSheet from "~/ui/molecules/shortcuts-sheet.vue";
 
 const { t } = useI18n();
 
@@ -85,5 +87,18 @@ const navGroups = computed<NavGroup[]>(() => [
     >
       <RouterView />
     </main>
+
+    <!--
+      The global keyboard layer (T7, F3): `?` opens the sheet of the
+      shortcuts the registry holds.
+    -->
+    <ShortcutsSheet />
+
+    <!--
+      The palette of commands (T8, S2, D4): the primary action surface. It
+      registers its shortcuts in the same keymap as the sheet above, so the
+      sheet of `?` documents them too.
+    -->
+    <CommandPalette />
   </div>
 </template>

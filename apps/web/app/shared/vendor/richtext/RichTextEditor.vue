@@ -51,7 +51,7 @@ const editor = useEditor({
   editorProps: {
     attributes: {
       class:
-        "min-h-28 w-full rounded-b-[var(--radius-sm)] border border-t-0 border-border bg-surface px-3 py-2 text-sm text-text outline-none focus:border-accent [&_a]:text-accent [&_a]:underline",
+        "min-h-28 w-full rounded-b-[var(--radius-sm)] border border-t-0 border-rule bg-surface px-3 py-2 text-sm text-text-primary focus:border-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus [&_a]:text-primary-text [&_a]:underline",
       "data-testid": "richtext-input",
     },
   },
@@ -94,14 +94,16 @@ function setLink() {
 <template>
   <div>
     <div
-      class="flex gap-1 rounded-t-[var(--radius-sm)] border border-b-0 border-border bg-surface-2 px-2 py-1.5"
+      class="flex gap-1 rounded-t-[var(--radius-sm)] border border-b-0 border-rule bg-zone px-2 py-1.5"
       role="toolbar"
       :aria-label="t('tasks.drawer.description')"
     >
+      <!-- The buttons of the toolbar carry the ring of the repo (F43): a
+           keyboard user has to see the button it is on. -->
       <button
         type="button"
-        class="rounded p-1 transition-colors hover:bg-surface"
-        :class="{ 'bg-surface text-primary-700': editor?.isActive('bold') }"
+        class="rounded p-1 transition-colors hover:bg-surface focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
+        :class="{ 'bg-surface text-primary-text': editor?.isActive('bold') }"
         :aria-label="t('tasks.drawer.bold')"
         data-testid="richtext-bold"
         @click="editor?.chain().focus().toggleBold().run()"
@@ -110,8 +112,8 @@ function setLink() {
       </button>
       <button
         type="button"
-        class="rounded p-1 transition-colors hover:bg-surface"
-        :class="{ 'bg-surface text-primary-700': editor?.isActive('italic') }"
+        class="rounded p-1 transition-colors hover:bg-surface focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
+        :class="{ 'bg-surface text-primary-text': editor?.isActive('italic') }"
         :aria-label="t('tasks.drawer.italic')"
         @click="editor?.chain().focus().toggleItalic().run()"
       >
@@ -119,8 +121,8 @@ function setLink() {
       </button>
       <button
         type="button"
-        class="rounded p-1 transition-colors hover:bg-surface"
-        :class="{ 'bg-surface text-primary-700': editor?.isActive('bulletList') }"
+        class="rounded p-1 transition-colors hover:bg-surface focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
+        :class="{ 'bg-surface text-primary-text': editor?.isActive('bulletList') }"
         :aria-label="t('tasks.drawer.list')"
         data-testid="richtext-list"
         @click="editor?.chain().focus().toggleBulletList().run()"
@@ -129,8 +131,8 @@ function setLink() {
       </button>
       <button
         type="button"
-        class="rounded p-1 transition-colors hover:bg-surface"
-        :class="{ 'bg-surface text-primary-700': editor?.isActive('link') }"
+        class="rounded p-1 transition-colors hover:bg-surface focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
+        :class="{ 'bg-surface text-primary-text': editor?.isActive('link') }"
         :aria-label="t('tasks.drawer.link')"
         data-testid="richtext-link"
         @click="setLink"

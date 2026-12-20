@@ -4,7 +4,11 @@ import type {
 } from "../../domain/ports/income-repository";
 import type { AccountRepository } from "../../domain/ports/account-repository";
 import type { CurrencyRepository } from "../../domain/ports/currency-repository";
-import { validateAccountAndCurrency } from "../shared/finance-validation";
+import type { ClientRepository } from "../../domain/ports/client-repository";
+import {
+  assertOwnedClient,
+  validateAccountAndCurrency,
+} from "../shared/finance-validation";
 import { normalizeAmount } from "../shared/money";
 import { InvalidIncomeInput } from "./errors";
 
@@ -15,6 +19,8 @@ export interface CreateIncomeInput {
   currencyId: string;
   description: string | null;
   category: string | null;
+  /** Cliente del movimiento. NULL = sin cliente (no es obligatorio). */
+  clientId: string | null;
   date: string;
 }
 
@@ -22,6 +28,7 @@ export interface CreateIncomeDependencies {
   incomeRepository: IncomeRepository;
   accountRepository: AccountRepository;
   currencyRepository: CurrencyRepository;
+  clientRepository: ClientRepository;
 }
 
 /**
@@ -61,6 +68,12 @@ export class CreateIncome {
       (message) => new InvalidIncomeInput(message),
     );
 
+    await assertOwnedClient(
+      this.deps,
+      { userId: input.userId, clientId: input.clientId },
+      (message) => new InvalidIncomeInput(message),
+    );
+
     return this.deps.incomeRepository.insert({
       userId: input.userId,
       accountId: input.accountId,
@@ -68,6 +81,7 @@ export class CreateIncome {
       currencyId: input.currencyId,
       description: input.description,
       category: input.category,
+      clientId: input.clientId,
       date: input.date,
     });
   }

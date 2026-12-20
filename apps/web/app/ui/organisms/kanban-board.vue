@@ -4,6 +4,8 @@ import DragList from "~/shared/vendor/dnd/DragList.vue";
 import { sortColumns, type Task, type TaskColumn } from "~/domain/task/entities";
 import { dataColorVar } from "~/domain/config/entities";
 import TaskCard from "~/ui/molecules/task-card.vue";
+import { useKeymap } from "~/composables/use-keymap";
+import { useAnnouncer } from "~/shared/composables/use-announcer";
 import { PhPlus } from "~/shared/vendor/icons";
 
 /**
@@ -51,6 +53,10 @@ const emit = defineEmits<{
 }>();
 
 const { t } = useI18n();
+const { announce } = useAnnouncer();
+
+/** The scope of the board shortcuts (F4): they only live on the board. */
+const KANBAN_SCOPE = "kanban";
 
 /** Local per-column arrays the draggable mutates for the visual drag. */
 const local = reactive<Record<string, Task[]>>({});
@@ -129,6 +135,130 @@ function onEnd(event: DragEndEvent) {
 }
 
 /**
+ * The keyboard of the board (F4, T7, S2).
+ *
+ * A card is a button, so Tab reaches it; the arrows move it. A move
+ * emits the SAME `move` the drag emits, so the optimistic rebuild, the
+ * rollback and the error toast of the feedback layer belong to the
+ * keyboard too: a second mutation path would have its own rollback and
+ * its own silence.
+ *
+ * The scheme is the plain one: the arrows act on the focused card, and
+ * Tab keeps walking the cards. Nothing is grabbed and nothing is
+ * dropped, so there is no state to get stuck in.
+ */
+type Direction = "up" | "down" | "left" | "right";
+
+/** Where a task sits right now: its column and its index inside it. */
+function locate(id: string): { columnId: string; index: number } | null {
+  for (const column of orderedColumns()) {
+    const list = local[column.id] ?? [];
+    const index = list.findIndex((task) => task.id === id);
+    if (index >= 0) return { columnId: column.id, index };
+  }
+  return null;
+}
+
+/** The card a keydown came from; null when the focus is not on a card. */
+function cardIdOf(event: KeyboardEvent): string | null {
+  const target = event.target;
+  if (!(target instanceof HTMLElement)) return null;
+  const card = target.closest("[data-task-id]");
+  if (!card || !scroller.value?.contains(card)) return null;
+  return card.getAttribute("data-task-id");
+}
+
+function moveCard(id: string, direction: Direction) {
+  const at = locate(id);
+  if (!at) return;
+  const boardColumns = orderedColumns();
+  const task = local[at.columnId]?.[at.index];
+  if (!task) return;
+
+  let targetStateId = at.columnId;
+  let index = at.index;
+
+  if (direction === "up" || direction === "down") {
+    const next = at.index + (direction === "up" ? -1 : 1);
+    if (next < 0 || next >= (local[at.columnId] ?? []).length) {
+      announce(t("tasks.keyboard.edge", { title: task.title }));
+      return;
+    }
+    index = next;
+  } else {
+    const columnIndex = boardColumns.findIndex(
+      (column) => column.id === at.columnId,
+    );
+    const target = boardColumns[columnIndex + (direction === "left" ? -1 : 1)];
+    if (!target) {
+      announce(t("tasks.keyboard.edge", { title: task.title }));
+      return;
+    }
+    targetStateId = target.id;
+    index = Math.min(at.index, (local[target.id] ?? []).length);
+  }
+
+  const columnTasks = (local[targetStateId] ?? []).filter(
+    (item) => item.id !== id,
+  );
+
+  emit("move", { id, targetStateId, index, columnTasks });
+
+  const column = boardColumns.find((item) => item.id === targetStateId);
+  announce(
+    t("tasks.keyboard.moved", {
+      title: task.title,
+      column: column?.name ?? "",
+      position: index + 1,
+      total: columnTasks.length + 1,
+    }),
+  );
+
+  // Same remount the drag does, so the DOM matches the data.
+  void nextTick(() => {
+    epoch.value += 1;
+  });
+}
+
+function onCardKey(event: KeyboardEvent, direction: Direction) {
+  const id = cardIdOf(event);
+  if (!id) return;
+  // An arrow on a card moves the card; it does not scroll the board.
+  event.preventDefault();
+  moveCard(id, direction);
+}
+
+useKeymap(
+  [
+    {
+      key: "ArrowUp",
+      scope: KANBAN_SCOPE,
+      description: t("shortcuts.kanban.up"),
+      handler: (event) => onCardKey(event, "up"),
+    },
+    {
+      key: "ArrowDown",
+      scope: KANBAN_SCOPE,
+      description: t("shortcuts.kanban.down"),
+      handler: (event) => onCardKey(event, "down"),
+    },
+    {
+      key: "ArrowLeft",
+      scope: KANBAN_SCOPE,
+      description: t("shortcuts.kanban.left"),
+      handler: (event) => onCardKey(event, "left"),
+    },
+    {
+      key: "ArrowRight",
+      scope: KANBAN_SCOPE,
+      description: t("shortcuts.kanban.right"),
+      handler: (event) => onCardKey(event, "right"),
+    },
+  ],
+  { scope: KANBAN_SCOPE },
+);
+
+/**
  * The scroller of the board and what is still out of sight.
  *
  * On a phone the board scrolls sideways: the edge that has more board
@@ -189,16 +319,16 @@ onBeforeUnmount(() => {
           data-testid="kanban-column-color"
           aria-hidden="true"
         />
-        <p class="text-sm font-semibold text-text">{{ column.name }}</p>
+        <p class="text-sm font-semibold text-text-primary">{{ column.name }}</p>
         <span
-          class="rounded-full bg-surface-2 px-2 py-0.5 text-xs text-text-2"
+          class="rounded-full bg-zone px-2 py-0.5 text-xs text-text-secondary"
           data-testid="kanban-count"
         >
           {{ (local[column.id] ?? []).length }}
         </span>
         <button
           type="button"
-          class="ml-auto rounded-full p-1 text-text-2 transition-colors hover:bg-surface-2 hover:text-text"
+          class="ml-auto rounded-full p-1 text-text-secondary transition-colors hover:bg-zone hover:text-text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
           :aria-label="t('tasks.addInColumn', { name: column.name })"
           :data-testid="`kanban-add-${column.id}`"
           @click="emit('add', column.id)"
@@ -218,8 +348,8 @@ onBeforeUnmount(() => {
         <DragList
           v-model="local[column.id]!"
           group="tasks"
-          class="flex min-h-32 flex-col gap-3 rounded-[var(--radius)] p-1"
-          :class="isEmpty(column.id) ? 'border border-dashed border-border' : ''"
+          class="flex min-h-32 flex-col gap-0 p-0"
+          :class="isEmpty(column.id) ? 'border border-dashed border-rule' : ''"
           :data-testid="`kanban-drop-${column.id}`"
           @end="onEnd"
         >
@@ -236,7 +366,7 @@ onBeforeUnmount(() => {
 
         <p
           v-if="isEmpty(column.id)"
-          class="board-cell-hint px-3 text-center text-xs text-text-2"
+          class="board-cell-hint px-3 text-center text-xs text-text-secondary"
           :data-testid="`kanban-empty-${column.id}`"
         >
           {{ t("tasks.emptyColumn") }}
@@ -248,15 +378,41 @@ onBeforeUnmount(() => {
 
 <style scoped>
 /* PRD-v4 §11.5 #5: lift while dragging (functional elevation only). */
-:deep(.sortable-ghost) {
-  opacity: 0.6;
-}
-
-:deep(.sortable-drag) {
+:deep(.sortable-drag),
+:deep([data-testid="task-card"].sortable-drag) {
+  border: 0;
+  border-radius: 0;
   transform: scale(1.02);
   box-shadow: var(--shadow-elevation);
-  outline: 2px solid var(--color-primary-300);
+  outline: 2px solid var(--focus);
   outline-offset: 1px;
+}
+
+/*
+ * The board is flat (F17, T10, S1): the column is a lane and the card is
+ * a row with a hairline.
+ *
+ * The card is a component of the app and it is also a card in the list of
+ * /tasks, so the board is the one that takes the box away from it: no
+ * radius, no shadow and no lift on hover. The row that is being dragged
+ * is left out of this rule: it is the only thing of the board with
+ * elevation.
+ */
+:deep([data-testid="task-card"]:not(.sortable-drag)) {
+  border: 0;
+  border-bottom: 1px solid var(--rule);
+  border-radius: 0;
+  box-shadow: none;
+  transform: none;
+}
+
+/* The last row of a lane has no line under it. */
+:deep([data-testid="task-card"]:last-child) {
+  border-bottom: 0;
+}
+
+:deep(.sortable-ghost) {
+  opacity: 0.6;
 }
 
 /*

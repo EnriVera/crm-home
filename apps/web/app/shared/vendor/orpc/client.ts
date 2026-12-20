@@ -167,6 +167,7 @@ export interface FinanceProcedureMap {
       inco_amount: string;
       inco_currency_id: string;
       inco_description?: string | null;
+      inco_clie_id?: string | null;
       inco_date: string;
     };
     output: IncomeWire;
@@ -178,6 +179,7 @@ export interface FinanceProcedureMap {
       inco_amount?: string;
       inco_currency_id?: string;
       inco_description?: string | null;
+      inco_clie_id?: string | null;
       inco_date?: string;
     };
     output: IncomeWire;
@@ -202,6 +204,7 @@ export interface FinanceProcedureMap {
       expe_currency_id: string;
       expe_description?: string | null;
       expe_category?: string | null;
+      expe_clie_id?: string | null;
       expe_receipt_url?: string | null;
       expe_date: string;
     };
@@ -215,6 +218,7 @@ export interface FinanceProcedureMap {
       expe_currency_id?: string;
       expe_description?: string | null;
       expe_category?: string | null;
+      expe_clie_id?: string | null;
       expe_receipt_url?: string | null;
       expe_date?: string;
     };
@@ -270,6 +274,7 @@ export interface IncomeWire {
   inco_currency_id: string;
   inco_description: string | null;
   inco_category: string | null;
+  inco_clie_id: string | null;
   inco_date: string;
   inco_created_at: string;
   inco_updated_at: string;
@@ -297,6 +302,7 @@ export interface ExpenseWire {
   expe_currency_id: string;
   expe_description: string | null;
   expe_category: string | null;
+  expe_clie_id: string | null;
   expe_date: string;
   expe_receipt_url: string | null;
   expe_created_at: string;

@@ -67,40 +67,7 @@ export default defineNuxtConfig({
 
   compatibilityDate: "2025-07-15",
 
-  modules: ["@pinia/nuxt", "@nuxtjs/i18n", "@primevue/nuxt-module"],
-
-  // PRD-v5 §10 (S6): PrimeVue enters through its Nuxt module with the
-  // auto-import off. No component is registered globally: the app imports
-  // every one of them from app/shared/vendor/primevue/, the only place the
-  // eslint guard lets `primevue/*` in (D-v5-2).
-  primevue: {
-    autoImport: false,
-    // The theme is a module of the app (the preset over `aura-compat` that
-    // reads the variables of tokens.css), not a value of the configuration:
-    // it is imported by the plugin of the module and never travels through
-    // the public runtime config.
-    importTheme: {
-      as: "AppTheme",
-      from: "~/shared/vendor/primevue/preset",
-    },
-    // The two radii Aura has no token for (DESIGN.md §4), as PrimeVue's own
-    // global pass-through. It is imported by the module's plugin like the
-    // theme, so a function in it stays a function instead of being
-    // serialised into the public runtime config.
-    importPT: {
-      as: "AppPassThrough",
-      from: "~/shared/vendor/primevue/pass-through",
-    },
-  },
-
-  // S5: the PrimeUI license key comes from the environment
-  // (NUXT_PUBLIC_PRIMEUI_LICENSE) and is never committed. The key has to be
-  // declared for Nuxt to expose it to the module.
-  runtimeConfig: {
-    public: {
-      PRIMEUI_LICENSE: "",
-    },
-  },
+  modules: ["@pinia/nuxt", "@nuxtjs/i18n"],
 
   css: ["~/assets/css/tokens.css", "~/assets/css/main.css"],
 

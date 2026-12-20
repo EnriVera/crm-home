@@ -34,6 +34,13 @@ const categorySchema = z
   .nullable()
   .default(null);
 
+/**
+ * El cliente del movimiento (S9, D10). Es opcional a propósito: un gasto de
+ * estructura no tiene cliente, así que mandarlo omitido significa "sin
+ * cliente" y nunca es un error.
+ */
+const movementClientSchema = uuidSchema.nullable().default(null);
+
 const searchSchema = z.string().max(100).default("");
 const limitSchema = z.number().int().min(1).max(100).default(50);
 
@@ -63,6 +70,7 @@ export const incomeSchema = z.object({
   inco_currency_id: uuidSchema,
   inco_description: z.union([z.string(), z.null()]),
   inco_category: z.union([z.string(), z.null()]),
+  inco_clie_id: uuidSchema.nullable(),
   inco_date: z.string(),
   inco_created_at: z.coerce.date(),
   inco_updated_at: z.coerce.date(),
@@ -74,6 +82,7 @@ export const createIncomeInputSchema = z.object({
   inco_currency_id: uuidSchema,
   inco_description: descriptionSchema,
   inco_category: categorySchema,
+  inco_clie_id: movementClientSchema,
   inco_date: dateSchema,
 });
 
@@ -84,6 +93,8 @@ export const updateIncomeInputSchema = z.object({
   inco_currency_id: uuidSchema.optional(),
   inco_description: descriptionSchema.optional(),
   inco_category: categorySchema.optional(),
+  // Omitido = no se toca; null = se le saca el cliente.
+  inco_clie_id: uuidSchema.nullable().optional(),
   inco_date: dateSchema.optional(),
 });
 
@@ -128,6 +139,7 @@ export const expenseSchema = z.object({
   expe_currency_id: uuidSchema,
   expe_description: z.union([z.string(), z.null()]),
   expe_category: z.union([z.string(), z.null()]),
+  expe_clie_id: uuidSchema.nullable(),
   expe_date: z.string(),
   expe_receipt_url: z.union([z.string(), z.null()]),
   expe_created_at: z.coerce.date(),
@@ -147,6 +159,7 @@ export const createExpenseInputSchema = z.object({
   expe_currency_id: uuidSchema,
   expe_description: descriptionSchema,
   expe_category: categorySchema,
+  expe_clie_id: movementClientSchema,
   expe_date: dateSchema,
   expe_receipt_url: expenseReceiptUrlSchema,
 });
@@ -158,6 +171,8 @@ export const updateExpenseInputSchema = z.object({
   expe_currency_id: uuidSchema.optional(),
   expe_description: descriptionSchema.optional(),
   expe_category: categorySchema.optional(),
+  // Omitido = no se toca; null = se le saca el cliente.
+  expe_clie_id: uuidSchema.nullable().optional(),
   expe_date: dateSchema.optional(),
   expe_receipt_url: expenseReceiptUrlSchema.optional(),
 });

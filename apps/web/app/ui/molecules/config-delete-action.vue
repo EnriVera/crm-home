@@ -2,6 +2,7 @@
 import { ref } from "vue";
 import { PhTrash } from "~/shared/vendor/icons";
 import InlineConfirm from "~/ui/molecules/inline-confirm.vue";
+import Button from "~/ui/molecules/button.vue";
 
 /**
  * The delete action of the /config records (PRD-v2 §8.5: a destructive
@@ -27,16 +28,16 @@ const confirming = ref(false);
 </script>
 
 <template>
-  <button
+  <Button
     v-if="!confirming"
-    type="button"
-    class="rounded p-1 text-text-2 transition-colors hover:bg-surface-2 hover:text-error"
+    variant="danger"
+    size="icon"
     :aria-label="deleteLabel"
     data-testid="config-delete"
     @click="confirming = true"
   >
     <PhTrash :size="15" weight="regular" aria-hidden="true" />
-  </button>
+  </Button>
   <InlineConfirm
     v-else
     :question="deleteConfirm"

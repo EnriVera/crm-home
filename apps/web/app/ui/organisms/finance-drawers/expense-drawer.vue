@@ -3,10 +3,14 @@ import { computed, ref, watch } from "vue";
 import type { Account, Expense } from "~/domain/finance/entities";
 import { todayWireDate } from "~/domain/finance/entities";
 import type { Currency } from "~/domain/config/entities";
+import type { ClientOption } from "~/infrastructure/task/orpc-task";
 import EditDrawer from "~/ui/organisms/edit-drawer.vue";
 
 /**
  * "Nuevo gasto" / "Editar gasto" (PRD-v4 §9.2 lateral-derecho-egreso).
+ *
+ * El cliente es opcional (S9, D10): un gasto de estructura no tiene cliente,
+ * así que el select tiene una opción vacía explícita y no es obligatorio.
  *
  * La categoría es texto libre (la columna `expe_category` es TEXT), así que
  * el campo es un input con `<datalist>` con las categorías que ya usa el
@@ -16,19 +20,27 @@ import EditDrawer from "~/ui/organisms/edit-drawer.vue";
  * La moneda del hero se DERIVA de la cuenta elegida (el wire exige
  * expe_currency_id y el catálogo la muestra como label, no como control).
  */
-const props = defineProps<{
-  open: boolean;
-  /** El gasto en edición; null = alta. */
-  initial: Expense | null;
-  /** Las cuentas del usuario (select "Cuenta origen"). */
-  accounts: Account[];
-  /** Las monedas (para el símbolo del hero: $, USD…). */
-  currencies: Currency[];
-  /** Las categorías ya usadas (para el datalist). */
-  categories: string[];
-  submitting?: boolean;
-  error?: string | null;
-}>();
+const props = withDefaults(
+  defineProps<{
+    open: boolean;
+    /** El gasto en edición; null = alta. */
+    initial: Expense | null;
+    /** Las cuentas del usuario (select "Cuenta origen"). */
+    accounts: Account[];
+    /** Las monedas (para el símbolo del hero: $, USD…). */
+    currencies: Currency[];
+    /** Las categorías ya usadas (para el datalist). */
+    categories: string[];
+    /**
+     * Los clientes del usuario (select "Cliente"). Por defecto vacío: sin
+     * lista el select ofrece solo "Sin cliente" y el alta sigue andando.
+     */
+    clients?: ClientOption[];
+    submitting?: boolean;
+    error?: string | null;
+  }>(),
+  { clients: () => [] },
+);
 
 const emit = defineEmits<{
   close: [];
@@ -39,6 +51,7 @@ const emit = defineEmits<{
       currencyId: string;
       description: string | null;
       category: string | null;
+      clientId: string | null;
       receiptUrl: string | null;
       date: string;
     },
@@ -53,6 +66,7 @@ const accountId = ref("");
 const amount = ref("");
 const description = ref("");
 const category = ref("");
+const clientId = ref<string | null>(null);
 const receiptUrl = ref("");
 const date = ref(todayWireDate());
 
@@ -64,6 +78,7 @@ watch(
     amount.value = props.initial ? String(props.initial.amount) : "";
     description.value = props.initial?.description ?? "";
     category.value = props.initial?.category ?? "";
+    clientId.value = props.initial?.clientId ?? null;
     receiptUrl.value = props.initial?.receiptUrl ?? "";
     date.value = props.initial?.date ?? todayWireDate();
   },
@@ -108,6 +123,7 @@ function onSubmit() {
     currencyId: selectedAccount.value.currencyId,
     description: description.value.trim() || null,
     category: category.value.trim() || null,
+    clientId: clientId.value,
     receiptUrl: receiptUrl.value.trim() || null,
     date: date.value,
   });
@@ -137,29 +153,29 @@ function onSubmit() {
             type="text"
             inputmode="decimal"
             :placeholder="'0'"
-            class="w-full bg-transparent text-2xl font-semibold tabular-nums text-text outline-none placeholder:text-text-2"
+            class="w-full bg-transparent text-2xl font-semibold tabular-nums text-text-primary placeholder:text-text-secondary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
             data-testid="expense-amount"
           />
-          <span class="text-sm text-text-2">{{ currencySymbol }}</span>
+          <span class="text-sm text-text-secondary">{{ currencySymbol }}</span>
         </div>
       </div>
 
       <div>
-        <label for="expense-description" class="mb-1.5 block text-sm font-medium text-text">
+        <label for="expense-description" class="mb-1.5 block text-sm font-medium text-text-primary">
           {{ t("expenses.drawer.description") }}
         </label>
         <input
           id="expense-description"
           v-model="description"
           type="text"
-          class="h-10 w-full rounded-[var(--radius-sm)] border border-border bg-surface px-3 text-sm text-text outline-none transition-colors placeholder:text-text-2 focus:border-accent"
+          class="h-10 w-full rounded-[var(--radius-sm)] border border-rule bg-surface px-3 text-sm text-text-primary transition-colors placeholder:text-text-secondary focus:border-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
           :placeholder="t('expenses.drawer.descriptionPlaceholder')"
           data-testid="expense-description"
         />
       </div>
 
       <div>
-        <label for="expense-category" class="mb-1.5 block text-sm font-medium text-text">
+        <label for="expense-category" class="mb-1.5 block text-sm font-medium text-text-primary">
           {{ t("expenses.drawer.category") }}
         </label>
         <input
@@ -167,7 +183,7 @@ function onSubmit() {
           v-model="category"
           type="text"
           list="expense-categories"
-          class="h-10 w-full rounded-[var(--radius-sm)] border border-border bg-surface px-3 text-sm text-text outline-none transition-colors placeholder:text-text-2 focus:border-accent"
+          class="h-10 w-full rounded-[var(--radius-sm)] border border-rule bg-surface px-3 text-sm text-text-primary transition-colors placeholder:text-text-secondary focus:border-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
           :placeholder="t('expenses.drawer.categoryPlaceholder')"
           data-testid="expense-category"
         />
@@ -177,14 +193,14 @@ function onSubmit() {
       </div>
 
       <div>
-        <label for="expense-account" class="mb-1.5 block text-sm font-medium text-text">
+        <label for="expense-account" class="mb-1.5 block text-sm font-medium text-text-primary">
           {{ t("expenses.drawer.account") }}
         </label>
         <select
           v-if="accounts.length > 0"
           id="expense-account"
           v-model="accountId"
-          class="h-10 w-full rounded-[var(--radius-sm)] border border-border bg-surface px-3 text-sm text-text outline-none transition-colors focus:border-accent"
+          class="h-10 w-full rounded-[var(--radius-sm)] border border-rule bg-surface px-3 text-sm text-text-primary transition-colors focus:border-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
           data-testid="expense-account"
         >
           <option v-for="account in accounts" :key="account.id" :value="account.id">
@@ -193,12 +209,12 @@ function onSubmit() {
         </select>
         <div
           v-else
-          class="flex items-center justify-between gap-2 rounded-[var(--radius-sm)] border border-dashed border-border px-3 py-2.5"
+          class="flex items-center justify-between gap-2 rounded-[var(--radius-sm)] border border-dashed border-rule px-3 py-2.5"
         >
-          <p class="text-sm text-text-2">{{ t("expenses.drawer.noAccounts") }}</p>
+          <p class="text-sm text-text-secondary">{{ t("expenses.drawer.noAccounts") }}</p>
           <button
             type="button"
-            class="rounded-[var(--radius)] bg-accent px-3 py-1.5 text-xs font-semibold text-accent-fg transition-colors hover:bg-accent-hover"
+            class="rounded-[var(--radius)] bg-primary px-3 py-1.5 text-xs font-semibold text-primary-foreground transition-colors hover:bg-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
             data-testid="expense-create-account"
             @click="emit('create-account')"
           >
@@ -208,27 +224,44 @@ function onSubmit() {
       </div>
 
       <div>
-        <label for="expense-date" class="mb-1.5 block text-sm font-medium text-text">
+        <label for="expense-client" class="mb-1.5 block text-sm font-medium text-text-primary">
+          {{ t("expenses.drawer.client") }}
+        </label>
+        <select
+          id="expense-client"
+          v-model="clientId"
+          class="h-10 w-full rounded-[var(--radius-sm)] border border-rule bg-surface px-3 text-sm text-text-primary transition-colors focus:border-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
+          data-testid="expense-client"
+        >
+          <option :value="null">{{ t("expenses.drawer.noClient") }}</option>
+          <option v-for="client in clients" :key="client.id" :value="client.id">
+            {{ client.name }}
+          </option>
+        </select>
+      </div>
+
+      <div>
+        <label for="expense-date" class="mb-1.5 block text-sm font-medium text-text-primary">
           {{ t("expenses.drawer.date") }}
         </label>
         <input
           id="expense-date"
           v-model="date"
           type="date"
-          class="h-10 w-full rounded-[var(--radius-sm)] border border-border bg-surface px-3 text-sm text-text outline-none transition-colors focus:border-accent"
+          class="h-10 w-full rounded-[var(--radius-sm)] border border-rule bg-surface px-3 text-sm text-text-primary transition-colors focus:border-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
           data-testid="expense-date"
         />
       </div>
 
       <div>
-        <label for="expense-receipt" class="mb-1.5 block text-sm font-medium text-text">
+        <label for="expense-receipt" class="mb-1.5 block text-sm font-medium text-text-primary">
           {{ t("expenses.drawer.receipt") }}
         </label>
         <input
           id="expense-receipt"
           v-model="receiptUrl"
           type="url"
-          class="h-10 w-full rounded-[var(--radius-sm)] border border-border bg-surface px-3 text-sm text-text outline-none transition-colors placeholder:text-text-2 focus:border-accent"
+          class="h-10 w-full rounded-[var(--radius-sm)] border border-rule bg-surface px-3 text-sm text-text-primary transition-colors placeholder:text-text-secondary focus:border-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
           :placeholder="t('expenses.drawer.receiptPlaceholder')"
           data-testid="expense-receipt"
         />

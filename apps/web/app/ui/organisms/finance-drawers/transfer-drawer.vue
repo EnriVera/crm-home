@@ -191,10 +191,10 @@ function onSubmit() {
   >
     <div class="space-y-5">
       <!-- Monto: hero card con tinte verde (catálogo lateral-derecho-trasferencia). -->
-      <div class="rounded-[var(--radius)] bg-primary-50 px-4 py-3">
+      <div class="rounded-[var(--radius)] bg-primary-subtle px-4 py-3">
         <label
           for="transfer-amount"
-          class="block text-xs font-medium uppercase tracking-wide text-primary-700"
+          class="block text-xs font-medium uppercase tracking-wide text-primary-text"
         >
           {{ t("transfers.drawer.amount") }}
         </label>
@@ -205,21 +205,21 @@ function onSubmit() {
             type="text"
             inputmode="decimal"
             placeholder="0"
-            class="w-full bg-transparent text-2xl font-semibold tabular-nums text-text outline-none placeholder:text-text-2"
+            class="w-full bg-transparent text-2xl font-semibold tabular-nums text-text-primary placeholder:text-text-secondary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
             data-testid="transfer-amount"
           />
-          <span class="text-sm text-text-2">{{ fromSymbol }}</span>
+          <span class="text-sm text-text-secondary">{{ fromSymbol }}</span>
         </div>
       </div>
 
       <div
         v-if="accounts.length === 0"
-        class="flex items-center justify-between gap-2 rounded-[var(--radius-sm)] border border-dashed border-border px-3 py-2.5"
+        class="flex items-center justify-between gap-2 rounded-[var(--radius-sm)] border border-dashed border-rule px-3 py-2.5"
       >
-        <p class="text-sm text-text-2">{{ t("accounts.drawer.newTitle") }}</p>
+        <p class="text-sm text-text-secondary">{{ t("accounts.drawer.newTitle") }}</p>
         <button
           type="button"
-          class="rounded-[var(--radius)] bg-accent px-3 py-1.5 text-xs font-semibold text-accent-fg transition-colors hover:bg-accent-hover"
+          class="rounded-[var(--radius)] bg-primary px-3 py-1.5 text-xs font-semibold text-primary-foreground transition-colors hover:bg-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
           data-testid="transfer-create-account"
           @click="emit('create-account')"
         >
@@ -229,17 +229,17 @@ function onSubmit() {
 
       <template v-else>
         <!-- Origen: la cuenta de la que sale la plata. -->
-        <div class="rounded-[var(--radius)] border border-border px-4 py-3">
+        <div class="rounded-[var(--radius)] border border-rule px-4 py-3">
           <label
             for="transfer-from"
-            class="block text-xs font-medium uppercase tracking-wide text-text-2"
+            class="block text-xs font-medium uppercase tracking-wide text-text-secondary"
           >
             {{ t("transfers.drawer.from") }}
           </label>
           <select
             id="transfer-from"
             v-model="fromAccountId"
-            class="mt-2 h-10 w-full rounded-[var(--radius-sm)] border border-border bg-surface px-3 text-sm text-text outline-none transition-colors focus:border-accent"
+            class="mt-2 h-10 w-full rounded-[var(--radius-sm)] border border-rule bg-surface px-3 text-sm text-text-primary transition-colors focus:border-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
             data-testid="transfer-from"
           >
             <option v-for="account in accounts" :key="account.id" :value="account.id">
@@ -253,10 +253,10 @@ function onSubmit() {
               size="sm"
             />
             <div class="min-w-0">
-              <p class="truncate text-sm font-medium text-text">
+              <p class="truncate text-sm font-medium text-text-primary">
                 {{ fromAccount?.name ?? "" }}
               </p>
-              <p class="text-xs text-text-2">
+              <p class="text-xs text-text-secondary">
                 {{
                   t("transfers.drawer.available", {
                     amount: formatMoney(fromAccount?.balance ?? 0, fromSymbol),
@@ -271,7 +271,7 @@ function onSubmit() {
         <div class="flex justify-center">
           <button
             type="button"
-            class="flex size-8 items-center justify-center rounded-full border border-border bg-surface text-text-2 transition-colors hover:bg-surface-2 hover:text-text"
+            class="flex size-8 items-center justify-center rounded-full border border-rule bg-surface text-text-secondary transition-colors hover:bg-zone hover:text-text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
             :aria-label="t('transfers.columns.route')"
             data-testid="transfer-swap"
             @click="swap"
@@ -286,17 +286,17 @@ function onSubmit() {
         </div>
 
         <!-- Destino: la cuenta que recibe la plata. -->
-        <div class="rounded-[var(--radius)] border border-border px-4 py-3">
+        <div class="rounded-[var(--radius)] border border-rule px-4 py-3">
           <label
             for="transfer-to"
-            class="block text-xs font-medium uppercase tracking-wide text-text-2"
+            class="block text-xs font-medium uppercase tracking-wide text-text-secondary"
           >
             {{ t("transfers.drawer.to") }}
           </label>
           <select
             id="transfer-to"
             v-model="toAccountId"
-            class="mt-2 h-10 w-full rounded-[var(--radius-sm)] border border-border bg-surface px-3 text-sm text-text outline-none transition-colors focus:border-accent"
+            class="mt-2 h-10 w-full rounded-[var(--radius-sm)] border border-rule bg-surface px-3 text-sm text-text-primary transition-colors focus:border-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
             data-testid="transfer-to"
           >
             <option v-for="account in accounts" :key="account.id" :value="account.id">
@@ -310,10 +310,10 @@ function onSubmit() {
               size="sm"
             />
             <div class="min-w-0">
-              <p class="truncate text-sm font-medium text-text">
+              <p class="truncate text-sm font-medium text-text-primary">
                 {{ toAccount?.name ?? "" }}
               </p>
-              <p class="text-xs text-text-2">
+              <p class="text-xs text-text-secondary">
                 {{
                   t("transfers.drawer.balance", {
                     amount: formatMoney(toAccount?.balance ?? 0, toSymbol),
@@ -350,7 +350,7 @@ function onSubmit() {
         </div>
         <div
           v-else-if="differentCurrency"
-          class="flex items-start gap-2 rounded-[var(--radius-sm)] bg-surface-2 px-3 py-2.5 text-xs text-text-2"
+          class="flex items-start gap-2 rounded-[var(--radius-sm)] bg-zone px-3 py-2.5 text-xs text-text-secondary"
           data-testid="transfer-different-currency"
         >
           <PhInfo :size="14" weight="bold" aria-hidden="true" class="mt-0.5" />
@@ -366,7 +366,7 @@ function onSubmit() {
 
         <!-- Previsualización: el saldo de cada cuenta después del movimiento. -->
         <div
-          class="rounded-[var(--radius-sm)] bg-surface-2 px-3 py-2.5 text-xs text-text-2"
+          class="rounded-[var(--radius-sm)] bg-zone px-3 py-2.5 text-xs text-text-secondary"
           data-testid="transfer-preview"
         >
           {{
@@ -380,7 +380,7 @@ function onSubmit() {
         <div>
           <label
             for="transfer-date"
-            class="mb-1.5 block text-sm font-medium text-text"
+            class="mb-1.5 block text-sm font-medium text-text-primary"
           >
             {{ t("transfers.drawer.date") }}
           </label>
@@ -388,7 +388,7 @@ function onSubmit() {
             id="transfer-date"
             v-model="date"
             type="date"
-            class="h-10 w-full rounded-[var(--radius-sm)] border border-border bg-surface px-3 text-sm text-text outline-none transition-colors focus:border-accent"
+            class="h-10 w-full rounded-[var(--radius-sm)] border border-rule bg-surface px-3 text-sm text-text-primary transition-colors focus:border-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
             data-testid="transfer-date"
           />
         </div>
@@ -396,7 +396,7 @@ function onSubmit() {
         <div>
           <label
             for="transfer-note"
-            class="mb-1.5 block text-sm font-medium text-text"
+            class="mb-1.5 block text-sm font-medium text-text-primary"
           >
             {{ t("transfers.drawer.note") }}
           </label>
@@ -404,7 +404,7 @@ function onSubmit() {
             id="transfer-note"
             v-model="description"
             rows="3"
-            class="w-full rounded-[var(--radius-sm)] border border-border bg-surface px-3 py-2 text-sm text-text outline-none transition-colors placeholder:text-text-2 focus:border-accent"
+            class="w-full rounded-[var(--radius-sm)] border border-rule bg-surface px-3 py-2 text-sm text-text-primary transition-colors placeholder:text-text-secondary focus:border-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
             :placeholder="t('transfers.drawer.notePlaceholder')"
             data-testid="transfer-note"
           ></textarea>

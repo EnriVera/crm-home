@@ -3,25 +3,39 @@ import { computed, onMounted, ref } from "vue";
 import { PhPencilSimple, PhPlus } from "~/shared/vendor/icons";
 import { useRouteSearch } from "~/shared/composables/use-route-search";
 import { useExpenses } from "~/shared/composables/use-expenses";
+import { useAnnouncer } from "~/shared/composables/use-announcer";
+import { useToast } from "~/composables/use-toast";
+import { listClients } from "~/infrastructure/client/orpc-client";
+import type { ClientOption } from "~/infrastructure/task/orpc-task";
 import {
   categoryColor,
+  dataColorTint,
   formatDateShort,
   formatMoney,
 } from "~/domain/finance/entities";
 import BaseView from "~/ui/organisms/base-view.vue";
 import AccountIcon from "~/ui/molecules/account-icon.vue";
+import Button from "~/ui/molecules/button.vue";
 import ConfigDeleteAction from "~/ui/molecules/config-delete-action.vue";
+import RecordList from "~/ui/molecules/record-list.vue";
+import RecordRow from "~/ui/molecules/record-row.vue";
 import AccountDrawer from "~/ui/organisms/finance-drawers/account-drawer.vue";
 import ExpenseDrawer from "~/ui/organisms/finance-drawers/expense-drawer.vue";
 
 /**
  * /expenses — los gastos del estudio (PRD-v4 §8.7).
  *
- * El catálogo muestra FECHA · CONCEPTO · CATEGORÍA · CUENTA · MONTO ·
- * ESTADO; el wire no tiene columna de estado (la tabla `expense` sólo
- * tiene cuenta, monto, moneda, concepto, categoría, comprobante y
- * fecha), así que la pantalla muestra lo que la API trae.
+ * La lista muestra FECHA · CONCEPTO · CATEGORÍA · CUENTA · MONTO. El
+ * catálogo pide además CLIENTE y ESTADO: el wire ya lleva la columna de
+ * cliente (T19) pero no la de estado, y la columna de cliente todavía no
+ * está en la lista (el cliente se elige en el drawer del movimiento).
+ *
+ * La lista está dibujada con el vocabulario compartido (T9, S1): la fila,
+ * el hover, el espaciado y el foco son de `record-row.vue`.
  */
+
+/** Las columnas de la lista: las mismas del encabezado y de las filas. */
+const COLUMNS = "grid-cols-[6rem_1fr_8rem_10rem_7rem_2rem]";
 const { t } = useI18n();
 const { params, set } = useRouteSearch("expenses");
 const {
@@ -50,7 +64,18 @@ const {
 
 const saving = ref(false);
 const drawerError = ref<string | null>(null);
+const { success: toastSuccess, error: toastError } = useToast();
+// The inline errors of an open drawer have no toast: the live region is
+// their channel (one channel per message).
+const { announce } = useAnnouncer();
 const accountDrawerOpen = ref(false);
+const clients = ref<ClientOption[]>([]);
+
+/** Si la lista falla, el gasto se guarda igual sin cliente. */
+async function loadClients() {
+  const list = await listClients().catch(() => []);
+  clients.value = list.map((client) => ({ id: client.id, name: client.name }));
+}
 
 const drawerOpen = computed(
   () => params.value.drawer === "new" || params.value.edit !== undefined,
@@ -96,6 +121,7 @@ async function submitExpense(values: {
   currencyId: string;
   description: string | null;
   category: string | null;
+  clientId: string | null;
   receiptUrl: string | null;
   date: string;
 }) {
@@ -104,12 +130,15 @@ async function submitExpense(values: {
   try {
     if (editingExpense.value) {
       await edit({ id: editingExpense.value.id, ...values });
+      toastSuccess(t("feedback.expense.updated"));
     } else {
       await add(values);
+      toastSuccess(t("feedback.expense.created"));
     }
     await closeDrawer();
   } catch {
     drawerError.value = "expenses.saveError";
+    announce(t("expenses.saveError"), { politeness: "assertive" });
   } finally {
     saving.value = false;
   }
@@ -135,6 +164,7 @@ async function submitAccount(values: {
     accountDrawerOpen.value = false;
   } catch {
     drawerError.value = "accounts.saveError";
+    announce(t("accounts.saveError"), { politeness: "assertive" });
   } finally {
     saving.value = false;
   }
@@ -144,13 +174,17 @@ async function removeExpense(id: string) {
   drawerError.value = null;
   try {
     await deleteExpense(id);
+    toastSuccess(t("feedback.expense.deleted"));
   } catch {
-    drawerError.value = "expenses.deleteError";
+    // The delete fires from the list, with the drawer closed: the error
+    // used to land on a drawer nobody could see, so the toast is the only
+    // channel it has.
+    toastError(t("feedback.expense.deleteError"));
   }
 }
 
 onMounted(async () => {
-  await Promise.all([load(), loadCatalogs()]);
+  await Promise.all([load(), loadCatalogs(), loadClients()]);
 });
 </script>
 
@@ -158,10 +192,10 @@ onMounted(async () => {
   <section class="mx-auto w-full max-w-5xl">
     <header class="flex flex-wrap items-start justify-between gap-4">
       <div>
-        <h1 class="text-2xl font-semibold tracking-tight text-text">
+        <h1 class="text-2xl font-semibold tracking-tight text-text-primary">
           {{ t("expenses.title") }}
         </h1>
-        <p class="mt-1 text-sm text-text-2">{{ t("expenses.subtitle") }}</p>
+        <p class="mt-1 text-sm text-text-secondary">{{ t("expenses.subtitle") }}</p>
       </div>
       <!--
         The one invitation of the screen. It lives in the header because
@@ -170,15 +204,10 @@ onMounted(async () => {
         with a dashed tile: two entrances to the same action is one too
         many.
       -->
-      <button
-        type="button"
-        class="inline-flex items-center gap-2 rounded-full bg-accent px-4 py-2.5 text-sm font-semibold text-accent-fg transition-colors hover:bg-accent-hover"
-        data-testid="expenses-new"
-        @click="openCreate"
-      >
+      <Button variant="primary" data-testid="expenses-new" @click="openCreate">
         <PhPlus :size="16" weight="bold" />
         {{ t("expenses.new") }}
-      </button>
+      </Button>
     </header>
 
     <p v-if="error" class="mt-4 text-sm text-error" data-testid="expenses-error">
@@ -186,25 +215,25 @@ onMounted(async () => {
     </p>
 
     <div class="mt-5 grid gap-4 sm:grid-cols-3">
-      <article class="rounded-[var(--radius)] border border-border bg-surface p-5">
-        <p class="text-xs font-medium uppercase tracking-wide text-text-2">
+      <article class="rounded-[var(--radius)] border border-rule bg-surface p-5">
+        <p class="text-xs font-medium uppercase tracking-wide text-text-secondary">
           {{ t("expenses.cards.monthTotal") }}
         </p>
-        <p class="mt-2 text-2xl font-semibold tabular-nums text-text">
+        <p class="mt-2 text-2xl font-semibold tabular-nums text-text-primary">
           {{ formatMoney(monthTotal, currencySymbol) }}
         </p>
-        <p class="mt-1 text-xs text-text-2">
+        <p class="mt-1 text-xs text-text-secondary">
           {{ t("expenses.cards.monthTotalHint", { count: monthCount }) }}
         </p>
       </article>
-      <article class="rounded-[var(--radius)] border border-border bg-surface p-5">
-        <p class="text-xs font-medium uppercase tracking-wide text-text-2">
+      <article class="rounded-[var(--radius)] border border-rule bg-surface p-5">
+        <p class="text-xs font-medium uppercase tracking-wide text-text-secondary">
           {{ t("expenses.cards.topCategory") }}
         </p>
-        <p class="mt-2 text-2xl font-semibold tabular-nums text-text">
+        <p class="mt-2 text-2xl font-semibold tabular-nums text-text-primary">
           {{ topCategory?.name ?? "—" }}
         </p>
-        <p class="mt-1 truncate text-xs text-text-2">
+        <p class="mt-1 truncate text-xs text-text-secondary">
           {{
             topCategory
               ? t("expenses.cards.topCategoryHint", { share: topCategoryShare })
@@ -212,14 +241,14 @@ onMounted(async () => {
           }}
         </p>
       </article>
-      <article class="rounded-[var(--radius)] border border-border bg-surface p-5">
-        <p class="text-xs font-medium uppercase tracking-wide text-text-2">
+      <article class="rounded-[var(--radius)] border border-rule bg-surface p-5">
+        <p class="text-xs font-medium uppercase tracking-wide text-text-secondary">
           {{ t("expenses.cards.movements") }}
         </p>
-        <p class="mt-2 text-2xl font-semibold tabular-nums text-text">
+        <p class="mt-2 text-2xl font-semibold tabular-nums text-text-primary">
           {{ monthCount }}
         </p>
-        <p class="mt-1 text-xs text-text-2">
+        <p class="mt-1 text-xs text-text-secondary">
           {{ t("expenses.cards.movementsHint") }}
         </p>
       </article>
@@ -237,24 +266,24 @@ onMounted(async () => {
           <article
             v-for="expense in visibleExpenses"
             :key="expense.id"
-            class="flex flex-col rounded-[var(--radius)] border border-border bg-surface p-5"
+            class="flex flex-col rounded-[var(--radius)] border border-rule bg-surface p-5"
             data-testid="expense-card"
           >
             <div class="flex items-start justify-between gap-2">
               <div class="min-w-0">
-                <p class="truncate text-sm font-medium text-text">
+                <p class="truncate text-sm font-medium text-text-primary">
                   {{ expense.description ?? t("expenses.noConcept") }}
                 </p>
-                <p class="mt-1 truncate text-xs text-text-2">
+                <p class="mt-1 truncate text-xs text-text-secondary">
                   {{ formatDateShort(expense.date) }}
                 </p>
               </div>
-              <p class="shrink-0 text-sm font-semibold tabular-nums text-text">
+              <p class="shrink-0 text-sm font-semibold tabular-nums text-text-primary">
                 {{ formatMoney(expense.amount, symbolOf(expense.currencyId)) }}
               </p>
             </div>
             <div class="mt-3 flex items-center justify-between gap-2">
-              <span class="flex min-w-0 items-center gap-2 text-xs text-text-2">
+              <span class="flex min-w-0 items-center gap-2 text-xs text-text-secondary">
                 <AccountIcon
                   :icon="accountIconOf(expense.accountId)"
                   :color="accountColorOf(expense.accountId)"
@@ -267,21 +296,21 @@ onMounted(async () => {
                 class="inline-flex shrink-0 items-center rounded-full px-2 py-0.5 text-xs font-medium"
                 :style="{
                   color: categoryColor(expense.category),
-                  backgroundColor: `${categoryColor(expense.category)}1a`,
+                  backgroundColor: dataColorTint(categoryColor(expense.category)),
                 }"
                 data-testid="expense-card-category"
               >
                 {{ expense.category }}
               </span>
               <div class="flex shrink-0 items-center gap-1">
-                <button
-                  type="button"
-                  class="rounded p-1 text-text-2 transition-colors hover:bg-surface-2 hover:text-text"
+                <Button
+                  variant="ghost"
+                  size="icon"
                   :aria-label="t('expenses.drawer.editTitle')"
                   @click="openEdit(expense.id)"
                 >
                   <PhPencilSimple :size="15" weight="regular" aria-hidden="true" />
-                </button>
+                </Button>
                 <ConfigDeleteAction
                   :delete-label="t('expenses.delete')"
                   :delete-confirm="t('expenses.deleteConfirm', { name: expense.description ?? t('expenses.noConcept') })"
@@ -296,88 +325,82 @@ onMounted(async () => {
       </template>
 
       <template #list>
-        <div
-          class="overflow-hidden rounded-[var(--radius)] border border-border bg-surface"
-        >
-          <div
-            class="grid grid-cols-[6rem_1fr_8rem_10rem_7rem_2rem] items-center gap-3 border-b border-border px-4 py-2 text-xs font-medium uppercase tracking-wide text-text-2"
-          >
+        <RecordList :columns="COLUMNS">
+          <template #header>
             <span>{{ t("expenses.columns.date") }}</span>
             <span>{{ t("expenses.columns.concept") }}</span>
             <span>{{ t("expenses.columns.category") }}</span>
             <span>{{ t("expenses.columns.account") }}</span>
             <span class="text-right">{{ t("expenses.columns.amount") }}</span>
             <span></span>
-          </div>
-          <ul class="divide-y divide-border">
-            <li
-              v-for="expense in visibleExpenses"
-              :key="expense.id"
-              class="grid grid-cols-[6rem_1fr_8rem_10rem_7rem_2rem] items-center gap-3 px-4 py-3"
-              data-testid="expense-row"
-            >
-              <span class="text-sm text-text-2">{{ formatDateShort(expense.date) }}</span>
-              <span class="truncate text-sm font-medium text-text">
-                {{ expense.description ?? t("expenses.noConcept") }}
-              </span>
-              <span class="truncate">
+          </template>
+          <RecordRow
+            v-for="expense in visibleExpenses"
+            :key="expense.id"
+            :columns="COLUMNS"
+            data-testid="expense-row"
+          >
+            <span class="text-sm text-text-secondary">{{ formatDateShort(expense.date) }}</span>
+            <span class="truncate text-sm font-medium text-text-primary">
+              {{ expense.description ?? t("expenses.noConcept") }}
+            </span>
+            <span class="truncate">
+              <span
+                v-if="expense.category"
+                class="inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-xs font-medium"
+                :style="{
+                  color: categoryColor(expense.category),
+                  backgroundColor: dataColorTint(categoryColor(expense.category)),
+                }"
+                data-testid="expense-category"
+              >
                 <span
-                  v-if="expense.category"
-                  class="inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-xs font-medium"
-                  :style="{
-                    color: categoryColor(expense.category),
-                    backgroundColor: `${categoryColor(expense.category)}1a`,
-                  }"
-                  data-testid="expense-category"
-                >
-                  <span
-                    class="size-1.5 shrink-0 rounded-full"
-                    :style="{ backgroundColor: categoryColor(expense.category) }"
-                    aria-hidden="true"
-                  ></span>
-                  {{ expense.category }}
-                </span>
-                <span v-else class="text-sm text-text-2">
-                  {{ t("expenses.noCategory") }}
-                </span>
+                  class="size-1.5 shrink-0 rounded-full"
+                  :style="{ backgroundColor: categoryColor(expense.category) }"
+                  aria-hidden="true"
+                ></span>
+                {{ expense.category }}
               </span>
-              <span class="flex min-w-0 items-center gap-2 text-sm text-text-2">
-                <AccountIcon
-                  :icon="accountIconOf(expense.accountId)"
-                  :color="accountColorOf(expense.accountId)"
-                  size="sm"
-                />
-                <span class="truncate">{{ accountName(expense.accountId) }}</span>
+              <span v-else class="text-sm text-text-secondary">
+                {{ t("expenses.noCategory") }}
               </span>
-              <span class="text-right text-sm font-semibold tabular-nums text-text">
-                {{ formatMoney(expense.amount, symbolOf(expense.currencyId)) }}
-              </span>
-              <span class="flex justify-end gap-1">
-                <button
-                  type="button"
-                  class="rounded p-1 text-text-2 transition-colors hover:bg-surface-2 hover:text-text"
-                  :aria-label="t('expenses.drawer.editTitle')"
-                  @click="openEdit(expense.id)"
-                >
-                  <PhPencilSimple :size="15" weight="regular" aria-hidden="true" />
-                </button>
-                <ConfigDeleteAction
-                  :delete-label="t('expenses.delete')"
-                  :delete-confirm="t('expenses.deleteConfirm', { name: expense.description ?? t('expenses.noConcept') })"
-                  :confirm-label="t('expenses.deleteConfirmYes')"
-                  :cancel-label="t('config.drawer.cancel')"
-                  @remove="removeExpense(expense.id)"
-                />
-              </span>
-            </li>
-          </ul>
-        </div>
+            </span>
+            <span class="flex min-w-0 items-center gap-2 text-sm text-text-secondary">
+              <AccountIcon
+                :icon="accountIconOf(expense.accountId)"
+                :color="accountColorOf(expense.accountId)"
+                size="sm"
+              />
+              <span class="truncate">{{ accountName(expense.accountId) }}</span>
+            </span>
+            <span class="text-right text-sm font-semibold tabular-nums text-text-primary">
+              {{ formatMoney(expense.amount, symbolOf(expense.currencyId)) }}
+            </span>
+            <span class="flex justify-end gap-1">
+              <Button
+                variant="ghost"
+                size="icon"
+                :aria-label="t('expenses.drawer.editTitle')"
+                @click="openEdit(expense.id)"
+              >
+                <PhPencilSimple :size="15" weight="regular" aria-hidden="true" />
+              </Button>
+              <ConfigDeleteAction
+                :delete-label="t('expenses.delete')"
+                :delete-confirm="t('expenses.deleteConfirm', { name: expense.description ?? t('expenses.noConcept') })"
+                :confirm-label="t('expenses.deleteConfirmYes')"
+                :cancel-label="t('config.drawer.cancel')"
+                @remove="removeExpense(expense.id)"
+              />
+            </span>
+          </RecordRow>
+        </RecordList>
       </template>
 
       <template #empty>
         <p
           v-if="visibleExpenses.length === 0"
-          class="rounded-[var(--radius)] border border-dashed border-border px-4 py-10 text-center text-sm text-text-2"
+          class="rounded-[var(--radius)] border border-dashed border-rule px-4 py-10 text-center text-sm text-text-secondary"
           data-testid="expenses-empty"
         >
           {{ t("expenses.empty") }}
@@ -391,6 +414,7 @@ onMounted(async () => {
       :accounts="accounts"
       :currencies="currencies"
       :categories="categories"
+      :clients="clients"
       :submitting="saving"
       :error="drawerError"
       @close="closeDrawer"

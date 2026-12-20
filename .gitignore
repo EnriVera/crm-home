@@ -24,9 +24,8 @@ dist/
 # Environment files
 .env
 .env.local
+.env.password
 .env.test
-.playwright-cli/
-.playwright-report/
 test-results/
 .codegraph/
 tools/layerfs/lf.env
@@ -36,3 +35,9 @@ tools/layerfs/lf.env
 
 # Cachés de graphify anidadas: el único graph vive en graphify-out/ en la raíz.
 apps/*/graphify-out/
+
+# Capturas de fallo de las cintas de moli (.pi/skills/moli-e2e)
+.moli-flow/
+
+# Per-agent git worktrees used as LayerFS writer roots
+.worktrees/

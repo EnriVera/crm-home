@@ -74,7 +74,7 @@ function onSubmit() {
   >
     <div class="space-y-5">
       <div>
-        <label for="type-name" class="mb-1.5 block text-sm font-medium text-text">
+        <label for="type-name" class="mb-1.5 block text-sm font-medium text-text-primary">
           {{ t("config.drawer.name") }}
         </label>
         <input
@@ -82,25 +82,27 @@ function onSubmit() {
           v-model="name"
           type="text"
           required
-          class="h-10 w-full rounded-[var(--radius-sm)] border border-border bg-surface px-3 text-sm text-text outline-none transition-colors placeholder:text-text-2 focus:border-accent"
+          class="h-10 w-full rounded-[var(--radius-sm)] border border-rule bg-surface px-3 text-sm text-text-primary transition-colors placeholder:text-text-secondary focus:border-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
           :placeholder="t('config.drawer.nameTypePlaceholder')"
         />
       </div>
 
       <fieldset>
-        <legend class="mb-1.5 block text-sm font-medium text-text">
+        <legend class="mb-1.5 block text-sm font-medium text-text-primary">
           {{ t("config.drawer.modules") }}
         </legend>
         <div class="flex flex-wrap gap-2">
+          <!-- The modules are buttons: they carry the ring of the repo
+               (F43), so a keyboard user sees the module it is on. -->
           <button
             v-for="module in TYPE_MODULES"
             :key="module"
             type="button"
-            class="rounded-full border px-3 py-1 text-xs transition-colors"
+            class="rounded-full border px-3 py-1 text-xs transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
             :class="
               modules.includes(module)
-                ? 'border-accent bg-primary-50 text-primary-700'
-                : 'border-border text-text-2 hover:text-text'
+                ? 'border-primary bg-primary-subtle text-primary-text'
+                : 'border-rule text-text-secondary hover:text-text-primary'
             "
             :aria-pressed="modules.includes(module)"
             :data-testid="`type-module-${module}`"
@@ -109,7 +111,7 @@ function onSubmit() {
             {{ t(`config.modules.${module}`) }}
           </button>
         </div>
-        <p v-if="modules.length === 0" class="mt-1.5 text-xs text-text-2">
+        <p v-if="modules.length === 0" class="mt-1.5 text-xs text-text-secondary">
           {{ t("config.drawer.modulesEmpty") }}
         </p>
       </fieldset>

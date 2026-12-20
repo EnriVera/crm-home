@@ -16,6 +16,11 @@
 //                                        advances. Use instead of ship when the change
 //                                        must reach the repo folder.
 //   lf status                            branches + sandboxes
+//   lf sync [--dry-run]                  resynchronise the Store's `main` with the live
+//                                        git working tree: fork → fs.write every tracked
+//                                        text file → delete what the live tree no longer
+//                                        has → publish (main advances). Disk is the source;
+//                                        `land` is the mirror image and never runs here.
 //
 // Root model: the installed Store is root:root 0700/0600 (the sandbox daemons open it as
 // root). When the Store is root-owned and we are not root, we re-exec ourselves under
@@ -75,9 +80,15 @@ function maybeReExec() {
   // without a TTY) authenticate via `sudo -A` instead of a password prompt.
   if (process.env.SUDO_ASKPASS) sudoArgs.push("-A");
   const script = fileURLToPath(import.meta.url);
+  // The sudoers rule names a concrete node path, and sudo resolves `node`
+  // through its secure_path (/usr/bin/node). Under a version manager
+  // (mise here) process.execPath is that manager's node instead, which the
+  // rule does not match and sudo falls back to asking for a password.
+  // Prefer the interpreter the rule was written for when it exists.
+  const nodeForSudo = existsSync("/usr/bin/node") ? "/usr/bin/node" : process.execPath;
   const res = spawnSync(
     "sudo",
-    [...sudoArgs, process.execPath, script, ...process.argv.slice(2)],
+    [...sudoArgs, nodeForSudo, script, ...process.argv.slice(2)],
     {
       stdio: "inherit",
       env: process.env,
@@ -92,6 +103,19 @@ if (cmd === "smoke") {
   const res = spawnSync(
     process.execPath,
     [fileURLToPath(new URL("./smoke.mjs", import.meta.url))],
+    {
+      stdio: "inherit",
+      env: process.env,
+    },
+  );
+  process.exit(res.status ?? 1);
+}
+
+// sync delegates to sync.mjs (same env, same root re-exec rule lives there)
+if (cmd === "sync") {
+  const res = spawnSync(
+    process.execPath,
+    [fileURLToPath(new URL("./sync.mjs", import.meta.url)), ...args],
     {
       stdio: "inherit",
       env: process.env,
@@ -133,8 +157,30 @@ async function main() {
       const [branch, command, message] = args;
       if (!branch || !command) fail('usage: lf run <branch> "<cmd>" [message]');
       const { sandbox } = await layerfs.sandbox.create();
+      // A failed body (exec, commit) must still leave nothing behind. Cleanup
+      // errors never mask the call that actually failed: they are collected,
+      // retried while the kernel still reports the mount busy (a just-failed
+      // exec's process takes a moment to go away), and if they still fail the
+      // exact commands that finish the job are printed.
+      const cleanup = [];
+      let ws = null;
+      let bodyFailed = false;
+      const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+      const retry = async (fn, codes, attempts = 12) => {
+        let last;
+        for (let i = 0; i < attempts; i += 1) {
+          try {
+            return await fn();
+          } catch (e) {
+            last = e;
+            if (!codes.includes(e?.code)) break;
+            await sleep(Math.min(3000, 400 + i * 250));
+          }
+        }
+        throw last;
+      };
       try {
-        const ws = await layerfs.workspace.mount(sandbox, branch);
+        ws = await layerfs.workspace.mount(sandbox, branch);
         try {
           const run = await layerfs.workspace.exec(
             ws,
@@ -160,12 +206,48 @@ async function main() {
               out({ committed: "UpToDate (no changes)" });
             else throw e;
           }
+        } catch (e) {
+          bodyFailed = true;
+          throw e;
         } finally {
-          await layerfs.workspace.unmount(ws);
+          // discard when the body failed: uncommitted changes would
+          // otherwise refuse the unmount (Dirty), and nobody will commit them.
+          try {
+            await retry(
+              () => layerfs.workspace.unmount(ws, bodyFailed),
+              ["Busy"],
+            );
+          } catch (e) {
+            cleanup.push({ step: "unmount", error: e });
+          }
         }
       } finally {
-        await layerfs.sandbox.close(sandbox);
+        try {
+          await retry(() => layerfs.sandbox.close(sandbox), [
+            "Busy",
+            "MountsActive",
+          ]);
+        } catch (e) {
+          cleanup.push({ step: "close", error: e });
+        }
+        if (cleanup.length > 0) {
+          console.error(
+            `lf: cleanup did not finish: ${cleanup
+              .map((c) => `${c.step}: ${c.error?.message ?? String(c.error)}`)
+              .join("; ")}`,
+          );
+          console.error("lf: finish it with:");
+          if (cleanup.some((c) => c.step === "unmount") && ws) {
+            console.error(
+              `  ./lf workspace unmount "${ws.sandbox}:${ws.path}" --discard`,
+            );
+          }
+          if (cleanup.some((c) => c.step === "close")) {
+            console.error(`  ./lf sandbox close "${sandbox}"`);
+          }
+        }
       }
+      if (cleanup.length > 0) throw cleanup[0].error;
       return;
     }
     case "land": {
@@ -354,7 +436,7 @@ async function main() {
     }
     default:
       fail(
-        `unknown command: ${cmd ?? "(none)"}\ncommands: init · fork · run · ship · status (anything else → raw layerfs CLI)`,
+        `unknown command: ${cmd ?? "(none)"}\ncommands: init · fork · run · ship · land · status · smoke · sync (anything else → raw layerfs CLI)`,
       );
   }
 }

@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, useId, watch } from "vue";
-import { PhList, PhMagnifyingGlass, PhSquaresFour } from "~/shared/vendor/icons";
+import { PhList, PhSquaresFour } from "~/shared/vendor/icons";
+import SearchInput from "~/ui/molecules/search-input.vue";
+import ViewSwitcher from "~/ui/molecules/view-switcher.vue";
 
 /**
  * BaseView (PRD-v2 §9, PRD-v4 §10.1): grid/list views, view switcher and
@@ -10,6 +12,9 @@ import { PhList, PhMagnifyingGlass, PhSquaresFour } from "~/shared/vendor/icons"
  * The records themselves are the parent's job: this organism renders the
  * toolbar and delegates the items to the `grid` / `list` slots, so every
  * module keeps its own card design.
+ *
+ * The toolbar is made of the shared molecules (T9, S1): `search-input.vue`
+ * and `view-switcher.vue`, which own the focus ring of the repo.
  */
 const props = withDefaults(
   defineProps<{
@@ -112,53 +117,42 @@ const VIEW_META: { id: ViewMode; labelKey: string; icon: typeof PhList }[] = [
   { id: "grid", labelKey: "baseview.grid", icon: PhSquaresFour },
   { id: "list", labelKey: "baseview.list", icon: PhList },
 ];
+
+/** The options of the switcher, with the label of the current locale. */
+const viewOptions = computed(() =>
+  VIEW_META.filter((entry) => (props.views as string[]).includes(entry.id)).map(
+    (entry) => ({ id: entry.id, label: t(entry.labelKey), icon: entry.icon }),
+  ),
+);
+
+/**
+ * The switcher offers the views of the instance; anything else is not a
+ * view of this screen and is ignored.
+ */
+function onSelectView(id: string) {
+  if (id === "grid" || id === "list") selectView(id);
+}
 </script>
 
 <template>
   <div>
-    <!-- Toolbar: pill search (PRD-DESIGN §7.5) + segmented view switcher. -->
+    <!-- Toolbar: the shared search field + the segmented view switcher. -->
     <div v-if="toolbar" class="flex flex-wrap items-center justify-between gap-3">
-      <label v-if="searchable" class="relative block w-full max-w-sm">
-        <span class="sr-only">{{ searchPlaceholder }}</span>
-        <PhMagnifyingGlass
-          :size="16"
-          class="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-text-2"
-        />
-        <input
-          v-model="searchModel"
-          type="search"
-          :placeholder="searchPlaceholder"
-          class="h-10 w-full rounded-full border border-border bg-surface pl-9 pr-3 text-sm text-text outline-none transition-colors placeholder:text-text-2 focus:border-accent"
-        />
-      </label>
+      <SearchInput
+        v-if="searchable"
+        v-model="searchModel"
+        :placeholder="searchPlaceholder"
+        :label="searchPlaceholder"
+      />
       <slot v-else name="toolbar-start" />
 
-      <div
+      <ViewSwitcher
         v-if="views.length > 1 && !isControlled"
-        class="flex gap-1 rounded-full bg-surface-2 p-1"
-        role="group"
-        :aria-label="t('baseview.switcher')"
-      >
-        <button
-          v-for="meta in VIEW_META.filter((entry) =>
-            (views as string[]).includes(entry.id),
-          )"
-          :key="meta.id"
-          type="button"
-          class="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sm transition-colors"
-          :class="
-            activeView === meta.id
-              ? 'bg-surface font-medium text-accent shadow-sm'
-              : 'text-text-2 hover:text-text'
-          "
-          :aria-pressed="activeView === meta.id"
-          :data-testid="`baseview-${meta.id}`"
-          @click="selectView(meta.id)"
-        >
-          <component :is="meta.icon" :size="16" weight="regular" />
-          <span class="hidden sm:inline">{{ t(meta.labelKey) }}</span>
-        </button>
-      </div>
+        :options="viewOptions"
+        :active="activeView"
+        :label="t('baseview.switcher')"
+        @select="onSelectView"
+      />
       <slot v-if="isControlled" name="toolbar-end" />
     </div>
 
@@ -172,7 +166,7 @@ const VIEW_META: { id: ViewMode; labelKey: string; icon: typeof PhList }[] = [
       <div
         v-for="n in 4"
         :key="n"
-        class="h-24 animate-pulse rounded-[var(--radius)] bg-surface-2"
+        class="h-24 animate-pulse rounded-[var(--radius)] bg-zone"
       />
     </div>
 

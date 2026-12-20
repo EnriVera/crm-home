@@ -39,6 +39,7 @@ function mapExpenseRowToContract(row: {
   currencyId: string;
   description: string | null;
   category: string | null;
+  clientId: string | null;
   date: string;
   receiptUrl: string | null;
   createdAt: Date;
@@ -51,6 +52,7 @@ function mapExpenseRowToContract(row: {
     expe_currency_id: row.currencyId,
     expe_description: row.description,
     expe_category: row.category,
+    expe_clie_id: row.clientId,
     expe_date: row.date,
     expe_receipt_url: row.receiptUrl,
     expe_created_at: row.createdAt,
@@ -100,6 +102,7 @@ export function createExpenseProcedures(deps: ExpensesRouteDependencies) {
         currencyId: input.expe_currency_id,
         description: input.expe_description ?? null,
         category: input.expe_category ?? null,
+        clientId: input.expe_clie_id ?? null,
         date: input.expe_date,
         receiptUrl: input.expe_receipt_url ?? null,
       });
@@ -119,6 +122,7 @@ export function createExpenseProcedures(deps: ExpensesRouteDependencies) {
         currencyId: input.expe_currency_id,
         description: input.expe_description,
         category: input.expe_category,
+        clientId: input.expe_clie_id,
         date: input.expe_date,
         receiptUrl: input.expe_receipt_url,
       });

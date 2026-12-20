@@ -8,10 +8,10 @@ export default defineI18nConfig(() => ({
         general: "General",
         finance: "Finanzas",
         system: "Sistema",
-        dashboard: "Dashboard",
+        dashboard: "Panel",
         tasks: "Tareas",
         tasksConfig: "Configuración de tareas",
-        time: "Temporizador",
+        time: "Timer",
         clients: "Clientes",
         incomes: "Ingresos",
         expenses: "Gastos",
@@ -27,8 +27,56 @@ export default defineI18nConfig(() => ({
         themeToDark: "Usar tema oscuro",
         noSession: "Sesión sin iniciar",
       },
+      // The feedback layer (T6, F49): what a mutation says when it worked
+      // or when it failed. The calls live in the surface that owns each
+      // mutation; the words live here so the layer speaks one Spanish.
+      feedback: {
+        // The accessible name of the container of the toasts: the library
+        // ships the English "Notifications" and the product speaks Spanish.
+        containerLabel: "Notificaciones",
+        task: {
+          created: "Tarea creada",
+          updated: "Tarea guardada",
+          deleted: "Tarea eliminada",
+          deleteError: "No pudimos eliminar la tarea.",
+          moveError: "No pudimos mover la tarea: volvió a su columna.",
+        },
+        // The blocks below are the words of the project and finance
+        // mutations. The client delete keeps its error inside the open
+        // drawer, so it needs no toast of its own.
+        client: {
+          created: "Cliente creado",
+          updated: "Cliente guardado",
+          deleted: "Cliente eliminado",
+        },
+        project: {
+          created: "Proyecto creado",
+          updated: "Proyecto guardado",
+          deleted: "Proyecto eliminado",
+          deleteError: "No pudimos eliminar el proyecto.",
+        },
+        income: {
+          created: "Ingreso creado",
+          updated: "Ingreso guardado",
+          deleted: "Ingreso eliminado",
+          deleteError: "No pudimos eliminar el ingreso.",
+        },
+        expense: {
+          created: "Gasto creado",
+          updated: "Gasto guardado",
+          deleted: "Gasto eliminado",
+          deleteError: "No pudimos eliminar el gasto.",
+        },
+        transfer: {
+          created: "Transferencia creada",
+          updated: "Transferencia guardada",
+          deleted: "Transferencia eliminada",
+          deleteError: "No pudimos eliminar la transferencia.",
+        },
+      },
       legal: {
         navLabel: "Páginas legales",
+        backHome: "Volver al inicio",
         terms: {
           label: "Términos",
           title: "Términos y condiciones",
@@ -46,7 +94,7 @@ export default defineI18nConfig(() => ({
         },
       },
       dashboard: {
-        title: "Dashboard",
+        title: "Panel",
         subtitle: "Resumen de tu actividad al {date}",
         newTask: "+ Nueva tarea",
         timerTitle: "Timer activo",
@@ -87,6 +135,22 @@ export default defineI18nConfig(() => ({
         emptyStartTimer: "Iniciá tu primer timer",
         loadError: "No pudimos cargar tus tareas.",
         viewAll: "Ver todas",
+        // The hours by client table (T13): the query the product claims to
+        // be. The partial note is what the table says when the history
+        // fills a page: the hours are a floor, not the total of the client.
+        hoursByClient: {
+          title: "Horas por cliente",
+          caption: "Horas registradas por cliente",
+          client: "Cliente",
+          hours: "Horas",
+          sessions: "Sesiones",
+          tasks: "Tareas",
+          money: "Movimientos",
+          noMoney: "Sin movimientos",
+          partial:
+            "Parcial: el historial supera una página, así que estas horas son un piso y no el total.",
+          empty: "Todavía no hay tiempo registrado por cliente.",
+        },
       },
       auth: {
         title: "Iniciar sesión",
@@ -257,7 +321,7 @@ export default defineI18nConfig(() => ({
           tasks: "Tareas",
           incomes: "Ingresos",
           expenses: "Gastos",
-          time: "Temporizador",
+          time: "Timer",
         },
       },
       baseview: {
@@ -267,7 +331,7 @@ export default defineI18nConfig(() => ({
         kanban: "Kanban",
       },
       time: {
-        title: "Temporizador",
+        title: "Timer",
         subtitle: "Registrá tu tiempo y ligalo a una tarea",
         start: "Empezar a contar",
         startPlaceholder: "¿Qué estás haciendo?",
@@ -285,29 +349,42 @@ export default defineI18nConfig(() => ({
           longest: "Tarea con más horas",
           noRuns: "Sin registros",
         },
+        // The rail of the day (T12, S3): the words of the axis, of the day
+        // stepper and of the one empty state that names the next action.
+        rail: {
+          title: "Tu día",
+          axisLabel: "Línea de tiempo del día",
+          dayNavigation: "Cambiar el día",
+          previousDay: "Día anterior",
+          nextDay: "Día siguiente",
+          today: "Hoy",
+          sessions: "Sesiones del día",
+          running: "Corriendo ahora",
+          empty:
+            "Todavía no registraste tiempo este día. Escribí qué estás haciendo y arrancá el timer.",
+          dayChanged: "Mostrando el {day}",
+          selected: "Sesión seleccionada: {title}",
+        },
         history: {
-          today: "Historial de hoy",
-          week: "Historial de la semana",
-          range: "Rango del historial",
-          empty: "Todavía no hay timers en este rango.",
           restart: "Reiniciar este timer",
           resume: "Reanudar este timer",
           total: "Total registrado: {time}",
-        },
-        range: {
-          hoy: "Hoy",
-          semana: "Esta semana",
         },
         chart: {
           title: "Tiempo por tipo",
           empty: "Todavía no hay tiempo registrado.",
         },
         detail: {
-          title: "Detalle por día",
           search: "Buscar una ejecución…",
           allTypes: "Todos los tipos",
           allCategories: "Todas las categorías",
           allTasks: "Todas las tareas",
+          allClients: "Todos los clientes",
+          // The filters of the day live behind one trigger (T14, F31): the
+          // search stays on screen and the four selects go inside.
+          filterTrigger: "Filtrar",
+          filterLabel: "Filtrar las ejecuciones",
+          matching: "{count} ejecuciones coinciden con el filtro.",
           empty: "Ninguna ejecución coincide con los filtros.",
         },
         origin: {
@@ -344,17 +421,47 @@ export default defineI18nConfig(() => ({
           saveError: "No pudimos guardar el cliente.",
           dependenciesError:
             "No pudimos verificar las dependencias. Reintentá antes de eliminar.",
+          // What the client has (T13): hours, tasks and money.
+          summaryTitle: "Qué tiene este cliente",
+          summaryHours: "Horas",
+          summarySessions: "Sesiones",
+          summaryTasks: "Tareas",
+          summaryEmpty:
+            "Este cliente todavía no tiene tiempo, tareas ni movimientos.",
+          summaryPartial:
+            "Las horas son parciales: el historial supera una página.",
         },
+        // The same figures on the card of the grid and of the list.
+        summary: {
+          hours: "{time} registradas",
+          tasks: "Tareas: {count}",
+          income: "Ingresos {amount}",
+          expense: "Gastos {amount}",
+          empty: "Sin tiempo ni movimientos registrados",
+          partial: "Horas parciales: el historial supera una página.",
+        },
+      },
+      // The words the 360 shares between the screens that show it (T13).
+      client360: {
+        loadError: "No pudimos cargar los datos del cliente.",
+        noClient: "Sin cliente",
+        unknownClient: "Cliente eliminado",
       },
       projects: {
         loadError: "No pudimos cargar tus proyectos.",
       },
       tasks: {
         title: "Tareas",
-        subtitle: "Tablero por estado · {count} tareas activas",
+        subtitle: "Tablero por estado · {count} tareas en total",
         new: "Nueva tarea",
         search: "Buscar por título…",
-        empty: "Todavía no tenés tareas. Creá la primera.",
+        // The empty state of the screen (F59, T15): it names the next
+        // action and carries it, so a screen with nothing in it still
+        // says what to do.
+        emptyTitle: "Todavía no tenés tareas.",
+        emptyAction: "Creá la primera tarea",
+        emptyFiltered: "Ninguna tarea coincide con la búsqueda o el filtro.",
+        emptyFilteredAction: "Limpiar la búsqueda y el filtro",
         emptyColumn: "Arrastrá una tarea acá",
         addInColumn: "Agregar tarea en {name}",
         noClient: "Sin cliente",
@@ -378,6 +485,7 @@ export default defineI18nConfig(() => ({
           noCategory: "Sin categoría",
           categoryNeedsType: "Elegí un tipo primero",
           delete: "Eliminar tarea",
+          deleteConfirm: "¿Eliminar esta tarea? No se puede deshacer.",
           dueDate: "Fecha límite",
           dueDateHint: "Opcional. La tarea aparece como vencida cuando pasa el día.",
         },
@@ -389,11 +497,20 @@ export default defineI18nConfig(() => ({
         },
         dueFilter: {
           label: "Filtrar por fecha límite",
+          // The trigger of the popover that holds the pills (D4): the row
+          // of five pills left the toolbar, the filter did not change.
+          trigger: "Filtrar",
           todas: "Todas",
           vencidas: "Vencidas",
           hoy: "Vence hoy",
           semana: "Esta semana",
           sinFecha: "Sin fecha",
+        },
+        // The keyboard of the board (T7, F4): what the live region says
+        // when a card moves with the arrows.
+        keyboard: {
+          moved: "{title} ahora está en {column}, posición {position} de {total}",
+          edge: "{title} ya está en el límite del tablero",
         },
       },
       incomes: {
@@ -433,6 +550,8 @@ export default defineI18nConfig(() => ({
           account: "Cuenta destino",
           noAccounts: "Necesitás una cuenta para guardar el ingreso.",
           createAccount: "Crear cuenta",
+          client: "Cliente",
+          noClient: "Sin cliente",
           date: "Fecha",
         },
       },
@@ -495,6 +614,8 @@ export default defineI18nConfig(() => ({
           account: "Cuenta origen",
           noAccounts: "Necesitás una cuenta para guardar el gasto.",
           createAccount: "Crear cuenta",
+          client: "Cliente",
+          noClient: "Sin cliente",
           date: "Fecha",
           receipt: "Comprobante (URL)",
           receiptPlaceholder: "https://…",
@@ -549,13 +670,66 @@ export default defineI18nConfig(() => ({
       comingSoon: {
         badge: "Módulo en construcción",
         subtitle: "Esta pantalla llega en la Fase 2.",
-        body: "La API ya está lista; falta la pantalla. Por ahora los movimientos del mes se ven en el dashboard.",
-        cta: "Ir al dashboard",
+        body: "La API ya está lista; falta la pantalla. Por ahora los movimientos del mes se ven en el panel.",
+        cta: "Ir al panel",
       },
       notFound: {
         title: "Página no encontrada",
         body: "La dirección no corresponde a ninguna pantalla.",
-        back: "Volver al dashboard",
+        back: "Volver al panel",
+      },
+      // The command palette (T8, S2, D4): the surface that travels, creates
+      // and runs. The descriptions are the ones the sheet of `?` lists.
+      palette: {
+        title: "Paleta de comandos",
+        placeholder: "Buscar una pantalla, una creación o una acción…",
+        empty: "No hay nada con esa búsqueda.",
+        open: "Abrir o cerrar la paleta de comandos",
+        openCtrl: "Abrir o cerrar la paleta de comandos con Ctrl",
+        openSlash: "Abrir la paleta de comandos",
+        close: "Cerrar la paleta de comandos",
+        next: "Bajar a la entrada siguiente",
+        previous: "Subir a la entrada anterior",
+        run: "Correr la entrada elegida",
+      },
+      // The keyboard layer (T7, F3): the descriptions the sheet of `?`
+      // lists, and the names of the scopes it groups them by.
+      shortcuts: {
+        title: "Atajos de teclado",
+        open: "Abrir o cerrar la hoja de atajos",
+        close: "Cerrar la hoja de atajos",
+        empty: "Todavía no hay atajos registrados.",
+        scopes: {
+          global: "Global",
+          tasks: "Tareas",
+          kanban: "Tablero",
+          time: "Timer",
+        },
+        tasks: {
+          new: "Crear una tarea",
+          search: "Buscar tareas",
+          closeFilter: "Cerrar el popover de filtros",
+        },
+        kanban: {
+          up: "Subir la tarjeta dentro de la columna",
+          down: "Bajar la tarjeta dentro de la columna",
+          left: "Mover la tarjeta a la columna de la izquierda",
+          right: "Mover la tarjeta a la columna de la derecha",
+        },
+        time: {
+          closeFilter: "Cerrar el popover de filtros",
+        },
+      },
+      // The first-run coachmarks (F59, T15): the words of the hints that
+      // teach a control the screen does not explain by itself. A hint is
+      // shown once and stays dismissed.
+      coachmark: {
+        timer: {
+          title: "Acá corre tu timer",
+          body: "Escribí qué estás haciendo y elegí una de tus tareas: el timer queda ligado a esa tarea, con su cliente, su tipo y su categoría.",
+          dismiss: "Entendido",
+          dismissed: "Ayuda del timer cerrada",
+        },
       },
       common: {
         loading: "Cargando…",
@@ -563,3 +737,4 @@ export default defineI18nConfig(() => ({
     },
   },
 }));
+

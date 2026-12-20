@@ -19,9 +19,12 @@ export interface ClientDependency {
  *
  * El criterio de aceptación pide que borrar un cliente con tareas o
  * movimientos activos pida una confirmación explícita que LISTE las
- * dependencias. En la DB el único link a `client` es `task_clie_id`
- * (income/expense/transfer no tienen columna de cliente), así que las
- * dependencias son las tareas del usuario que apuntan a ese cliente.
+ * dependencias. En la DB el link a `client` no es solo `task_clie_id`:
+ * desde la migración `015_movement_client` los movimientos de dinero
+ * también llevan cliente (`inco_clie_id`, `expe_clie_id`, nullable y sin
+ * FK) y `transfer` no tiene columna de cliente. Este caso de uso lista
+ * las tareas del usuario que apuntan a ese cliente, que es lo que
+ * devuelve `/rpc/clients/dependencies`.
  */
 export class ListClientDependencies {
   constructor(private readonly deps: ListClientDependenciesDependencies) {}

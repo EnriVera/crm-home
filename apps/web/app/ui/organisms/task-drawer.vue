@@ -9,6 +9,7 @@ import {
 } from "~/infrastructure/task/orpc-task";
 import RichTextEditor from "~/shared/vendor/richtext/RichTextEditor.vue";
 import EditDrawer from "~/ui/organisms/edit-drawer.vue";
+import InlineConfirm from "~/ui/molecules/inline-confirm.vue";
 
 /**
  * "Nueva tarea" / "Editar tarea" (PRD-v4 §9.2 lateral-derecho-tareas,
@@ -46,6 +47,19 @@ const emit = defineEmits<{
     },
   ];
   remove: [id: string];
+  /**
+   * Starts a timer already tied to the edited task (S7). The drawer does
+   * not call the timer composable: the view starts the run.
+   */
+  startTimer: [
+    payload: {
+      title: string;
+      taskId: string;
+      clientId: string | null;
+      typeId: string | null;
+      categoryId: string | null;
+    },
+  ];
 }>();
 
 const { t } = useI18n();
@@ -58,10 +72,19 @@ const categoryId = ref<string | null>(null);
 const categories = ref<CategoryOption[]>([]);
 /** The deadline, as the `YYYY-MM-DD` the input understands. */
 const dueDate = ref("");
+/**
+ * Whether the footer shows the delete confirmation instead of the delete
+ * action (F51). The API soft-deletes the row and no endpoint restores it,
+ * so the mutation only fires from the explicit yes.
+ */
+const confirmingDelete = ref(false);
 
 watch(
   () => props.open,
   (isOpen) => {
+    // A confirmation belongs to the task that was on screen: it never
+    // survives the drawer closing or opening on another row.
+    confirmingDelete.value = false;
     if (!isOpen) return;
     title.value = props.initial?.title ?? "";
     description.value = props.initial?.description ?? null;
@@ -128,6 +151,37 @@ function onSubmit() {
     dueDate: dueDate.value ? new Date(`${dueDate.value}T00:00:00`) : null,
   });
 }
+
+watch(
+  () => props.initial?.id,
+  () => {
+    confirmingDelete.value = false;
+  },
+);
+
+function onConfirmDelete() {
+  confirmingDelete.value = false;
+  emit("remove", props.initial!.id);
+}
+
+/**
+ * "Empezar a contar" on an existing task: the run is born tied to it, with
+ * the title and the four ids the task already has. It does not save the
+ * form: the timer follows what is stored.
+ */
+function onStartTimer() {
+  const task = props.initial;
+  if (!task) return;
+  emit("startTimer", {
+    title: task.title,
+    taskId: task.id,
+    clientId: task.clientId,
+    typeId: task.typeId,
+    categoryId: task.categoryId,
+  });
+  // The run is already going: the drawer has nothing left to edit.
+  emit("close");
+}
 </script>
 
 <template>
@@ -142,7 +196,7 @@ function onSubmit() {
   >
     <div class="space-y-5">
       <div>
-        <label for="task-title" class="mb-1.5 block text-sm font-medium text-text">
+        <label for="task-title" class="mb-1.5 block text-sm font-medium text-text-primary">
           {{ t("tasks.drawer.title") }}
         </label>
         <input
@@ -150,26 +204,26 @@ function onSubmit() {
           v-model="title"
           type="text"
           required
-          class="h-10 w-full rounded-[var(--radius-sm)] border border-border bg-surface px-3 text-sm text-text outline-none transition-colors placeholder:text-text-2 focus:border-accent"
+          class="h-10 w-full rounded-[var(--radius-sm)] border border-rule bg-surface px-3 text-sm text-text-primary transition-colors placeholder:text-text-secondary focus:border-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
           :placeholder="t('tasks.drawer.titlePlaceholder')"
         />
       </div>
 
       <div>
-        <span class="mb-1.5 block text-sm font-medium text-text">
+        <span class="mb-1.5 block text-sm font-medium text-text-primary">
           {{ t("tasks.drawer.description") }}
         </span>
         <RichTextEditor v-model="description" />
       </div>
 
       <div>
-        <label for="task-client" class="mb-1.5 block text-sm font-medium text-text">
+        <label for="task-client" class="mb-1.5 block text-sm font-medium text-text-primary">
           {{ t("tasks.drawer.client") }}
         </label>
         <select
           id="task-client"
           v-model="clientId"
-          class="h-10 w-full rounded-[var(--radius-sm)] border border-border bg-surface px-3 text-sm text-text outline-none transition-colors focus:border-accent"
+          class="h-10 w-full rounded-[var(--radius-sm)] border border-rule bg-surface px-3 text-sm text-text-primary transition-colors focus:border-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
           data-testid="task-client"
         >
           <option :value="null">{{ t("tasks.drawer.noClient") }}</option>
@@ -181,13 +235,13 @@ function onSubmit() {
 
       <div class="grid grid-cols-2 gap-4">
         <div>
-          <label for="task-type" class="mb-1.5 block text-sm font-medium text-text">
+          <label for="task-type" class="mb-1.5 block text-sm font-medium text-text-primary">
             {{ t("tasks.drawer.type") }}
           </label>
           <select
             id="task-type"
             v-model="typeId"
-            class="h-10 w-full rounded-[var(--radius-sm)] border border-border bg-surface px-3 text-sm text-text outline-none transition-colors focus:border-accent"
+            class="h-10 w-full rounded-[var(--radius-sm)] border border-rule bg-surface px-3 text-sm text-text-primary transition-colors focus:border-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
             data-testid="task-type"
             @change="onTypeChange"
           >
@@ -196,12 +250,12 @@ function onSubmit() {
               {{ type.name }}
             </option>
           </select>
-          <p v-if="types.length === 0" class="mt-1.5 text-xs text-text-2">
+          <p v-if="types.length === 0" class="mt-1.5 text-xs text-text-secondary">
             {{ t("tasks.drawer.noTypes") }}
           </p>
         </div>
         <div>
-          <label for="task-category" class="mb-1.5 block text-sm font-medium text-text">
+          <label for="task-category" class="mb-1.5 block text-sm font-medium text-text-primary">
             {{ t("tasks.drawer.category") }}
           </label>
           <!-- The categories come from the type, so without one there is
@@ -210,7 +264,7 @@ function onSubmit() {
           <select
             id="task-category"
             v-model="categoryId"
-            class="h-10 w-full rounded-[var(--radius-sm)] border border-border bg-surface px-3 text-sm text-text outline-none transition-colors focus:border-accent disabled:cursor-not-allowed disabled:opacity-60"
+            class="h-10 w-full rounded-[var(--radius-sm)] border border-rule bg-surface px-3 text-sm text-text-primary transition-colors focus:border-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:cursor-not-allowed disabled:opacity-60"
             :disabled="!typeId"
             :title="!typeId ? t('tasks.drawer.categoryNeedsType') : undefined"
             :aria-describedby="!typeId ? 'task-category-hint' : undefined"
@@ -231,7 +285,7 @@ function onSubmit() {
           <p
             v-if="!typeId"
             id="task-category-hint"
-            class="mt-1.5 text-xs text-text-2"
+            class="mt-1.5 text-xs text-text-secondary"
             data-testid="task-category-hint"
           >
             {{ t("tasks.drawer.categoryNeedsType") }}
@@ -240,34 +294,52 @@ function onSubmit() {
       </div>
 
       <div>
-        <label for="task-due-date" class="mb-1.5 block text-sm font-medium text-text">
+        <label for="task-due-date" class="mb-1.5 block text-sm font-medium text-text-primary">
           {{ t("tasks.drawer.dueDate") }}
         </label>
         <input
           id="task-due-date"
           v-model="dueDate"
           type="date"
-          class="h-10 w-full rounded-[var(--radius-sm)] border border-border bg-surface px-3 text-sm text-text outline-none transition-colors focus:border-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+          class="h-10 w-full rounded-[var(--radius-sm)] border border-rule bg-surface px-3 text-sm text-text-primary transition-colors focus:border-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
           data-testid="task-due-date"
         />
-        <p class="mt-1.5 text-xs text-text-2">
+        <p class="mt-1.5 text-xs text-text-secondary">
           {{ t("tasks.drawer.dueDateHint") }}
         </p>
       </div>
     </div>
 
     <template v-if="initial" #footer="{ submitting: saving }">
+      <InlineConfirm
+        v-if="confirmingDelete"
+        class="mr-auto"
+        :question="t('tasks.drawer.deleteConfirm')"
+        :confirm-label="t('config.card.confirm')"
+        :cancel-label="t('config.drawer.cancel')"
+        @confirm="onConfirmDelete"
+        @cancel="confirmingDelete = false"
+      />
       <button
+        v-else
         type="button"
-        class="mr-auto rounded-[var(--radius)] border border-border px-4 py-2 text-sm font-medium text-error transition-colors hover:bg-surface-2"
+        class="mr-auto rounded-[var(--radius)] border border-rule px-4 py-2 text-sm font-medium text-error transition-colors hover:bg-zone focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
         data-testid="task-delete"
-        @click="emit('remove', initial.id)"
+        @click="confirmingDelete = true"
       >
         {{ t("tasks.drawer.delete") }}
       </button>
       <button
         type="button"
-        class="rounded-[var(--radius)] border border-border px-4 py-2 text-sm font-medium text-text transition-colors hover:bg-surface-2"
+        class="rounded-[var(--radius)] border border-rule px-4 py-2 text-sm font-medium text-text-primary transition-colors hover:bg-zone focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
+        data-testid="task-start-timer"
+        @click="onStartTimer"
+      >
+        {{ t("time.start") }}
+      </button>
+      <button
+        type="button"
+        class="rounded-[var(--radius)] border border-rule px-4 py-2 text-sm font-medium text-text-primary transition-colors hover:bg-zone focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
         @click="emit('close')"
       >
         {{ t("config.drawer.cancel") }}
@@ -275,7 +347,7 @@ function onSubmit() {
       <button
         type="submit"
         :disabled="saving || !canSubmit"
-        class="rounded-[var(--radius)] bg-accent px-4 py-2 text-sm font-semibold text-accent-fg transition-colors hover:bg-accent-hover disabled:opacity-60"
+        class="rounded-[var(--radius)] bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary-hover disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
         data-testid="drawer-save"
       >
         {{ saving ? t("config.drawer.saving") : t("config.drawer.save") }}

@@ -20,6 +20,9 @@ import ConfigStateDrawer from "~/ui/organisms/config-drawers/config-state-drawer
 import ConfigTypeDrawer from "~/ui/organisms/config-drawers/config-type-drawer.vue";
 import ConfigCard from "~/ui/molecules/config-card.vue";
 import ConfigDeleteAction from "~/ui/molecules/config-delete-action.vue";
+import Button from "~/ui/molecules/button.vue";
+import RecordList from "~/ui/molecules/record-list.vue";
+import RecordRow from "~/ui/molecules/record-row.vue";
 import {
   PhGear,
   PhInfo,
@@ -362,6 +365,36 @@ watch(activeTab, (tab) => {
 function selectTab(id: Tab["id"]) {
   void set({ tab: id });
 }
+
+/**
+ * The keyboard half of the tab pattern (ARIA APG): the arrows move, Home and
+ * End jump, and the selection follows the focus.
+ */
+function onTabKeydown(event: KeyboardEvent, id: Tab["id"]) {
+  const order = tabs.value.map((tab) => tab.id);
+  const index = order.indexOf(id);
+  let next: number;
+  switch (event.key) {
+    case "ArrowRight":
+      next = (index + 1) % order.length;
+      break;
+    case "ArrowLeft":
+      next = (index - 1 + order.length) % order.length;
+      break;
+    case "Home":
+      next = 0;
+      break;
+    case "End":
+      next = order.length - 1;
+      break;
+    default:
+      return;
+  }
+  event.preventDefault();
+  const target = order[next]!;
+  selectTab(target);
+  document.getElementById(`config-tab-${target}`)?.focus();
+}
 </script>
 
 <template>
@@ -370,15 +403,17 @@ function selectTab(id: Tab["id"]) {
        for the narrow ones. -->
   <section class="mx-auto w-full max-w-5xl px-4 py-4 md:px-0">
     <header>
-      <h1 class="text-2xl font-semibold tracking-tight text-text">
+      <h1 class="text-2xl font-semibold tracking-tight text-text-primary">
         {{ t("config.title") }}
       </h1>
-      <p class="mt-1 text-sm text-text-2">{{ activeTabMeta.subtitle }}</p>
+      <p class="mt-1 text-sm text-text-secondary">{{ activeTabMeta.subtitle }}</p>
     </header>
 
-    <!-- Tab bar: full-width pill segmented, active in green tint (PRD §8.8). -->
+    <!-- Tab bar: full-width pill segmented, active in green tint (PRD §8.8).
+         The buttons of the bar carry the ring of the repo (F43): a keyboard
+         user has to see the tab it is on. -->
     <nav
-      class="mt-5 flex gap-1 overflow-x-auto rounded-full bg-surface-2 p-1 sm:flex-wrap"
+      class="mt-5 flex gap-1 overflow-x-auto rounded-full bg-zone p-1 sm:flex-wrap"
       :aria-label="t('config.tabs.ariaLabel')"
       role="tablist"
     >
@@ -387,17 +422,19 @@ function selectTab(id: Tab["id"]) {
         :key="tab.id"
         type="button"
         role="tab"
-        class="flex-none whitespace-nowrap rounded-full px-3 py-2 text-sm transition-colors sm:flex-1"
+        class="flex-none whitespace-nowrap rounded-full px-3 py-2 text-sm transition-colors sm:flex-1 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
         :class="
           activeTab === tab.id
-            ? 'bg-primary-50 font-medium text-primary-700'
-            : 'text-text-2 hover:text-text'
+            ? 'bg-primary-subtle font-medium text-primary-text'
+            : 'text-text-secondary hover:text-text-primary'
         "
         :id="`config-tab-${tab.id}`"
+        :tabindex="activeTab === tab.id ? 0 : -1"
         :aria-selected="activeTab === tab.id"
         :aria-controls="`config-panel-${tab.id}`"
         :data-testid="`config-tab-${tab.id}`"
         @click="selectTab(tab.id)"
+        @keydown="onTabKeydown($event, tab.id)"
       >
         {{ tab.label }}
       </button>
@@ -411,17 +448,17 @@ function selectTab(id: Tab["id"]) {
       :id="`config-panel-perfil`"
       :aria-labelledby="`config-tab-perfil`"
       class="mt-6 space-y-6" data-testid="config-perfil">
-      <article class="rounded-lg border border-border bg-surface p-6">
-        <h2 class="text-base font-semibold text-text">
+      <article class="rounded-lg border border-rule bg-surface p-6">
+        <h2 class="text-base font-semibold text-text-primary">
           {{ t("config.profile.title") }}
         </h2>
-        <p class="mt-1 text-sm text-text-2">
+        <p class="mt-1 text-sm text-text-secondary">
           {{ t("config.profile.subtitle") }}
         </p>
 
         <div class="mt-5 flex items-center gap-4">
           <span
-            class="grid size-12 shrink-0 place-items-center rounded-full bg-primary-50 text-sm font-semibold text-primary-700"
+            class="grid size-12 shrink-0 place-items-center rounded-full bg-primary-subtle text-sm font-semibold text-primary-text"
             aria-hidden="true"
           >
             {{ initials }}
@@ -438,7 +475,7 @@ function selectTab(id: Tab["id"]) {
           <div>
             <label
               for="profile-name"
-              class="mb-1.5 block text-sm font-medium text-text"
+              class="mb-1.5 block text-sm font-medium text-text-primary"
             >
               {{ t("config.profile.name") }}
             </label>
@@ -448,7 +485,7 @@ function selectTab(id: Tab["id"]) {
               type="text"
               required
               maxlength="120"
-              class="h-10 w-full max-w-sm rounded-[var(--radius-sm)] border border-border bg-surface px-3 text-sm text-text outline-none transition-colors placeholder:text-text-2 focus:border-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+              class="h-10 w-full max-w-sm rounded-[var(--radius-sm)] border border-rule bg-surface px-3 text-sm text-text-primary transition-colors placeholder:text-text-secondary focus:border-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
               data-testid="config-profile-name"
             />
           </div>
@@ -456,7 +493,7 @@ function selectTab(id: Tab["id"]) {
           <div>
             <label
               for="profile-studio"
-              class="mb-1.5 block text-sm font-medium text-text"
+              class="mb-1.5 block text-sm font-medium text-text-primary"
             >
               {{ t("config.profile.studio") }}
             </label>
@@ -465,27 +502,27 @@ function selectTab(id: Tab["id"]) {
               v-model="profileStudio"
               type="text"
               maxlength="120"
-              class="h-10 w-full max-w-sm rounded-[var(--radius-sm)] border border-border bg-surface px-3 text-sm text-text outline-none transition-colors placeholder:text-text-2 focus:border-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+              class="h-10 w-full max-w-sm rounded-[var(--radius-sm)] border border-rule bg-surface px-3 text-sm text-text-primary transition-colors placeholder:text-text-secondary focus:border-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
               :placeholder="t('config.profile.studioPlaceholder')"
               data-testid="config-profile-studio"
             />
-            <p class="mt-1.5 text-xs text-text-2">
+            <p class="mt-1.5 text-xs text-text-secondary">
               {{ t("config.profile.studioHint") }}
             </p>
           </div>
 
           <div class="flex items-center gap-3">
-            <button
+            <Button
               type="submit"
+              variant="primary"
               :disabled="savingProfile"
-              class="rounded-[var(--radius)] bg-accent px-4 py-2 text-sm font-medium text-accent-fg transition-colors hover:bg-accent-hover disabled:opacity-60"
               data-testid="config-profile-save"
             >
               {{ savingProfile ? t("config.profile.saving") : t("config.profile.save") }}
-            </button>
+            </Button>
             <p
               v-if="profileSaved"
-              class="text-sm text-success"
+              class="text-sm text-primary-text"
               data-testid="config-profile-saved"
             >
               {{ t("config.profile.saved") }}
@@ -503,34 +540,29 @@ function selectTab(id: Tab["id"]) {
 
         <dl class="mt-5 grid gap-4 sm:grid-cols-3">
           <div v-if="auth.session?.email">
-            <dt class="text-xs font-medium text-text-2">
+            <dt class="text-xs font-medium text-text-secondary">
               {{ t("config.profile.email") }}
             </dt>
-            <dd class="mt-1 text-sm text-text">{{ auth.session.email }}</dd>
-            <dd class="mt-0.5 text-xs text-text-2">
+            <dd class="mt-1 text-sm text-text-primary">{{ auth.session.email }}</dd>
+            <dd class="mt-0.5 text-xs text-text-secondary">
               {{ t("config.profile.emailReadOnly") }}
             </dd>
           </div>
         </dl>
       </article>
 
-      <article class="rounded-lg border border-border bg-surface p-6">
-        <h2 class="text-base font-semibold text-text">
+      <article class="rounded-lg border border-rule bg-surface p-6">
+        <h2 class="text-base font-semibold text-text-primary">
           {{ t("config.session.title") }}
         </h2>
-        <p class="mt-1 text-sm text-text-2">
+        <p class="mt-1 text-sm text-text-secondary">
           {{ t("config.session.subtitle") }}
         </p>
         <div class="mt-4 flex justify-end">
-          <button
-            type="button"
-            class="inline-flex items-center gap-2 rounded-md border border-border px-4 py-2 text-sm font-medium text-text transition-colors hover:bg-surface-2"
-            data-testid="config-logout"
-            @click="logout"
-          >
+          <Button variant="secondary" data-testid="config-logout" @click="logout">
             <PhSignOut :size="16" weight="regular" />
             {{ t("config.session.logout") }}
-          </button>
+          </Button>
         </div>
       </article>
     </div>
@@ -579,7 +611,7 @@ function selectTab(id: Tab["id"]) {
             />
             <button
               type="button"
-              class="flex min-h-24 flex-col items-center justify-center gap-1 rounded-[var(--radius)] border border-dashed border-border p-5 text-text-2 transition-colors hover:border-primary-300 hover:text-text"
+              class="flex min-h-24 flex-col items-center justify-center gap-1 rounded-[var(--radius)] border border-dashed border-rule p-5 text-text-secondary transition-colors hover:border-primary-hover hover:text-text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
               data-testid="config-add-type"
               @click="openCreate('tipos')"
             >
@@ -589,27 +621,27 @@ function selectTab(id: Tab["id"]) {
           </div>
         </template>
         <template #list>
-          <ul class="divide-y divide-border rounded-[var(--radius)] border border-border bg-surface">
-            <li
+          <RecordList>
+            <RecordRow
               v-for="type in visibleTypes"
               :key="type.id"
-              class="flex items-center justify-between gap-3 px-4 py-3"
+              data-testid="config-row"
             >
               <div class="min-w-0">
-                <p class="truncate text-sm font-medium text-text">{{ type.name }}</p>
-                <p class="truncate text-xs text-text-2">
+                <p class="truncate text-sm font-medium text-text-primary">{{ type.name }}</p>
+                <p class="truncate text-xs text-text-secondary">
                   {{ modulesLabel(type.modules) }}
                 </p>
               </div>
               <div class="flex shrink-0 gap-1">
-                <button
-                  type="button"
-                  class="rounded p-1 text-text-2 transition-colors hover:bg-surface-2 hover:text-text"
+                <Button
+                  variant="ghost"
+                  size="icon"
                   :aria-label="t('config.drawer.editType')"
                   @click="openEdit('tipos', type.id)"
                 >
                   <PhPencilSimple :size="15" weight="regular" />
-                </button>
+                </Button>
                 <ConfigDeleteAction
                   :delete-label="t('config.card.delete')"
                   :delete-confirm="t('config.card.deleteConfirm', { name: type.name })"
@@ -618,13 +650,13 @@ function selectTab(id: Tab["id"]) {
                   @remove="removeRecord(deleteType, type.id)"
                 />
               </div>
-            </li>
-          </ul>
+            </RecordRow>
+          </RecordList>
         </template>
       </BaseView>
 
       <p
-        class="mt-6 flex items-start gap-2 rounded-lg bg-primary-50 px-4 py-3 text-sm text-primary-700"
+        class="mt-6 flex items-start gap-2 rounded-lg bg-primary-subtle px-4 py-3 text-sm text-primary-text"
       >
         <PhInfo :size="16" weight="bold" class="mt-0.5 shrink-0" aria-hidden="true" />
         <span>{{ t("config.types.info") }}</span>
@@ -660,7 +692,7 @@ function selectTab(id: Tab["id"]) {
             />
             <button
               type="button"
-              class="flex min-h-24 flex-col items-center justify-center gap-1 rounded-[var(--radius)] border border-dashed border-border p-5 text-text-2 transition-colors hover:border-primary-300 hover:text-text"
+              class="flex min-h-24 flex-col items-center justify-center gap-1 rounded-[var(--radius)] border border-dashed border-rule p-5 text-text-secondary transition-colors hover:border-primary-hover hover:text-text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
               data-testid="config-add-state"
               @click="openCreate('estados')"
             >
@@ -670,27 +702,27 @@ function selectTab(id: Tab["id"]) {
           </div>
         </template>
         <template #list>
-          <ul class="divide-y divide-border rounded-[var(--radius)] border border-border bg-surface">
-            <li
+          <RecordList>
+            <RecordRow
               v-for="state in visibleStates"
               :key="state.id"
-              class="flex items-center justify-between gap-3 px-4 py-3"
+              data-testid="config-row"
             >
               <div class="min-w-0">
-                <p class="truncate text-sm font-medium text-text">{{ state.name }}</p>
-                <p class="truncate text-xs text-text-2">
+                <p class="truncate text-sm font-medium text-text-primary">{{ state.name }}</p>
+                <p class="truncate text-xs text-text-secondary">
                   {{ t("config.states.position", { n: statePosition(state) }) }}
                 </p>
               </div>
               <div class="flex shrink-0 gap-1">
-                <button
-                  type="button"
-                  class="rounded p-1 text-text-2 transition-colors hover:bg-surface-2 hover:text-text"
+                <Button
+                  variant="ghost"
+                  size="icon"
                   :aria-label="t('config.drawer.editState')"
                   @click="openEdit('estados', state.id)"
                 >
                   <PhPencilSimple :size="15" weight="regular" />
-                </button>
+                </Button>
                 <ConfigDeleteAction
                   :delete-label="t('config.card.delete')"
                   :delete-confirm="t('config.card.deleteConfirm', { name: state.name })"
@@ -699,13 +731,13 @@ function selectTab(id: Tab["id"]) {
                   @remove="removeRecord(deleteState, state.id)"
                 />
               </div>
-            </li>
-          </ul>
+            </RecordRow>
+          </RecordList>
         </template>
       </BaseView>
 
       <p
-        class="mt-6 flex items-start gap-2 rounded-lg bg-primary-50 px-4 py-3 text-sm text-primary-700"
+        class="mt-6 flex items-start gap-2 rounded-lg bg-primary-subtle px-4 py-3 text-sm text-primary-text"
       >
         <PhInfo :size="16" weight="bold" class="mt-0.5 shrink-0" aria-hidden="true" />
         <span>{{ t("config.states.info") }}</span>
@@ -744,7 +776,7 @@ function selectTab(id: Tab["id"]) {
             />
             <button
               type="button"
-              class="flex min-h-24 flex-col items-center justify-center gap-1 rounded-[var(--radius)] border border-dashed border-border p-5 text-text-2 transition-colors hover:border-primary-300 hover:text-text"
+              class="flex min-h-24 flex-col items-center justify-center gap-1 rounded-[var(--radius)] border border-dashed border-rule p-5 text-text-secondary transition-colors hover:border-primary-hover hover:text-text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
               data-testid="config-add-category"
               @click="openCreate('categorias')"
             >
@@ -754,27 +786,27 @@ function selectTab(id: Tab["id"]) {
           </div>
         </template>
         <template #list>
-          <ul class="divide-y divide-border rounded-[var(--radius)] border border-border bg-surface">
-            <li
+          <RecordList>
+            <RecordRow
               v-for="category in visibleCategories"
               :key="category.id"
-              class="flex items-center justify-between gap-3 px-4 py-3"
+              data-testid="config-row"
             >
               <div class="min-w-0">
-                <p class="truncate text-sm font-medium text-text">{{ category.name }}</p>
-                <p class="truncate text-xs text-text-2">
+                <p class="truncate text-sm font-medium text-text-primary">{{ category.name }}</p>
+                <p class="truncate text-xs text-text-secondary">
                   {{ categoryTypeName(category, types) ?? t("config.drawer.type") }}
                 </p>
               </div>
               <div class="flex shrink-0 gap-1">
-                <button
-                  type="button"
-                  class="rounded p-1 text-text-2 transition-colors hover:bg-surface-2 hover:text-text"
+                <Button
+                  variant="ghost"
+                  size="icon"
                   :aria-label="t('config.drawer.editCategory')"
                   @click="openEdit('categorias', category.id)"
                 >
                   <PhPencilSimple :size="15" weight="regular" />
-                </button>
+                </Button>
                 <ConfigDeleteAction
                   :delete-label="t('config.card.delete')"
                   :delete-confirm="t('config.card.deleteConfirm', { name: category.name })"
@@ -783,13 +815,13 @@ function selectTab(id: Tab["id"]) {
                   @remove="removeRecord(deleteCategory, category.id)"
                 />
               </div>
-            </li>
-          </ul>
+            </RecordRow>
+          </RecordList>
         </template>
       </BaseView>
 
       <p
-        class="mt-6 flex items-start gap-2 rounded-lg bg-primary-50 px-4 py-3 text-sm text-primary-700"
+        class="mt-6 flex items-start gap-2 rounded-lg bg-primary-subtle px-4 py-3 text-sm text-primary-text"
       >
         <PhInfo :size="16" weight="bold" class="mt-0.5 shrink-0" aria-hidden="true" />
         <span>{{ t("config.categorias.info") }}</span>
@@ -804,19 +836,19 @@ function selectTab(id: Tab["id"]) {
         <article
           v-for="app in apps"
           :key="app.id"
-          class="rounded-lg border border-border bg-surface p-5"
+          class="rounded-lg border border-rule bg-surface p-5"
         >
           <span
-            class="grid size-9 place-items-center rounded-full bg-primary-50 text-primary-700"
+            class="grid size-9 place-items-center rounded-full bg-primary-subtle text-primary-text"
             aria-hidden="true"
           >
             <PhGear :size="16" weight="regular" aria-hidden="true" />
           </span>
-          <p class="mt-3 text-sm font-medium text-text">{{ app.name }}</p>
+          <p class="mt-3 text-sm font-medium text-text-primary">{{ app.name }}</p>
         </article>
       </div>
       <p
-        class="mt-6 flex items-start gap-2 rounded-lg bg-primary-50 px-4 py-3 text-sm text-primary-700"
+        class="mt-6 flex items-start gap-2 rounded-lg bg-primary-subtle px-4 py-3 text-sm text-primary-text"
       >
         <PhInfo :size="16" weight="bold" class="mt-0.5 shrink-0" aria-hidden="true" />
         <span>{{ t("config.apps.info") }}</span>
@@ -847,7 +879,7 @@ function selectTab(id: Tab["id"]) {
             />
             <button
               type="button"
-              class="flex min-h-24 flex-col items-center justify-center gap-1 rounded-[var(--radius)] border border-dashed border-border p-5 text-text-2 transition-colors hover:border-primary-300 hover:text-text"
+              class="flex min-h-24 flex-col items-center justify-center gap-1 rounded-[var(--radius)] border border-dashed border-rule p-5 text-text-secondary transition-colors hover:border-primary-hover hover:text-text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
               data-testid="config-add-currency"
               @click="openCreate('monedas')"
             >
@@ -857,25 +889,25 @@ function selectTab(id: Tab["id"]) {
           </div>
         </template>
         <template #list>
-          <ul class="divide-y divide-border rounded-[var(--radius)] border border-border bg-surface">
-            <li
+          <RecordList>
+            <RecordRow
               v-for="currency in visibleCurrencies"
               :key="currency.id"
-              class="flex items-center justify-between gap-3 px-4 py-3"
+              data-testid="config-row"
             >
               <div class="min-w-0">
-                <p class="truncate text-sm font-medium text-text">{{ currency.name }}</p>
-                <p class="truncate text-xs text-text-2">
+                <p class="truncate text-sm font-medium text-text-primary">{{ currency.name }}</p>
+                <p class="truncate text-xs text-text-secondary">
                   {{ currency.decimals }} {{ t("config.monedas.decimals") }}
                 </p>
               </div>
-            </li>
-          </ul>
+            </RecordRow>
+          </RecordList>
         </template>
       </BaseView>
 
       <p
-        class="mt-6 flex items-start gap-2 rounded-lg bg-primary-50 px-4 py-3 text-sm text-primary-700"
+        class="mt-6 flex items-start gap-2 rounded-lg bg-primary-subtle px-4 py-3 text-sm text-primary-text"
       >
         <PhInfo :size="16" weight="bold" class="mt-0.5 shrink-0" aria-hidden="true" />
         <span>{{ t("config.monedas.info") }}</span>

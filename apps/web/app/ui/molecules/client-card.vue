@@ -2,6 +2,7 @@
 import { computed } from "vue";
 import { clientInitials, type Client } from "~/domain/client/entities";
 import { PhEnvelope, PhPencilSimple, PhTrash } from "~/shared/vendor/icons";
+import Button from "~/ui/molecules/button.vue";
 
 /**
  * Client card of the /clients grid (PRD-v4 §8.6): avatar with initials,
@@ -11,6 +12,10 @@ import { PhEnvelope, PhPencilSimple, PhTrash } from "~/shared/vendor/icons";
  * Pendiente / Inactivo); neither exists in the data model (the client
  * table has no rubro, no city and no status column), so the card shows
  * what the API carries.
+ *
+ * The two actions wear the shared `<Button>` (DESIGN.md §12): a card and a
+ * row of the same list are the same control, and the pencil of a row is
+ * the pencil of a card.
  */
 const props = defineProps<{
   client: Client;
@@ -28,23 +33,23 @@ const initials = computed(() => clientInitials(props.client.name));
 
 <template>
   <article
-    class="flex flex-col rounded-[var(--radius)] border border-border bg-surface p-5 transition-[border-color,transform] duration-150 ease-out hover:-translate-y-px hover:border-primary-300"
+    class="flex flex-col rounded-[var(--radius)] border border-rule bg-surface p-5 transition-[border-color,transform] duration-150 ease-out hover:-translate-y-px hover:border-primary-hover"
     data-testid="client-card"
   >
     <div class="flex items-start justify-between gap-2">
       <div class="flex min-w-0 items-center gap-3">
         <span
-          class="grid size-10 shrink-0 place-items-center rounded-full bg-primary-50 text-sm font-semibold text-primary-700"
+          class="grid size-10 shrink-0 place-items-center rounded-full bg-primary-subtle text-sm font-semibold text-primary-text"
           aria-hidden="true"
           data-testid="client-avatar"
         >
           {{ initials }}
         </span>
         <div class="min-w-0">
-          <p class="truncate text-sm font-medium text-text">{{ client.name }}</p>
+          <p class="truncate text-sm font-medium text-text-primary">{{ client.name }}</p>
           <p
             v-if="client.phone"
-            class="mt-0.5 truncate text-xs text-text-2"
+            class="mt-0.5 truncate text-xs text-text-secondary"
             data-testid="client-phone"
           >
             {{ client.phone }}
@@ -52,30 +57,30 @@ const initials = computed(() => clientInitials(props.client.name));
         </div>
       </div>
       <div class="flex shrink-0 gap-1">
-        <button
-          type="button"
-          class="rounded p-1 text-text-2 transition-colors hover:bg-surface-2 hover:text-text"
+        <Button
+          variant="ghost"
+          size="icon"
           :aria-label="editLabel"
           data-testid="client-card-edit"
           @click="emit('edit')"
         >
           <PhPencilSimple :size="15" weight="regular" />
-        </button>
-        <button
-          type="button"
-          class="rounded p-1 text-text-2 transition-colors hover:bg-surface-2 hover:text-error"
+        </Button>
+        <Button
+          variant="danger"
+          size="icon"
           :aria-label="deleteLabel"
           data-testid="client-card-delete"
           @click="emit('remove')"
         >
           <PhTrash :size="15" weight="regular" />
-        </button>
+        </Button>
       </div>
     </div>
 
     <p
       v-if="client.email"
-      class="mt-3 flex items-center gap-1.5 truncate text-xs text-text-2"
+      class="mt-3 flex items-center gap-1.5 truncate text-xs text-text-secondary"
       data-testid="client-email"
     >
       <PhEnvelope :size="13" weight="regular" class="shrink-0" />

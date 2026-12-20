@@ -151,6 +151,9 @@ const MESSAGES: Record<string, string> = {
   "config.monedas.add": "Agregar moneda",
   "config.monedas.decimals": "decimales",
   "config.monedas.info": "Las monedas son globales.",
+  "config.drawer.editType": "Editar tipo",
+  "config.drawer.editState": "Editar estado",
+  "config.drawer.editCategory": "Editar categoría",
   "config.drawer.cancel": "Cancelar",
   "config.drawer.save": "Guardar",
   "config.drawer.saving": "Guardando…",
@@ -200,6 +203,7 @@ describe("config view", () => {
   afterEach(cleanup);
 
   beforeEach(() => {
+    localStorage.clear();
     loadMock.mockReset();
     setMock.mockReset();
     themeMock.mockReset();
@@ -383,5 +387,57 @@ describe("config view", () => {
     expect(screen.getByTestId("drawer-panel").textContent).toContain(
       "Nueva moneda",
     );
+  });
+  /**
+   * The lists of the configuration are drawn with the shared vocabulary
+   * (T9, S1): one row, one hover, one spacing, one focus. The columns and
+   * the actions of each list stay the ones of its tab.
+   */
+  describe("las listas compartidas de la configuración", () => {
+    const TYPE = {
+      id: "t1",
+      name: "Diseño",
+      modules: ["tasks"],
+      color: null,
+      createdAt: new Date(),
+    };
+
+    beforeEach(() => {
+      routeState.params.value = { tab: "tipos" };
+      configState.visibleTypes.value = [TYPE];
+    });
+
+    it("dibuja una fila por registro con la fila compartida", async () => {
+      render(ConfigView);
+
+      screen.getByTestId("baseview-list").click();
+
+      await waitFor(() =>
+        expect(screen.getByTestId("config-row")).toBeDefined(),
+      );
+      const row = screen.getByTestId("config-row");
+      expect(row.className).toContain("hover:bg-zone");
+      expect(row.className).toContain("focus-within:bg-zone");
+      expect(row.textContent).toContain("Diseño");
+    });
+
+    it("la acción de editar de la fila sigue abriendo el drawer", async () => {
+      render(ConfigView);
+
+      screen.getByTestId("baseview-list").click();
+      await waitFor(() =>
+        expect(screen.getByTestId("config-row")).toBeDefined(),
+      );
+
+      await fireEvent.click(screen.getByLabelText("Editar tipo"));
+
+      await waitFor(() =>
+        expect(setMock).toHaveBeenCalledWith({
+          tab: "tipos",
+          edit: "t1",
+          drawer: "",
+        }),
+      );
+    });
   });
 });
