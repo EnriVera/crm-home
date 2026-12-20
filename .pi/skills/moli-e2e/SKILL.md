@@ -61,8 +61,19 @@ adding or renaming a `data-testid`, regenerate it with
    wait for a navigation. A `sleep` step prints a warning because it is the
    usual way a 1 s flow becomes a 30 s one.
 
-Measured in this repo, production build, warm session: the full login with OTP
-and Mailpit is 1.2 s, and the orbit tape (9 routes, 26 assertions) is 3.9 s.
+Measured in this repo on `b7e2908`, with the production build served on
+`PORT=5175` and `moli serve --port 9222 --layout --timeout 60`, warm session
+(the second consecutive run, 2026-12-20):
+
+- **Login with OTP and Mailpit: 1.3 s** of steps, 12 steps, 1.6 s wall clock.
+- **Orbit tape: 3.9 s** of steps, 4.1 s wall clock. It covers 9 routes in 26
+  steps, of which 17 are assertions: the screen's own testid is there and its
+  `*-error` is not.
+
+Four runs of each stayed within 1.19–1.34 s for login and 3.37–3.88 s for
+orbit, so read these as ±10%. Far above that means a `sleep`, a dev server, or
+a missing `--timeout 60`. A red run is not cheap either: a missed `expect`
+waits its whole `timeoutMs` (10 s default) before it fails.
 
 ## Facts about Moli that cost time to learn
 

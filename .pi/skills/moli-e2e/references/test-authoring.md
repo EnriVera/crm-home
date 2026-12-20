@@ -160,7 +160,9 @@ más lejana:
 La órbita de este repo es `apps/web/tests/moli/orbit.json`. Corre con la sesión
 que dejó `login.json` y afirma, por cada ruta protegida, dos cosas: que el
 elemento de la pantalla está y que el `data-testid` de error de esa pantalla no
-está. Además prueba que una ruta inexistente muestra el 404.
+está. Además prueba que una ruta inexistente muestra el 404. Son 9 rutas y 26
+pasos, de los cuales 17 son aserciones (9 `expect`, 7 `expectGone`, 1
+`expectUrl`) y 9 son las navegaciones.
 
 Cuando se agrega una ruta nueva, la órbita crece con dos pasos y nada más:
 
@@ -220,7 +222,34 @@ Una cinta no reemplaza a los tests unitarios ni a la suite de Playwright: los
 complementa en lo que ninguno de los dos hace rápido, que es clickear el flujo
 entero y volver a correrlo en segundos después de cada cambio.
 
-## 7. Checklist antes de dar una cinta por terminada
+## 7. Probar que la cinta puede fallar
+
+Un verde no vale nada si la cinta no puede dar rojo. Antes de dar una cinta por
+buena, rompé a propósito lo que afirma y mirá el fallo:
+
+1. Rompé una afirmación: renombrá en la cinta un `data-testid` que la vista
+   dibuja (o el testid en la vista, o bajá la API).
+2. Corré la cinta: tiene que salir con código 1, nombrar el paso que falló,
+   dejar la captura en `.moli-flow/` y avisar si se pasó del presupuesto.
+3. Revertí el cambio y corré de nuevo en verde.
+
+Así se ve un rojo honesto (medido en este repo sobre `b7e2908`, con
+`tasks-new` renombrado a `tasks-create` sólo en la cinta):
+
+```text
+  4 ok   goto         open-tasks            161 ms
+  5 FAIL expect       tasks-rendered      10001 ms  <- waitFor: Timeout 10000ms exceeded.
+total 10693 ms (budget 6000 ms)  FAIL
+moli-flow: over budget by 4693 ms
+moli-flow: waitFor: Timeout 10000ms exceeded. (shot …/.moli-flow/app-orbit-fail-5.png)
+```
+
+Con la API caída la misma cinta falla igual, en `dashboard-rendered`, también
+con código 1. Un `expect` que no encuentra el elemento espera su `timeoutMs`
+completo (10 s por defecto) antes de fallar: el rojo es honesto pero lento, y
+además se pasa del presupuesto.
+
+## 8. Checklist antes de dar una cinta por terminada
 
 - [ ] Los selectores salen de `references/selectors.md` y, si tocaste una
       vista, el catálogo está regenerado.
@@ -236,6 +265,8 @@ entero y volver a correrlo en segundos después de cada cambio.
       fuera de lo pedido: vecinas renderizan, sus `*-error` no están, el shell
       sigue y los conteos coinciden.
 - [ ] La órbita pasó completa.
+- [ ] La cinta falla en rojo cuando se rompe lo que afirma y vuelve a verde al
+      revertir (ver §7).
 - [ ] Corrió dos veces seguidas con el mismo resultado.
 - [ ] La limpieza reportó éxito y borró lo que dejó la corrida; si falló, se
       vio el error y no se dio la cinta por terminada.
