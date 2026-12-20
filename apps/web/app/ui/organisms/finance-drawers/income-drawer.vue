@@ -140,36 +140,36 @@ function onSubmit() {
             type="text"
             inputmode="decimal"
             :placeholder="'0'"
-            class="w-full bg-transparent text-2xl font-semibold tabular-nums text-text outline-none placeholder:text-text-2"
+            class="w-full bg-transparent text-2xl font-semibold tabular-nums text-text-primary outline-none placeholder:text-text-secondary"
             data-testid="income-amount"
           />
-          <span class="text-sm text-text-2">{{ currencyCode }}</span>
+          <span class="text-sm text-text-secondary">{{ currencyCode }}</span>
         </div>
       </div>
 
       <div>
-        <label for="income-description" class="mb-1.5 block text-sm font-medium text-text">
+        <label for="income-description" class="mb-1.5 block text-sm font-medium text-text-primary">
           {{ t("incomes.drawer.description") }}
         </label>
         <input
           id="income-description"
           v-model="description"
           type="text"
-          class="h-10 w-full rounded-[var(--radius-sm)] border border-border bg-surface px-3 text-sm text-text outline-none transition-colors placeholder:text-text-2 focus:border-accent"
+          class="h-10 w-full rounded-[var(--radius-sm)] border border-rule bg-surface px-3 text-sm text-text-primary transition-colors placeholder:text-text-secondary focus:border-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
           :placeholder="t('incomes.drawer.descriptionPlaceholder')"
           data-testid="income-description"
         />
       </div>
 
       <div>
-        <label for="income-account" class="mb-1.5 block text-sm font-medium text-text">
+        <label for="income-account" class="mb-1.5 block text-sm font-medium text-text-primary">
           {{ t("incomes.drawer.account") }}
         </label>
         <select
           v-if="accounts.length > 0"
           id="income-account"
           v-model="accountId"
-          class="h-10 w-full rounded-[var(--radius-sm)] border border-border bg-surface px-3 text-sm text-text outline-none transition-colors focus:border-accent"
+          class="h-10 w-full rounded-[var(--radius-sm)] border border-rule bg-surface px-3 text-sm text-text-primary transition-colors focus:border-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
           data-testid="income-account"
         >
           <option v-for="account in accounts" :key="account.id" :value="account.id">
@@ -178,12 +178,12 @@ function onSubmit() {
         </select>
         <div
           v-else
-          class="flex items-center justify-between gap-2 rounded-[var(--radius-sm)] border border-dashed border-border px-3 py-2.5"
+          class="flex items-center justify-between gap-2 rounded-[var(--radius-sm)] border border-dashed border-rule px-3 py-2.5"
         >
-          <p class="text-sm text-text-2">{{ t("incomes.drawer.noAccounts") }}</p>
+          <p class="text-sm text-text-secondary">{{ t("incomes.drawer.noAccounts") }}</p>
           <button
             type="button"
-            class="rounded-[var(--radius)] bg-accent px-3 py-1.5 text-xs font-semibold text-accent-fg transition-colors hover:bg-accent-hover"
+            class="rounded-[var(--radius)] bg-primary px-3 py-1.5 text-xs font-semibold text-primary-foreground transition-colors hover:bg-primary-hover"
             data-testid="income-create-account"
             @click="emit('create-account')"
           >
@@ -193,13 +193,13 @@ function onSubmit() {
       </div>
 
       <div>
-        <label for="income-client" class="mb-1.5 block text-sm font-medium text-text">
+        <label for="income-client" class="mb-1.5 block text-sm font-medium text-text-primary">
           {{ t("incomes.drawer.client") }}
         </label>
         <select
           id="income-client"
           v-model="clientId"
-          class="h-10 w-full rounded-[var(--radius-sm)] border border-border bg-surface px-3 text-sm text-text outline-none transition-colors focus:border-accent"
+          class="h-10 w-full rounded-[var(--radius-sm)] border border-rule bg-surface px-3 text-sm text-text-primary transition-colors focus:border-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
           data-testid="income-client"
         >
           <option :value="null">{{ t("incomes.drawer.noClient") }}</option>
@@ -210,14 +210,14 @@ function onSubmit() {
       </div>
 
       <div>
-        <label for="income-date" class="mb-1.5 block text-sm font-medium text-text">
+        <label for="income-date" class="mb-1.5 block text-sm font-medium text-text-primary">
           {{ t("incomes.drawer.date") }}
         </label>
         <input
           id="income-date"
           v-model="date"
           type="date"
-          class="h-10 w-full rounded-[var(--radius-sm)] border border-border bg-surface px-3 text-sm text-text outline-none transition-colors focus:border-accent"
+          class="h-10 w-full rounded-[var(--radius-sm)] border border-rule bg-surface px-3 text-sm text-text-primary transition-colors focus:border-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
           data-testid="income-date"
         />
       </div>

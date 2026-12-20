@@ -153,29 +153,29 @@ function onSubmit() {
             type="text"
             inputmode="decimal"
             :placeholder="'0'"
-            class="w-full bg-transparent text-2xl font-semibold tabular-nums text-text outline-none placeholder:text-text-2"
+            class="w-full bg-transparent text-2xl font-semibold tabular-nums text-text-primary outline-none placeholder:text-text-secondary"
             data-testid="expense-amount"
           />
-          <span class="text-sm text-text-2">{{ currencySymbol }}</span>
+          <span class="text-sm text-text-secondary">{{ currencySymbol }}</span>
         </div>
       </div>
 
       <div>
-        <label for="expense-description" class="mb-1.5 block text-sm font-medium text-text">
+        <label for="expense-description" class="mb-1.5 block text-sm font-medium text-text-primary">
           {{ t("expenses.drawer.description") }}
         </label>
         <input
           id="expense-description"
           v-model="description"
           type="text"
-          class="h-10 w-full rounded-[var(--radius-sm)] border border-border bg-surface px-3 text-sm text-text outline-none transition-colors placeholder:text-text-2 focus:border-accent"
+          class="h-10 w-full rounded-[var(--radius-sm)] border border-rule bg-surface px-3 text-sm text-text-primary transition-colors placeholder:text-text-secondary focus:border-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
           :placeholder="t('expenses.drawer.descriptionPlaceholder')"
           data-testid="expense-description"
         />
       </div>
 
       <div>
-        <label for="expense-category" class="mb-1.5 block text-sm font-medium text-text">
+        <label for="expense-category" class="mb-1.5 block text-sm font-medium text-text-primary">
           {{ t("expenses.drawer.category") }}
         </label>
         <input
@@ -183,7 +183,7 @@ function onSubmit() {
           v-model="category"
           type="text"
           list="expense-categories"
-          class="h-10 w-full rounded-[var(--radius-sm)] border border-border bg-surface px-3 text-sm text-text outline-none transition-colors placeholder:text-text-2 focus:border-accent"
+          class="h-10 w-full rounded-[var(--radius-sm)] border border-rule bg-surface px-3 text-sm text-text-primary transition-colors placeholder:text-text-secondary focus:border-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
           :placeholder="t('expenses.drawer.categoryPlaceholder')"
           data-testid="expense-category"
         />
@@ -193,14 +193,14 @@ function onSubmit() {
       </div>
 
       <div>
-        <label for="expense-account" class="mb-1.5 block text-sm font-medium text-text">
+        <label for="expense-account" class="mb-1.5 block text-sm font-medium text-text-primary">
           {{ t("expenses.drawer.account") }}
         </label>
         <select
           v-if="accounts.length > 0"
           id="expense-account"
           v-model="accountId"
-          class="h-10 w-full rounded-[var(--radius-sm)] border border-border bg-surface px-3 text-sm text-text outline-none transition-colors focus:border-accent"
+          class="h-10 w-full rounded-[var(--radius-sm)] border border-rule bg-surface px-3 text-sm text-text-primary transition-colors focus:border-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
           data-testid="expense-account"
         >
           <option v-for="account in accounts" :key="account.id" :value="account.id">
@@ -209,12 +209,12 @@ function onSubmit() {
         </select>
         <div
           v-else
-          class="flex items-center justify-between gap-2 rounded-[var(--radius-sm)] border border-dashed border-border px-3 py-2.5"
+          class="flex items-center justify-between gap-2 rounded-[var(--radius-sm)] border border-dashed border-rule px-3 py-2.5"
         >
-          <p class="text-sm text-text-2">{{ t("expenses.drawer.noAccounts") }}</p>
+          <p class="text-sm text-text-secondary">{{ t("expenses.drawer.noAccounts") }}</p>
           <button
             type="button"
-            class="rounded-[var(--radius)] bg-accent px-3 py-1.5 text-xs font-semibold text-accent-fg transition-colors hover:bg-accent-hover"
+            class="rounded-[var(--radius)] bg-primary px-3 py-1.5 text-xs font-semibold text-primary-foreground transition-colors hover:bg-primary-hover"
             data-testid="expense-create-account"
             @click="emit('create-account')"
           >
@@ -224,13 +224,13 @@ function onSubmit() {
       </div>
 
       <div>
-        <label for="expense-client" class="mb-1.5 block text-sm font-medium text-text">
+        <label for="expense-client" class="mb-1.5 block text-sm font-medium text-text-primary">
           {{ t("expenses.drawer.client") }}
         </label>
         <select
           id="expense-client"
           v-model="clientId"
-          class="h-10 w-full rounded-[var(--radius-sm)] border border-border bg-surface px-3 text-sm text-text outline-none transition-colors focus:border-accent"
+          class="h-10 w-full rounded-[var(--radius-sm)] border border-rule bg-surface px-3 text-sm text-text-primary transition-colors focus:border-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
           data-testid="expense-client"
         >
           <option :value="null">{{ t("expenses.drawer.noClient") }}</option>
@@ -241,27 +241,27 @@ function onSubmit() {
       </div>
 
       <div>
-        <label for="expense-date" class="mb-1.5 block text-sm font-medium text-text">
+        <label for="expense-date" class="mb-1.5 block text-sm font-medium text-text-primary">
           {{ t("expenses.drawer.date") }}
         </label>
         <input
           id="expense-date"
           v-model="date"
           type="date"
-          class="h-10 w-full rounded-[var(--radius-sm)] border border-border bg-surface px-3 text-sm text-text outline-none transition-colors focus:border-accent"
+          class="h-10 w-full rounded-[var(--radius-sm)] border border-rule bg-surface px-3 text-sm text-text-primary transition-colors focus:border-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
           data-testid="expense-date"
         />
       </div>
 
       <div>
-        <label for="expense-receipt" class="mb-1.5 block text-sm font-medium text-text">
+        <label for="expense-receipt" class="mb-1.5 block text-sm font-medium text-text-primary">
           {{ t("expenses.drawer.receipt") }}
         </label>
         <input
           id="expense-receipt"
           v-model="receiptUrl"
           type="url"
-          class="h-10 w-full rounded-[var(--radius-sm)] border border-border bg-surface px-3 text-sm text-text outline-none transition-colors placeholder:text-text-2 focus:border-accent"
+          class="h-10 w-full rounded-[var(--radius-sm)] border border-rule bg-surface px-3 text-sm text-text-primary transition-colors placeholder:text-text-secondary focus:border-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
           :placeholder="t('expenses.drawer.receiptPlaceholder')"
           data-testid="expense-receipt"
         />

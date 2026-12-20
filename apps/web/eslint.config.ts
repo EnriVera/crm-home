@@ -231,14 +231,6 @@ export default [
   // Guard 3: the legacy token aliases of main.css are gone (T4, S1).
   {
     files: ["app/**/*.{ts,vue}"],
-    // TEMPORARY, and dated by the sweep that deletes it. The four drawers of
-    // app/ui/organisms/finance-drawers/ still carry legacy utilities:
-    // account-drawer.vue, expense-drawer.vue, income-drawer.vue and
-    // transfer-drawer.vue. Another writer owns those files for T19 right now,
-    // so this ignore is deleted by the parent's follow-up sweep, which
-    // migrates the four files and removes this block. Nothing else belongs in
-    // this list: a file added here makes the guard a decoration.
-    ignores: ["app/ui/organisms/finance-drawers/**"],
     plugins: {
       app: {
         rules: { "no-legacy-token-utilities": noLegacyTokenUtilities },

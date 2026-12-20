@@ -95,21 +95,21 @@ function onSubmit() {
   >
     <div class="space-y-5">
       <div>
-        <label for="account-name" class="mb-1.5 block text-sm font-medium text-text">
+        <label for="account-name" class="mb-1.5 block text-sm font-medium text-text-primary">
           {{ t("accounts.drawer.name") }}
         </label>
         <input
           id="account-name"
           v-model="name"
           type="text"
-          class="h-10 w-full rounded-[var(--radius-sm)] border border-border bg-surface px-3 text-sm text-text outline-none transition-colors placeholder:text-text-2 focus:border-accent"
+          class="h-10 w-full rounded-[var(--radius-sm)] border border-rule bg-surface px-3 text-sm text-text-primary transition-colors placeholder:text-text-secondary focus:border-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
           :placeholder="t('accounts.drawer.namePlaceholder')"
           data-testid="account-name"
         />
       </div>
 
       <div>
-        <span class="mb-1.5 block text-sm font-medium text-text">
+        <span class="mb-1.5 block text-sm font-medium text-text-primary">
           {{ t("accounts.drawer.kind") }}
         </span>
         <div class="flex gap-2">
@@ -120,8 +120,8 @@ function onSubmit() {
             class="flex flex-1 items-center justify-center gap-2 rounded-[var(--radius-sm)] border px-3 py-2.5 text-sm transition-colors"
             :class="
               icon === kind
-                ? 'border-accent text-text'
-                : 'border-border text-text-2 hover:bg-surface-2'
+                ? 'border-primary text-text-primary'
+                : 'border-rule text-text-secondary hover:bg-zone'
             "
             :data-testid="`account-kind-${kind}`"
             @click="icon = kind"
@@ -134,13 +134,13 @@ function onSubmit() {
 
       <div class="grid grid-cols-2 gap-3">
         <div>
-          <label for="account-currency" class="mb-1.5 block text-sm font-medium text-text">
+          <label for="account-currency" class="mb-1.5 block text-sm font-medium text-text-primary">
             {{ t("accounts.drawer.currency") }}
           </label>
           <select
             id="account-currency"
             v-model="currencyId"
-            class="h-10 w-full rounded-[var(--radius-sm)] border border-border bg-surface px-3 text-sm text-text outline-none transition-colors focus:border-accent"
+            class="h-10 w-full rounded-[var(--radius-sm)] border border-rule bg-surface px-3 text-sm text-text-primary transition-colors focus:border-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
             data-testid="account-currency"
           >
             <option v-for="currency in currencies" :key="currency.id" :value="currency.id">
@@ -149,7 +149,7 @@ function onSubmit() {
           </select>
         </div>
         <div>
-          <label for="account-initial" class="mb-1.5 block text-sm font-medium text-text">
+          <label for="account-initial" class="mb-1.5 block text-sm font-medium text-text-primary">
             {{ t("accounts.drawer.initialAmount") }}
           </label>
           <input
@@ -157,14 +157,14 @@ function onSubmit() {
             v-model="initialAmount"
             type="text"
             inputmode="decimal"
-            class="h-10 w-full rounded-[var(--radius-sm)] border border-border bg-surface px-3 text-sm text-text outline-none transition-colors placeholder:text-text-2 focus:border-accent"
+            class="h-10 w-full rounded-[var(--radius-sm)] border border-rule bg-surface px-3 text-sm text-text-primary transition-colors placeholder:text-text-secondary focus:border-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
             data-testid="account-initial"
           />
         </div>
       </div>
 
       <div>
-        <span class="mb-1.5 block text-sm font-medium text-text">
+        <span class="mb-1.5 block text-sm font-medium text-text-primary">
           {{ t("accounts.drawer.color") }}
         </span>
         <div class="flex gap-2.5">
@@ -173,7 +173,7 @@ function onSubmit() {
             :key="swatch"
             type="button"
             class="size-7 rounded-full transition-transform"
-            :class="color === swatch ? 'ring-2 ring-accent ring-offset-2' : ''"
+            :class="color === swatch ? 'ring-2 ring-primary ring-offset-2' : ''"
             :style="{ backgroundColor: swatch }"
             :aria-label="t('accounts.drawer.color')"
             :data-testid="`account-color-${swatch}`"
