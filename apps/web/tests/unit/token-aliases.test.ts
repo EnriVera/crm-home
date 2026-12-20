@@ -73,16 +73,9 @@ describe("the token aliases of main.css (T4, S1)", () => {
     expect(offenders).toEqual([]);
   });
 
-  it("keeps the semantic set and the brand ramp mapped", () => {
+  it("keeps the semantic set mapped", () => {
     for (const name of SEMANTIC) {
       expect(declared, name).toContain(name);
-    }
-
-    // The ramp stays for the preset of PrimeVue (T3, D2), not for components.
-    for (const step of ["50", "100", "200", "300", "400", "500", "600", "700", "800", "900"]) {
-      expect(declared, `--color-primary-${step}`).toContain(
-        `--color-primary-${step}`,
-      );
     }
   });
 });

@@ -3,38 +3,21 @@ import { join, resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 
 /**
- * The brand ramp follows the global accent (T3, D2).
+ * No component paints with a raw brand ramp step (T16, D6).
  *
- * Two invariants:
- *  - every `--color-primary-<step>` derives from `--primary` with the
- *    relative colour syntax and explicit lightness and chroma, so changing
- *    the accent moves the ramp with it and every browser resolves the same
- *    value;
- *  - no Vue component paints with a raw ramp step. The ramp is only for the
- *    PrimeVue preset.
+ * The `--color-primary-50..900` ramp existed only for the preset of PrimeVue
+ * (T3, D2) and left with it, so no token declares those steps any more. The
+ * guard stays: a `.vue` file that names a raw step (`primary-500`,
+ * `--color-primary-500`) asks for a colour nothing declares, and a utility
+ * that paints nothing is the defect this test catches before it reaches a
+ * screen.
  *
- * The scope is every `.vue` file under `app/` on purpose: the declaration in
- * `tokens.css` and the `@theme` alias block in `main.css` (T4 owns its
- * removal) are not component references, and the fixtures under `tests/` are
- * not production usages, so neither is scanned here.
+ * The scope is every `.vue` file under `app/` on purpose: the fixtures under
+ * `tests/` are not production usages, so they are not scanned here.
  */
 
 const ROOT = process.cwd();
-const TOKENS_CSS = resolve(ROOT, "app/assets/css/tokens.css");
 const APP_DIR = resolve(ROOT, "app");
-
-const RAMP_STEPS = [
-  "50",
-  "100",
-  "200",
-  "300",
-  "400",
-  "500",
-  "600",
-  "700",
-  "800",
-  "900",
-];
 
 function walkVue(directory: string): string[] {
   const out: string[] = [];
@@ -49,22 +32,7 @@ function walkVue(directory: string): string[] {
   return out;
 }
 
-describe("brand ramp (T3, D2)", () => {
-  const tokensCss = readFileSync(TOKENS_CSS, "utf8");
-  const ramp = [
-    ...tokensCss.matchAll(/--color-primary-(\d+)\s*:\s*([^;]+);/g),
-  ].map((match) => ({ step: match[1]!, value: match[2]!.trim() }));
-
-  it("derives every ramp step from --primary with explicit lightness and chroma", () => {
-    expect(ramp.map((entry) => entry.step).sort()).toEqual(RAMP_STEPS.sort());
-
-    for (const { step, value } of ramp) {
-      expect(value, `--color-primary-${step}`).toMatch(
-        /^oklch\(from var\(--primary\)\s+(\d*\.?\d+)\s+(\d*\.?\d+)\s+h\)$/,
-      );
-    }
-  });
-
+describe("no raw brand ramp step in a component (T16, D6)", () => {
   it("keeps raw ramp steps out of every Vue component", () => {
     const rawRamp = /(?:primary-\d{2,3}\b|--color-primary-\d+)/g;
     const offenders: string[] = [];

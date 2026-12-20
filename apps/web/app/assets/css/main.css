@@ -1,28 +1,18 @@
 /*
- * The order of the cascade layers of the app (Tailwind v4 + PrimeVue).
+ * The order of the cascade layers of the app (Tailwind v4).
  *
- * S7 puts the styles of PrimeVue in their own layer, between the base of the
- * app and its utilities, so a utility of Tailwind can always win over the
- * style of a component. The layer order of a document is fixed by the first
- * statement that names the layers, and Tailwind only opens its own layers
- * (`theme`, `base`, `components`, `utilities`), so the order is declared here,
- * before Tailwind is imported: `primevue` lands between `components` and
- * `utilities`, and the utilities keep the last word.
+ * The layer order of a document is fixed by the first statement that names
+ * the layers, and Tailwind only opens its own layers (`theme`, `base`,
+ * `components`, `utilities`), so the order is declared here, before Tailwind
+ * is imported, and the utilities keep the last word.
  */
-@layer theme, base, components, primevue, utilities;
+@layer theme, base, components, utilities;
 
 @import "tailwindcss";
 
 /* Inter, self-hosted (DESIGN.md §3): one family for headings, labels, buttons,
    body, data and identifiers. Nothing is loaded from a CDN at runtime. */
 @import "@fontsource-variable/inter";
-
-/* The utilities of PrimeVue (PRD-v5 §10): the `p-*` variants of the
-   components and the animations PrimeFlex used to ship. It comes before the
-   theme block below on purpose: its own `--color-primary*` and
-   `--color-surface*` map to the variables of the preset, and the tokens of
-   DESIGN.md §2 are the ones this app paints with. */
-@import "tailwindcss-primeui";
 
 /* The theme is a class on `<html>` (DESIGN.md §5), so `dark:` follows `.dark`.
    Without this variant Tailwind keeps `dark:` bound to `prefers-color-scheme`
@@ -61,18 +51,7 @@
      success message with the accent and with the active state. The one call
      site paints with `primary-text`, the same green the success toast uses. */
 
-  /* --- Brand green ramp and data colours (they live in tokens.css) ------- */
-  --color-primary-50: var(--color-primary-50);
-  --color-primary-100: var(--color-primary-100);
-  --color-primary-200: var(--color-primary-200);
-  --color-primary-300: var(--color-primary-300);
-  --color-primary-400: var(--color-primary-400);
-  --color-primary-500: var(--color-primary-500);
-  --color-primary-600: var(--color-primary-600);
-  --color-primary-700: var(--color-primary-700);
-  --color-primary-800: var(--color-primary-800);
-  --color-primary-900: var(--color-primary-900);
-
+  /* --- Data colours (they live in tokens.css) ---------------------------- */
   --color-data-blue: var(--color-data-blue);
   --color-data-green: var(--color-data-green);
   --color-data-pink: var(--color-data-pink);

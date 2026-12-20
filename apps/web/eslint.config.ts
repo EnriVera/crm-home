@@ -15,30 +15,13 @@ const thirdPartyUiPackages = [
   "@phosphor-icons/vue",
   "@iconify/vue",
   "vue-draggable-plus",
-  "primevue",
 ];
 
-// PRD-v5 D-v5-2: every PrimeVue component enters the app through
-// app/shared/vendor/primevue/, never from primevue/* directly.
-// S17: `@primevue/nuxt-module` is the one exception: the build configuration
-// needs the module itself, so it stays importable while the remaining
-// `@primevue/*` entry points stay blocked.
-const thirdPartyUiGroups = [
-  "@tiptap/*",
-  "primevue/*",
-  "@primevue/*",
-  "@primeuix/*",
-  "!@primevue/nuxt-module",
-];
+const thirdPartyUiGroups = ["@tiptap/*"];
 
-// Guard 2 (the bounded contexts) is stricter: not even the module enters
-// app/domain/, which stays free of any framework.
-const domainThirdPartyUiGroups = [
-  "@tiptap/*",
-  "primevue/*",
-  "@primevue/*",
-  "@primeuix/*",
-];
+// Guard 2 (the bounded contexts) is stricter: not even a third-party UI
+// library enters app/domain/, which stays free of any framework.
+const domainThirdPartyUiGroups = ["@tiptap/*"];
 
 const frameworkPackages = [
   "vue",
@@ -55,7 +38,7 @@ const frameworkPackages = [
 ];
 
 function vendorMessage(name: string) {
-  return `Importing '${name}' is only allowed inside app/shared/vendor/<tool>/. Add a wrapper there and import from it (PRD-v5 §10.2, D-v5-2).`;
+  return `Importing '${name}' is only allowed inside app/shared/vendor/<tool>/. Add a wrapper there and import from it (PRD-v4 §10.3).`;
 }
 
 function domainMessage(name: string) {
