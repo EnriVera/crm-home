@@ -45,6 +45,24 @@ vi.mock("~/shared/composables/use-clients", () => ({
   }),
 }));
 
+const { client360State, load360Mock } = await vi.hoisted(async () => {
+  const { ref } = await import("vue");
+  return {
+    client360State: {
+      rows: ref([]),
+      details: ref(new Map()),
+      partial: ref(false),
+      isLoading: ref(false),
+      error: ref(null),
+    },
+    load360Mock: vi.fn(async () => {}),
+  };
+});
+
+vi.mock("~/composables/use-client-360", () => ({
+  useClient360: () => ({ ...client360State, load: load360Mock }),
+}));
+
 const { routeState } = await vi.hoisted(async () => {
   const { ref } = await import("vue");
   return { routeState: { params: ref<Record<string, string>>({}) } };
@@ -93,6 +111,21 @@ const MESSAGES: Record<string, string> = {
   "clients.drawer.deleteConfirm": "Sin tareas.",
   "clients.drawer.deleteWithDependencies": "{count} tareas.",
   "clients.drawer.deleteConfirmButton": "Eliminar igual",
+  "clients.summary.hours": "{time} registradas",
+  "clients.summary.tasks": "Tareas: {count}",
+  "clients.summary.income": "Ingresos {amount}",
+  "clients.summary.expense": "Gastos {amount}",
+  "clients.summary.empty": "Sin tiempo ni movimientos registrados",
+  "clients.summary.partial": "Horas parciales: el historial supera una página.",
+  "clients.drawer.summaryTitle": "Qué tiene este cliente",
+  "clients.drawer.summaryHours": "Horas",
+  "clients.drawer.summarySessions": "Sesiones",
+  "clients.drawer.summaryTasks": "Tareas",
+  "clients.drawer.summaryEmpty":
+    "Este cliente todavía no tiene tiempo, tareas ni movimientos.",
+  "clients.drawer.summaryPartial":
+    "Las horas son parciales: el historial supera una página.",
+  "client360.loadError": "No pudimos cargar los datos del cliente.",
   "config.drawer.cancel": "Cancelar",
   "config.drawer.save": "Guardar",
   "config.drawer.saving": "Guardando…",
@@ -122,11 +155,17 @@ describe("clients view", () => {
     toastErrorMock.mockClear();
     announceMock.mockClear();
     dependenciesMock.mockClear();
+    load360Mock.mockClear();
     routeState.params.value = {};
     clientsState.clients.value = [];
     clientsState.visibleClients.value = [];
     clientsState.isLoading.value = false;
     clientsState.error.value = null;
+    client360State.rows.value = [];
+    client360State.details.value = new Map();
+    client360State.partial.value = false;
+    client360State.isLoading.value = false;
+    client360State.error.value = null;
   });
 
   afterEach(cleanup);
@@ -341,4 +380,101 @@ describe("clients view", () => {
     });
   });
 
+  /**
+   * The client 360 (T13, F34 partial, F60, F28).
+   *
+   * A client is not a name, an email and a phone number: the card and the
+   * drawer say what the client has (hours, tasks, money), and a client with
+   * nothing says so instead of showing zeros that read like a fact.
+   */
+  describe("el cliente 360", () => {
+    const CLIENT = {
+      id: "c1",
+      name: "Acme Studio",
+      email: null,
+      phone: null,
+      createdAt: new Date(),
+      updatedAt: new Date(),
+    };
+
+    const SUMMARY = {
+      clientId: "c1",
+      seconds: 5400,
+      sessions: 2,
+      tasks: [{ id: "t1", title: "Logo" }],
+      money: [
+        { currencyId: "cur-ars", symbol: "$", income: 1000, expense: 300 },
+      ],
+    };
+
+    it("carga el 360 con los clientes que ya están en pantalla", async () => {
+      clientsState.clients.value = [CLIENT];
+      render(ClientsView);
+
+      await waitFor(() =>
+        expect(load360Mock).toHaveBeenCalledWith({ clients: [CLIENT] }),
+      );
+    });
+
+    it("muestra las horas, las tareas y la plata del cliente en la card", async () => {
+      clientsState.visibleClients.value = [CLIENT];
+      client360State.details.value = new Map([["c1", SUMMARY]]);
+
+      render(ClientsView);
+
+      const line = await screen.findByTestId("client-360");
+      expect(line.textContent).toContain("1h 30m registradas");
+      expect(line.textContent).toContain("Tareas: 1");
+      expect(line.textContent).toContain("Ingresos $ 1.000");
+      expect(line.textContent).toContain("Gastos $ 300");
+    });
+
+    it("dice que no hay datos en vez de mostrar ceros", async () => {
+      clientsState.visibleClients.value = [CLIENT];
+      client360State.details.value = new Map();
+
+      render(ClientsView);
+
+      expect(await screen.findByTestId("client-360-empty")).toBeDefined();
+      expect(screen.queryByTestId("client-360")).toBeNull();
+    });
+
+    it("avisa que las horas son parciales cuando el historial llena una página", async () => {
+      clientsState.visibleClients.value = [CLIENT];
+      client360State.details.value = new Map([["c1", SUMMARY]]);
+      client360State.partial.value = true;
+
+      render(ClientsView);
+
+      expect(
+        (await screen.findByTestId("client-360-partial")).textContent,
+      ).toContain("Horas parciales");
+    });
+
+    it("lleva el resumen del cliente al drawer", async () => {
+      routeState.params.value = { edit: "c1" };
+      clientsState.clients.value = [CLIENT];
+      client360State.details.value = new Map([["c1", SUMMARY]]);
+
+      render(ClientsView);
+
+      const block = await screen.findByTestId("client-360-drawer");
+      expect(block.textContent).toContain("1h 30m");
+      expect(block.textContent).toContain("Logo");
+      expect(block.textContent).toContain("Ingresos $ 1.000");
+      expect(block.textContent).toContain("Gastos $ 300");
+    });
+
+    it("el drawer de un cliente sin datos dice que no tiene nada", async () => {
+      routeState.params.value = { edit: "c1" };
+      clientsState.clients.value = [CLIENT];
+      client360State.details.value = new Map();
+
+      render(ClientsView);
+
+      const block = await screen.findByTestId("client-360-drawer-empty");
+      expect(block.textContent).toContain("todavía no tiene tiempo");
+      expect(screen.queryByTestId("client-360-drawer")).toBeNull();
+    });
+  });
 });

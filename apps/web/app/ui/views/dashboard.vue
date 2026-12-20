@@ -4,6 +4,8 @@ import { stateNameOf } from "~/domain/task/dashboard";
 import { dataColorFgVar, dataColorVar } from "~/domain/config/entities";
 import { formatRelativeTime, recentActivity } from "~/domain/dashboard/summary";
 import { monthFigures, useDashboardMoney } from "~/shared/composables/dashboard-month-money";
+import { useClient360, type Client360Row } from "~/composables/use-client-360";
+import { formatDuration } from "~/domain/time/entities";
 import { PhPlus, PhTimer } from "~/shared/vendor/icons";
 import { useDashboard } from "~/shared/composables/use-dashboard";
 import { useTimer } from "~/shared/composables/use-timer";
@@ -41,6 +43,17 @@ const { money, load: loadMoney } = useDashboardMoney();
 const { run, history, elapsedSeconds, sync, stop } = useTimer();
 const activity = computed(() => recentActivity(history.value));
 
+/**
+ * The hours and the money by client (T13): the query the product claims to
+ * be. The clients are already loaded here, so the 360 reuses them.
+ */
+const {
+  rows: clientRows,
+  partial: hoursPartial,
+  error: client360Error,
+  load: loadClient360,
+} = useClient360();
+
 const stopping = ref(false);
 
 // The screen is drawn when everything it needs has arrived: the tasks, the
@@ -50,6 +63,7 @@ const ready = ref(false);
 
 onMounted(async () => {
   await Promise.all([load(), loadMoney(), sync()]);
+  await loadClient360({ clients: clients.value });
   ready.value = true;
 });
 
@@ -113,6 +127,19 @@ const showActivity = computed(
 const showTallies = computed(
   () => ready.value && !isLoading.value && totalTasks.value > 0 && tallies.value.length > 0,
 );
+const showHoursByClient = computed(
+  () => ready.value && !isLoading.value && clientRows.value.length > 0,
+);
+
+/**
+ * The name of the row. A row whose client was deleted keeps its figures and
+ * says the client is gone: the movements and the time of a deleted client
+ * are history and still count.
+ */
+function clientLabel(row: Client360Row): string {
+  if (row.clientId === null) return t("client360.noClient");
+  return row.name ?? t("client360.unknownClient");
+}
 
 function stateName(stateId: string) {
   return stateNameOf(states.value, stateId) ?? "";
@@ -168,6 +195,14 @@ async function onStop() {
 
     <p v-if="error" class="mt-4 text-sm text-error" data-testid="dashboard-error">
       {{ t(error) }}
+    </p>
+
+    <p
+      v-if="client360Error"
+      class="mt-4 text-sm text-error"
+      data-testid="dashboard-hours-error"
+    >
+      {{ t(client360Error) }}
     </p>
 
     <p
@@ -445,6 +480,107 @@ async function onStop() {
         </div>
       </section>
     </div>
+
+    <!--
+      Hours by client (T13): the query the product claims to be. The table
+      never claims a total it cannot compute: when the history fills a page
+      it says the hours are partial, and the money of a deleted client stays
+      in the table under its own row.
+    -->
+    <section
+      v-if="showHoursByClient"
+      class="mt-6"
+      aria-labelledby="dashboard-hours-title"
+      data-testid="dashboard-hours-by-client"
+    >
+      <div class="flex flex-wrap items-baseline justify-between gap-4">
+        <h2
+          id="dashboard-hours-title"
+          class="text-sm font-semibold uppercase tracking-wide text-text-secondary"
+        >
+          {{ t("dashboard.hoursByClient.title") }}
+        </h2>
+        <p
+          v-if="hoursPartial"
+          class="text-xs text-text-secondary"
+          data-testid="dashboard-hours-partial"
+        >
+          {{ t("dashboard.hoursByClient.partial") }}
+        </p>
+      </div>
+
+      <div
+        class="mt-3 overflow-x-auto rounded-[var(--radius)] border border-rule bg-surface"
+      >
+        <table class="w-full border-collapse text-sm">
+          <caption class="sr-only">
+            {{ t("dashboard.hoursByClient.caption") }}
+          </caption>
+          <thead>
+            <tr class="border-b border-rule">
+              <th scope="col" class="px-4 py-2 text-left font-medium text-text-secondary">
+                {{ t("dashboard.hoursByClient.client") }}
+              </th>
+              <th scope="col" class="px-4 py-2 text-right font-medium text-text-secondary">
+                {{ t("dashboard.hoursByClient.hours") }}
+              </th>
+              <th scope="col" class="px-4 py-2 text-right font-medium text-text-secondary">
+                {{ t("dashboard.hoursByClient.sessions") }}
+              </th>
+              <th scope="col" class="px-4 py-2 text-right font-medium text-text-secondary">
+                {{ t("dashboard.hoursByClient.tasks") }}
+              </th>
+              <th scope="col" class="px-4 py-2 text-left font-medium text-text-secondary">
+                {{ t("dashboard.hoursByClient.money") }}
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr
+              v-for="row in clientRows"
+              :key="row.clientId ?? 'sin-cliente'"
+              class="border-b border-rule last:border-b-0"
+              data-testid="dashboard-hours-row"
+            >
+              <th scope="row" class="px-4 py-2 text-left font-normal text-text-primary">
+                {{ clientLabel(row) }}
+              </th>
+              <td class="px-4 py-2 text-right tabular-nums text-text-primary">
+                {{ formatDuration(row.seconds) }}
+              </td>
+              <td class="px-4 py-2 text-right tabular-nums text-text-secondary">
+                {{ row.sessions }}
+              </td>
+              <td class="px-4 py-2 text-right tabular-nums text-text-secondary">
+                {{ row.taskCount }}
+              </td>
+              <td class="px-4 py-2 text-left text-text-secondary">
+                <template v-if="row.money.length > 0">
+                  <span
+                    v-for="money in row.money"
+                    :key="money.currencyId"
+                    class="block"
+                  >
+                    {{
+                      t("clients.summary.income", {
+                        amount: formatMoney(money.income, money.symbol),
+                      })
+                    }}
+                    ·
+                    {{
+                      t("clients.summary.expense", {
+                        amount: formatMoney(money.expense, money.symbol),
+                      })
+                    }}
+                  </span>
+                </template>
+                <span v-else>{{ t("dashboard.hoursByClient.noMoney") }}</span>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
 
     <!-- How many tasks each column has (PRD-v2 §8.2). -->
     <section

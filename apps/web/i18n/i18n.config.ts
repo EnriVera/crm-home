@@ -135,6 +135,22 @@ export default defineI18nConfig(() => ({
         emptyStartTimer: "Iniciá tu primer timer",
         loadError: "No pudimos cargar tus tareas.",
         viewAll: "Ver todas",
+        // The hours by client table (T13): the query the product claims to
+        // be. The partial note is what the table says when the history
+        // fills a page: the hours are a floor, not the total of the client.
+        hoursByClient: {
+          title: "Horas por cliente",
+          caption: "Horas registradas por cliente",
+          client: "Cliente",
+          hours: "Horas",
+          sessions: "Sesiones",
+          tasks: "Tareas",
+          money: "Movimientos",
+          noMoney: "Sin movimientos",
+          partial:
+            "Parcial: el historial supera una página, así que estas horas son un piso y no el total.",
+          empty: "Todavía no hay tiempo registrado por cliente.",
+        },
       },
       auth: {
         title: "Iniciar sesión",
@@ -363,6 +379,8 @@ export default defineI18nConfig(() => ({
           allTypes: "Todos los tipos",
           allCategories: "Todas las categorías",
           allTasks: "Todas las tareas",
+          allClients: "Todos los clientes",
+          matching: "{count} ejecuciones coinciden con el filtro.",
           empty: "Ninguna ejecución coincide con los filtros.",
         },
         origin: {
@@ -399,7 +417,31 @@ export default defineI18nConfig(() => ({
           saveError: "No pudimos guardar el cliente.",
           dependenciesError:
             "No pudimos verificar las dependencias. Reintentá antes de eliminar.",
+          // What the client has (T13): hours, tasks and money.
+          summaryTitle: "Qué tiene este cliente",
+          summaryHours: "Horas",
+          summarySessions: "Sesiones",
+          summaryTasks: "Tareas",
+          summaryEmpty:
+            "Este cliente todavía no tiene tiempo, tareas ni movimientos.",
+          summaryPartial:
+            "Las horas son parciales: el historial supera una página.",
         },
+        // The same figures on the card of the grid and of the list.
+        summary: {
+          hours: "{time} registradas",
+          tasks: "Tareas: {count}",
+          income: "Ingresos {amount}",
+          expense: "Gastos {amount}",
+          empty: "Sin tiempo ni movimientos registrados",
+          partial: "Horas parciales: el historial supera una página.",
+        },
+      },
+      // The words the 360 shares between the screens that show it (T13).
+      client360: {
+        loadError: "No pudimos cargar los datos del cliente.",
+        noClient: "Sin cliente",
+        unknownClient: "Cliente eliminado",
       },
       projects: {
         loadError: "No pudimos cargar tus proyectos.",

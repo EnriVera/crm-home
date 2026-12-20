@@ -3,7 +3,10 @@ import { computed, onMounted, ref } from "vue";
 import { useClients } from "~/shared/composables/use-clients";
 import { useRouteSearch } from "~/shared/composables/use-route-search";
 import { useAnnouncer } from "~/shared/composables/use-announcer";
+import { useClient360, type Client360 } from "~/composables/use-client-360";
 import { useToast } from "~/composables/use-toast";
+import { formatMoney } from "~/domain/finance/entities";
+import { formatDuration } from "~/domain/time/entities";
 import BaseView from "~/ui/organisms/base-view.vue";
 import ClientDrawer from "~/ui/organisms/client-drawer.vue";
 import ClientCard from "~/ui/molecules/client-card.vue";
@@ -31,6 +34,18 @@ const { success: toastSuccess } = useToast();
 // their channel (one channel per message).
 const { announce } = useAnnouncer();
 
+/**
+ * What each client has (T13): hours, tasks and money. The clients are
+ * already on screen, so the 360 loads them from here instead of asking
+ * for the list again.
+ */
+const {
+  details: clientDetails,
+  partial: hoursPartial,
+  error: client360Error,
+  load: loadClient360,
+} = useClient360();
+
 const drawerOpen = computed(
   () => params.value.drawer === "new" || params.value.edit !== undefined,
 );
@@ -39,9 +54,22 @@ const editingClient = computed(
   () => clients.value.find((client) => client.id === params.value.edit) ?? null,
 );
 
-onMounted(() => {
-  void load();
+onMounted(async () => {
+  await load();
+  await loadClient360({ clients: clients.value });
 });
+
+/** The visible clients, each one with what it has (null = nothing yet). */
+const visibleWithSummary = computed(() =>
+  visibleClients.value.map((client) => ({
+    client,
+    summary: clientDetails.value.get(client.id) ?? null,
+  })),
+);
+
+function hoursLabel(summary: Client360 | null): string {
+  return formatDuration(summary?.seconds ?? 0);
+}
 
 function openCreate() {
   drawerError.value = null;
@@ -130,6 +158,28 @@ async function removeClient(id: string) {
       {{ t(error) }}
     </p>
 
+    <p
+      v-if="client360Error"
+      class="mt-4 text-sm text-error"
+      data-testid="clients-360-error"
+    >
+      {{ t(client360Error) }}
+    </p>
+
+    <!--
+      The history is paginated and capped, so a full page is a truncated
+      history: the hours on screen are a floor and not the total of the
+      client. The screen says so instead of letting the number pass for a
+      total (T13).
+    -->
+    <p
+      v-if="hoursPartial"
+      class="mt-4 text-sm text-text-secondary"
+      data-testid="client-360-partial"
+    >
+      {{ t("clients.summary.partial") }}
+    </p>
+
     <BaseView
       id="clients-list"
       v-model:search="search"
@@ -139,15 +189,39 @@ async function removeClient(id: string) {
     >
       <template #grid>
         <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          <ClientCard
-            v-for="client in visibleClients"
-            :key="client.id"
-            :client="client"
-            :edit-label="t('clients.drawer.editTitle')"
-            :delete-label="t('clients.drawer.delete')"
-            @edit="openEdit(client.id)"
-            @remove="openDelete(client.id)"
-          />
+          <div
+            v-for="entry in visibleWithSummary"
+            :key="entry.client.id"
+            class="flex flex-col gap-2"
+          >
+            <ClientCard
+              :client="entry.client"
+              :edit-label="t('clients.drawer.editTitle')"
+              :delete-label="t('clients.drawer.delete')"
+              @edit="openEdit(entry.client.id)"
+              @remove="openDelete(entry.client.id)"
+            />
+            <!-- What the client has: hours, tasks and money. -->
+            <p
+              v-if="entry.summary"
+              class="px-1 text-xs text-text-secondary"
+              data-testid="client-360"
+            >
+              {{ t("clients.summary.hours", { time: hoursLabel(entry.summary) }) }} ·
+              {{ t("clients.summary.tasks", { count: entry.summary.tasks.length }) }}
+              <span v-for="money in entry.summary.money" :key="money.currencyId">
+                · {{ t("clients.summary.income", { amount: formatMoney(money.income, money.symbol) }) }}
+                · {{ t("clients.summary.expense", { amount: formatMoney(money.expense, money.symbol) }) }}
+              </span>
+            </p>
+            <p
+              v-else
+              class="px-1 text-xs text-text-secondary"
+              data-testid="client-360-empty"
+            >
+              {{ t("clients.summary.empty") }}
+            </p>
+          </div>
           <button
             type="button"
             class="flex min-h-24 flex-col items-center justify-center gap-1 rounded-[var(--radius)] border border-dashed border-rule p-5 text-text-secondary transition-colors hover:border-primary-hover hover:text-text-primary"
@@ -165,8 +239,8 @@ async function removeClient(id: string) {
           class="divide-y divide-rule rounded-[var(--radius)] border border-rule bg-surface"
         >
           <li
-            v-for="client in visibleClients"
-            :key="client.id"
+            v-for="entry in visibleWithSummary"
+            :key="entry.client.id"
             class="flex items-center justify-between gap-3 px-4 py-3"
           >
             <div class="flex min-w-0 items-center gap-3">
@@ -174,17 +248,32 @@ async function removeClient(id: string) {
                 class="grid size-8 shrink-0 place-items-center rounded-full bg-primary-subtle text-xs font-semibold text-primary-text"
                 aria-hidden="true"
               >
-                {{ client.name.slice(0, 2).toUpperCase() }}
+                {{ entry.client.name.slice(0, 2).toUpperCase() }}
               </span>
               <div class="min-w-0">
                 <p class="truncate text-sm font-medium text-text-primary">
-                  {{ client.name }}
+                  {{ entry.client.name }}
                 </p>
                 <p
-                  v-if="client.email ?? client.phone"
+                  v-if="entry.client.email ?? entry.client.phone"
                   class="truncate text-xs text-text-secondary"
                 >
-                  {{ client.email ?? client.phone }}
+                  {{ entry.client.email ?? entry.client.phone }}
+                </p>
+                <p
+                  v-if="entry.summary"
+                  class="truncate text-xs text-text-secondary"
+                  data-testid="client-360"
+                >
+                  {{ t("clients.summary.hours", { time: hoursLabel(entry.summary) }) }} ·
+                  {{ t("clients.summary.tasks", { count: entry.summary.tasks.length }) }}
+                </p>
+                <p
+                  v-else
+                  class="truncate text-xs text-text-secondary"
+                  data-testid="client-360-empty"
+                >
+                  {{ t("clients.summary.empty") }}
                 </p>
               </div>
             </div>
@@ -193,7 +282,7 @@ async function removeClient(id: string) {
                 type="button"
                 class="rounded p-1 text-text-secondary transition-colors hover:bg-zone hover:text-text-primary"
                 :aria-label="t('clients.drawer.editTitle')"
-                @click="openEdit(client.id)"
+                @click="openEdit(entry.client.id)"
               >
                 <PhPencilSimple :size="15" weight="regular" />
               </button>
@@ -201,7 +290,7 @@ async function removeClient(id: string) {
                 type="button"
                 class="rounded p-1 text-text-secondary transition-colors hover:bg-zone hover:text-error"
                 :aria-label="t('clients.drawer.delete')"
-                @click="openDelete(client.id)"
+                @click="openDelete(entry.client.id)"
               >
                 <PhTrash :size="15" weight="regular" />
               </button>
@@ -228,6 +317,8 @@ async function removeClient(id: string) {
       :error="drawerError"
       :load-dependencies="dependencies"
       :start-in-delete-confirm="params.delete === '1'"
+      :summary="editingClient ? (clientDetails.get(editingClient.id) ?? null) : null"
+      :summary-partial="hoursPartial"
       @close="closeDrawer"
       @submit="submitClient"
       @remove="removeClient"

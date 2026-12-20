@@ -61,6 +61,24 @@ vi.mock("~/shared/composables/use-timer", () => ({
   }),
 }));
 
+const { client360State, load360Mock } = await vi.hoisted(async () => {
+  const { ref } = await import("vue");
+  return {
+    client360State: {
+      rows: ref([]),
+      details: ref(new Map()),
+      partial: ref(false),
+      isLoading: ref(false),
+      error: ref(null),
+    },
+    load360Mock: vi.fn(async () => {}),
+  };
+});
+
+vi.mock("~/composables/use-client-360", () => ({
+  useClient360: () => ({ ...client360State, load: load360Mock }),
+}));
+
 /**
  * The money of the user. The money cards need it to name the zero of a
  * month without movements (S1): a card with a label and no figure reads
@@ -103,6 +121,22 @@ const MESSAGES: Record<string, string> = {
   "dashboard.emptyStartTimer": "Iniciá tu primer timer",
   "dashboard.loadError": "No pudimos cargar tus tareas.",
   "dashboard.viewAll": "Ver todas",
+  "dashboard.hoursByClient.title": "Horas por cliente",
+  "dashboard.hoursByClient.caption": "Horas registradas por cliente",
+  "dashboard.hoursByClient.client": "Cliente",
+  "dashboard.hoursByClient.hours": "Horas",
+  "dashboard.hoursByClient.sessions": "Sesiones",
+  "dashboard.hoursByClient.tasks": "Tareas",
+  "dashboard.hoursByClient.money": "Movimientos",
+  "dashboard.hoursByClient.noMoney": "Sin movimientos",
+  "clients.summary.income": "Ingresos {amount}",
+  "clients.summary.expense": "Gastos {amount}",
+  "dashboard.hoursByClient.partial":
+    "Parcial: el historial supera una página, así que estas horas son un piso y no el total.",
+  "dashboard.hoursByClient.empty":
+    "Todavía no hay tiempo registrado por cliente.",
+  "client360.noClient": "Sin cliente",
+  "client360.unknownClient": "Cliente eliminado",
   "schedules.stop": "Parar el timer",
   "schedules.start": "Empezar a contar",
   "schedules.startPlaceholder": "¿Qué estás haciendo?",
@@ -180,6 +214,12 @@ describe("dashboard view", () => {
     timerState.elapsedSeconds.value = 0;
     timerState.history.value = [];
     timerState.syncMock.mockReset();
+    client360State.rows.value = [];
+    client360State.details.value = new Map();
+    client360State.partial.value = false;
+    client360State.isLoading.value = false;
+    client360State.error.value = null;
+    load360Mock.mockClear();
   });
 
   it("loads the tasks when it mounts", async () => {
@@ -443,5 +483,117 @@ describe("dashboard view", () => {
         "No pudimos cargar tus tareas.",
       ),
     );
+  });
+
+  /**
+   * The hours by client table (T13, F60).
+   *
+   * "La rentabilidad por cliente es una consulta, no una exportación": this
+   * is that query. The table never claims a total it cannot compute: when
+   * the history fills a page, it says the hours are partial.
+   */
+  describe("la tabla de horas por cliente", () => {
+    it("lista las horas, las sesiones y las tareas de cada cliente", async () => {
+      dashboardState.totalTasks.value = 4;
+      dashboardState.isEmpty.value = false;
+      client360State.rows.value = [
+        {
+          clientId: "c1",
+          name: "Acme Studio",
+          deleted: false,
+          seconds: 5400,
+          sessions: 2,
+          taskCount: 3,
+          money: [],
+        },
+        {
+          clientId: null,
+          name: null,
+          deleted: false,
+          seconds: 600,
+          sessions: 1,
+          taskCount: 0,
+          money: [],
+        },
+      ];
+
+      renderDashboard();
+
+      const table = await screen.findByTestId("dashboard-hours-by-client");
+      const rows = screen.getAllByTestId("dashboard-hours-row");
+      expect(rows).toHaveLength(2);
+      expect(rows[0]?.textContent).toContain("Acme Studio");
+      expect(rows[0]?.textContent).toContain("1h 30m");
+      expect(rows[0]?.textContent).toContain("2");
+      expect(rows[0]?.textContent).toContain("3");
+      // The time with no client is not dropped: it is the one nobody billed.
+      expect(rows[1]?.textContent).toContain("Sin cliente");
+      expect(rows[1]?.textContent).toContain("10m 00s");
+      expect(table.textContent).toContain("Horas por cliente");
+    });
+
+    it("avisa que las horas son parciales cuando el historial llena una página", async () => {
+      dashboardState.totalTasks.value = 4;
+      dashboardState.isEmpty.value = false;
+      client360State.partial.value = true;
+      client360State.rows.value = [
+        {
+          clientId: "c1",
+          name: "Acme Studio",
+          deleted: false,
+          seconds: 5400,
+          sessions: 2,
+          taskCount: 3,
+          money: [],
+        },
+      ];
+
+      renderDashboard();
+
+      const note = await screen.findByTestId("dashboard-hours-partial");
+      expect(note.textContent).toContain("Parcial");
+    });
+
+    /**
+     * Deleting a client leaves its movements as history: the row stays, it
+     * says the client is gone, and the money keeps counting.
+     */
+    it("conserva la plata de un cliente eliminado y lo dice", async () => {
+      dashboardState.totalTasks.value = 2;
+      dashboardState.isEmpty.value = false;
+      client360State.rows.value = [
+        {
+          clientId: "c-gone",
+          name: null,
+          deleted: true,
+          seconds: 0,
+          sessions: 0,
+          taskCount: 0,
+          money: [
+            { currencyId: "cur-ars", symbol: "$", income: 1000, expense: 300 },
+          ],
+        },
+      ];
+
+      renderDashboard();
+
+      const row = await screen.findByTestId("dashboard-hours-row");
+      expect(row.textContent).toContain("Cliente eliminado");
+      // The money is rendered with the formatMoney the dashboard already
+      // uses for its figures (stubbed here as `${symbol} ${amount}`).
+      expect(row.textContent).toContain("Ingresos $ 1000");
+      expect(row.textContent).toContain("Gastos $ 300");
+    });
+
+    it("no dibuja la tabla cuando no hay horas por cliente", async () => {
+      dashboardState.totalTasks.value = 3;
+      dashboardState.isEmpty.value = false;
+      client360State.rows.value = [];
+
+      renderDashboard();
+
+      await screen.findByTestId("dashboard-stats");
+      expect(screen.queryByTestId("dashboard-hours-by-client")).toBeNull();
+    });
   });
 });

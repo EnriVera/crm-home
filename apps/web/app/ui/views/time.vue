@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from "vue";
+import { computed, onMounted, ref, watch } from "vue";
 import {
   filterRuns,
   formatDay,
@@ -99,6 +99,9 @@ const detailSearch = ref("");
 const detailTypeId = ref<string | null>(null);
 const detailCategoryId = ref<string | null>(null);
 const detailTaskId = ref<string | null>(null);
+// The client filter is applied apart from `filterRuns`: the domain filter
+// knows the search, the type, the category and the task, not the client.
+const detailClientId = ref<string | null>(null);
 
 onMounted(async () => {
   await sync();
@@ -125,7 +128,18 @@ const visibleBlocks = computed(() => {
       },
     ).map((item) => item.id),
   );
-  return blocks.value.filter((block) => matches.has(block.id));
+  return blocks.value.filter(
+    (block) =>
+      matches.has(block.id) &&
+      (detailClientId.value === null ||
+        block.run.clientId === detailClientId.value),
+  );
+});
+
+// The rail changes under the eyes of the reader and the select only says
+// which client was picked, so the count of what is left is announced.
+watch(detailClientId, () => {
+  announce(t("time.detail.matching", { count: visibleBlocks.value.length }));
 });
 
 /** The seconds of the day the rail draws. */
@@ -434,6 +448,17 @@ async function startRun(item: TimerRun, context: StartContext) {
           <option :value="null">{{ t("time.detail.allTasks") }}</option>
           <option v-for="task in taskList" :key="task.id" :value="task.id">
             {{ task.title }}
+          </option>
+        </select>
+        <select
+          v-model="detailClientId"
+          class="h-8 rounded-md border border-rule bg-surface px-3 text-sm text-text-primary transition-colors focus:border-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
+          :aria-label="t('time.detail.allClients')"
+          data-testid="detail-client-filter"
+        >
+          <option :value="null">{{ t("time.detail.allClients") }}</option>
+          <option v-for="[id, name] in clientNames" :key="id" :value="id">
+            {{ name }}
           </option>
         </select>
       </div>
