@@ -163,9 +163,14 @@ async function walkFiles(branch, dir, acc = []) {
 async function run() {
   // 1. Fork a uniquely named branch from main (Date.now() in base 36 is a
   //    timestamp that never repeats; forking an existing name throws NameTaken).
-  const branch = `sync-${Date.now().toString(36)}`;
+  //
+  //    A dry run forks nothing and reads `main` instead. The Store has no
+  //    branch-delete API, so forking first would leave one empty `sync-*`
+  //    branch behind per `--dry-run`, which is exactly what a dry run must
+  //    not do.
+  const branch = DRY ? "main" : `sync-${Date.now().toString(36)}`;
   const forkedFrom = (await lf.fs.list("main", "/", 1, 0)).snapshot ?? "main";
-  await lf.branch.fork(branch, "main");
+  if (!DRY) await lf.branch.fork(branch, "main");
 
   // 2. The authoritative live set: git ls-files is gitignore-aware by
   //    construction, so no node_modules, no .git, no build output.
@@ -315,7 +320,9 @@ async function run() {
   const summary = {
     ok: true,
     dryRun: DRY,
-    branch,
+    // A dry run forks nothing, so it has no branch of its own to report.
+    branch: DRY ? null : branch,
+    scannedRef: branch,
     forkedFrom,
     filesWritten: written.length,
     binarySkipped: binaries,

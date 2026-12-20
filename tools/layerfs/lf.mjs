@@ -151,8 +151,30 @@ async function main() {
       const [branch, command, message] = args;
       if (!branch || !command) fail('usage: lf run <branch> "<cmd>" [message]');
       const { sandbox } = await layerfs.sandbox.create();
+      // A failed body (exec, commit) must still leave nothing behind. Cleanup
+      // errors never mask the call that actually failed: they are collected,
+      // retried while the kernel still reports the mount busy (a just-failed
+      // exec's process takes a moment to go away), and if they still fail the
+      // exact commands that finish the job are printed.
+      const cleanup = [];
+      let ws = null;
+      let bodyFailed = false;
+      const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+      const retry = async (fn, codes, attempts = 12) => {
+        let last;
+        for (let i = 0; i < attempts; i += 1) {
+          try {
+            return await fn();
+          } catch (e) {
+            last = e;
+            if (!codes.includes(e?.code)) break;
+            await sleep(Math.min(3000, 400 + i * 250));
+          }
+        }
+        throw last;
+      };
       try {
-        const ws = await layerfs.workspace.mount(sandbox, branch);
+        ws = await layerfs.workspace.mount(sandbox, branch);
         try {
           const run = await layerfs.workspace.exec(
             ws,
@@ -178,12 +200,48 @@ async function main() {
               out({ committed: "UpToDate (no changes)" });
             else throw e;
           }
+        } catch (e) {
+          bodyFailed = true;
+          throw e;
         } finally {
-          await layerfs.workspace.unmount(ws);
+          // discard when the body failed: uncommitted changes would
+          // otherwise refuse the unmount (Dirty), and nobody will commit them.
+          try {
+            await retry(
+              () => layerfs.workspace.unmount(ws, bodyFailed),
+              ["Busy"],
+            );
+          } catch (e) {
+            cleanup.push({ step: "unmount", error: e });
+          }
         }
       } finally {
-        await layerfs.sandbox.close(sandbox);
+        try {
+          await retry(() => layerfs.sandbox.close(sandbox), [
+            "Busy",
+            "MountsActive",
+          ]);
+        } catch (e) {
+          cleanup.push({ step: "close", error: e });
+        }
+        if (cleanup.length > 0) {
+          console.error(
+            `lf: cleanup did not finish: ${cleanup
+              .map((c) => `${c.step}: ${c.error?.message ?? String(c.error)}`)
+              .join("; ")}`,
+          );
+          console.error("lf: finish it with:");
+          if (cleanup.some((c) => c.step === "unmount") && ws) {
+            console.error(
+              `  ./lf workspace unmount "${ws.sandbox}:${ws.path}" --discard`,
+            );
+          }
+          if (cleanup.some((c) => c.step === "close")) {
+            console.error(`  ./lf sandbox close "${sandbox}"`);
+          }
+        }
       }
+      if (cleanup.length > 0) throw cleanup[0].error;
       return;
     }
     case "land": {
