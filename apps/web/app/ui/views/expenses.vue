@@ -9,6 +9,7 @@ import { listClients } from "~/infrastructure/client/orpc-client";
 import type { ClientOption } from "~/infrastructure/task/orpc-task";
 import {
   categoryColor,
+  dataColorTint,
   formatDateShort,
   formatMoney,
 } from "~/domain/finance/entities";
@@ -291,7 +292,7 @@ onMounted(async () => {
                 class="inline-flex shrink-0 items-center rounded-full px-2 py-0.5 text-xs font-medium"
                 :style="{
                   color: categoryColor(expense.category),
-                  backgroundColor: `${categoryColor(expense.category)}1a`,
+                  backgroundColor: dataColorTint(categoryColor(expense.category)),
                 }"
                 data-testid="expense-card-category"
               >
@@ -350,7 +351,7 @@ onMounted(async () => {
                   class="inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-xs font-medium"
                   :style="{
                     color: categoryColor(expense.category),
-                    backgroundColor: `${categoryColor(expense.category)}1a`,
+                    backgroundColor: dataColorTint(categoryColor(expense.category)),
                   }"
                   data-testid="expense-category"
                 >

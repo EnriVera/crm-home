@@ -354,6 +354,10 @@
 /* ---------------------------------------------------------------------------
  * Data colours (DESIGN.md §1): the eight swatches of types, clients, tags and
  * accounts. They are data, not accent, and they never compete with the green.
+ *
+ * This block is the only place the eight values are written: the TypeScript
+ * side names the token (`var(--color-data-*)`) instead of restating a hex,
+ * so a legend and its series cannot drift apart.
  * ------------------------------------------------------------------------- */
 :root {
   --color-data-blue: #3b82f6;

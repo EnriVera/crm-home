@@ -2,7 +2,8 @@
 import { computed } from "vue";
 import { PhBank, PhCashRegister, PhCoins, PhWallet } from "~/shared/vendor/icons";
 import {
-  ACCOUNT_FALLBACK_COLOR,
+  accountColorVar,
+  dataColorTint,
   type AccountIcon,
 } from "~/domain/finance/entities";
 
@@ -27,7 +28,8 @@ const iconComponent = computed(() => {
   return value && value in ICONS ? ICONS[value] : PhCoins;
 });
 
-const tint = computed(() => props.color ?? ACCOUNT_FALLBACK_COLOR);
+const tint = computed(() => accountColorVar(props.color));
+const tintFill = computed(() => dataColorTint(tint.value));
 const box = computed(() => (props.size === "sm" ? "size-7" : "size-9"));
 const glyph = computed(() => (props.size === "sm" ? 14 : 18));
 </script>
@@ -36,7 +38,7 @@ const glyph = computed(() => (props.size === "sm" ? 14 : 18));
   <span
     class="grid shrink-0 place-items-center rounded-full"
     :class="box"
-    :style="{ backgroundColor: `${tint}1a`, color: tint }"
+    :style="{ backgroundColor: tintFill, color: tint }"
     aria-hidden="true"
   >
     <component :is="iconComponent" :size="glyph" weight="regular" />

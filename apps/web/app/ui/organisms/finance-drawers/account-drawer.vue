@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from "vue";
 import {
+  accountColorVar,
   ACCOUNT_COLORS,
   ACCOUNT_ICONS,
   type AccountIcon as AccountIconKind,
@@ -174,7 +175,7 @@ function onSubmit() {
             type="button"
             class="size-7 rounded-full transition-transform"
             :class="color === swatch ? 'ring-2 ring-primary ring-offset-2' : ''"
-            :style="{ backgroundColor: swatch }"
+            :style="{ backgroundColor: accountColorVar(swatch) }"
             :aria-label="t('accounts.drawer.color')"
             :data-testid="`account-color-${swatch}`"
             @click="color = swatch"
