@@ -107,20 +107,20 @@ D7. **Un commit por unidad de trabajo, ~400 líneas, en rama de feature.** Push,
 | T2 | S4, S8 | Paletas solo-neutros + `--primary` verde global; re-medir contraste (F35, F36) | worker | `6008294` |
 | T3 | S4, S1 | Derivar la rampa de `--primary` y migrar los 53 usos a pares semánticos (F37, F46) | worker | `04e7422` |
 | T4 | S1 | Borrar los alias legacy de `main.css` y migrar ~30 call sites + regla ESLint (F44, F45, F19) | worker | `cc685cf` |
-| T5 | S8 | Foco visible en todos los inputs; región `aria-live`; teclado en el tablist de config (F43, F50) | TDD inline | |
-| T6 | S1 | Capa de feedback: toasts de éxito, undo en delete, confirm de borrado de tarea, confirm destructivo en rojo, error de kanban no tragado (F49, F51, F52, F53, F55, F56) | worker | |
-| T7 | S2 | `useKeymap` + hoja de atajos `?` + teclado en el kanban (F3, F4) | worker | |
-| T8 | S2 | Paleta de comandos `⌘K` + topbar reconstruido con identidad de página y pill de timer (F1, F2, F16) | worker | |
-| T9 | S1 | Vocabulario plano: `<Button>`, `<SearchInput>`, `<ViewSwitcher>`, `<RecordList>`/`<RecordRow>` y migración de las 5 listas a mano (F5, F6, F7, F8, F10, F15) | worker | |
+| T5 | S8 | Foco visible en todos los inputs; región `aria-live`; teclado en el tablist de config (F43, F50) | TDD inline | `56630a9` |
+| T6 | S1 | Capa de feedback: toasts de éxito, undo en delete, confirm de borrado de tarea, confirm destructivo en rojo, error de kanban no tragado (F49, F51, F52, F53, F55, F56) | worker | `a4ed7f2, 8bcec01` |
+| T7 | S2 | `useKeymap` + hoja de atajos `?` + teclado en el kanban (F3, F4) | worker | `cbd6b82` |
+| T8 | S2 | Paleta de comandos `⌘K` + topbar reconstruido con identidad de página y pill de timer (F1, F2, F16) | worker | `01e566c` |
+| T9 | S1 | Vocabulario plano: `<Button>`, `<SearchInput>`, `<ViewSwitcher>`, `<RecordList>`/`<RecordRow>` y migración de las 5 listas a mano (F5, F6, F7, F8, F10, F15) | worker | `dfe9d0b` |
 | T10 | S1 | Drawer a ras + kanban plano + scrim tokenizado (F9, F17, F47) | TDD inline |  |
-| T11 | S1, D4 | Densidad: toolbar de `/tasks` a una fila con popover Filtrar, `/dashboard` sin cajas, stat rows al header, nav de 9 a 8 (F11, F12, F13, F22, F54) | worker | |
-| T12 | S3 | `/time` Rize: rail de 24 h con bloques posicionados, fusión de las dos listas, color estable por tipo, encuadre de sesión, estado "corriendo" propio (F25, F26, F27, F29, F30, F33) | worker | |
-| T13 | S7, D5, D8 | Cliente 360 (lo que el backend ya permite): filtro por cliente en `/time`, tabla horas-por-cliente en el dashboard, card y drawer de cliente con tareas y horas (F34 parcial, F60, F28) | worker | |
-| T14 | S1 | Deduplicar los 8 colores de datos, fallback tokenizado, alpha con `color-mix`, filtros de `/time` a popovers (F40, F41, F42, F31) | worker | |
-| T15 | S2 | Ayuda: hoja de atajos, coachmark del timer, empty state de `/tasks` que nombra la próxima acción (F59) | TDD inline | |
-| T16 | S1, D6 | Adoptar PrimeVue en DataTable/Select/DatePicker/Toast (F14, F48) | worker | |
+| T11 | S1, D4 | Densidad: toolbar de `/tasks` a una fila con popover Filtrar, `/dashboard` sin cajas, stat rows al header, nav de 9 a 8 (F11, F12, F13, F22, F54) | worker | `3c7de2a` |
+| T12 | S3 | `/time` Rize: rail de 24 h con bloques posicionados, fusión de las dos listas, color estable por tipo, encuadre de sesión, estado "corriendo" propio (F25, F26, F27, F29, F30, F33) | worker | `18525bf` |
+| T13 | S7, D5, D8 | Cliente 360 (lo que el backend ya permite): filtro por cliente en `/time`, tabla horas-por-cliente en el dashboard, card y drawer de cliente con tareas y horas (F34 parcial, F60, F28) | worker | `efb8cb7` |
+| T14 | S1 | Deduplicar los 8 colores de datos, fallback tokenizado, alpha con `color-mix`, filtros de `/time` a popovers (F40, F41, F42, F31) | worker | `93d7eea, b7d1886` |
+| T15 | S2 | Ayuda: hoja de atajos, coachmark del timer, empty state de `/tasks` que nombra la próxima acción (F59) | TDD inline | `a3ecbbb` |
+| T16 | S1, D6 | Adoptar PrimeVue en DataTable/Select/DatePicker/Toast (F14, F48) | worker | `bd698b3` |
 | T17 | S1, S5 | Copy: "Panel" en vez de "Dashboard", una sola palabra para el timer, `tasks.subtitle` honesto, logomark SVG único (F57, F58, F18) | worker | `2ff1bcd` |
-| T18 | S3, S5 | Reescribir DESIGN.md y enmendar el compromiso tipográfico de PRODUCT.md (D3, F38, F39) | inline | |
+| T18 | S3, S5 | Reescribir DESIGN.md y enmendar el compromiso tipográfico de PRODUCT.md (D3, F38, F39) | inline | `1d7c34d, 3b7eb62` |
 | T19 | S9, D10 | Plata por cliente: columnas `inco_clie_id`/`expe_clie_id` + contrato + repositorio + UI de los drawers. Alto riesgo item 1. | worker + verify + review | `02347ee`, `021de26` |
 
 ## Log
@@ -251,6 +251,18 @@ L19. Segunda tanda, toda sobre LayerFS (un branch y un worktree por tarea, escri
      account-drawer.vue (dos líneas reaplicadas sobre main) y bun.lock (salteado por land,
      regenerado con bun install). La suite quedó en 638 tests, typecheck 0, eslint 0.
      D6 se cerró REMOVIENDO PrimeVue: cero imports fuera del vendor, cero tablas en la app.
+
+L20. Tercera tanda (2026-12-20), también por LayerFS: T9 dfe9d0b, T10 c1c0af6,
+     T11 3c7de2a, filtros de `/time` b7d1886, cards e84d458, barrido de alias 9d7137d,
+     foco en finance-drawers 898e378, par suave 3383986, comentarios falsos 8b9f1f5,
+     y las dos guardas de foco 8ea7dd6 / 9e44065 / 5b18ec9 / 3b7eb62.
+     Conflictos resueltos: `time.vue` (rail + filtro de cliente), `account-drawer.vue`
+     (dos líneas sobre main), `bun.lock` (salteado por land, regenerado).
+     **Dos errores de método que quedaron escritos en la skill:** borrar `.nuxt`/
+     `node_modules` de una rama antes de aterrizar los borra de `main` (la solución es
+     `/.lww` + `ship`), y un worker que se cuelga en un comando bloqueante pierde la
+     rama entera (el contrato ahora prohíbe servidores y exige `timeout`).
+     Estado: 828 tests web, typecheck 0, eslint 0, spec de contraste 3 passed.
 
 L17. Deuda abierta de este lote, con dueño:
      (a) borrar un cliente deja movimientos apuntando a un cliente soft-deleted y la
