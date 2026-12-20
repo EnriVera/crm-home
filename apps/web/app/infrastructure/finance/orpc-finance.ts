@@ -24,6 +24,7 @@ function toIncome(wire: {
   inco_currency_id: string;
   inco_description: string | null;
   inco_category: string | null;
+  inco_clie_id: string | null;
   inco_date: string;
   inco_created_at: string;
 }): Income {
@@ -34,6 +35,7 @@ function toIncome(wire: {
     currencyId: wire.inco_currency_id,
     description: wire.inco_description,
     category: wire.inco_category,
+    clientId: wire.inco_clie_id,
     date: wire.inco_date,
     createdAt: new Date(wire.inco_created_at),
   };
@@ -136,6 +138,11 @@ export interface IncomeInput {
   amount: string;
   currencyId: string;
   description: string | null;
+  /**
+   * Cliente del movimiento. Opcional a propósito: un ingreso sin cliente es
+   * valido y omitirlo significa "sin cliente".
+   */
+  clientId?: string | null;
   /** "YYYY-MM-DD" */
   date: string;
 }
@@ -146,6 +153,7 @@ export async function createIncome(input: IncomeInput): Promise<Income> {
     inco_amount: input.amount,
     inco_currency_id: input.currencyId,
     inco_description: input.description,
+    inco_clie_id: input.clientId ?? null,
     inco_date: input.date,
   });
   return toIncome(wire);
@@ -166,6 +174,8 @@ export async function updateIncome(
     ...(input.description !== undefined
       ? { inco_description: input.description }
       : {}),
+    // undefined = no se toca; null = se le saca el cliente.
+    ...(input.clientId !== undefined ? { inco_clie_id: input.clientId } : {}),
     ...(input.date !== undefined ? { inco_date: input.date } : {}),
   });
   return toIncome(wire);
@@ -186,6 +196,7 @@ function toExpense(wire: {
   expe_currency_id: string;
   expe_description: string | null;
   expe_category: string | null;
+  expe_clie_id: string | null;
   expe_date: string;
   expe_receipt_url: string | null;
   expe_created_at: string;
@@ -197,6 +208,7 @@ function toExpense(wire: {
     currencyId: wire.expe_currency_id,
     description: wire.expe_description,
     category: wire.expe_category,
+    clientId: wire.expe_clie_id,
     receiptUrl: wire.expe_receipt_url,
     date: wire.expe_date,
     createdAt: new Date(wire.expe_created_at),
@@ -231,6 +243,11 @@ export interface ExpenseInput {
   currencyId: string;
   description: string | null;
   category: string | null;
+  /**
+   * Cliente del movimiento. Opcional a propósito: un gasto de estructura no
+   * tiene cliente y omitirlo significa "sin cliente".
+   */
+  clientId?: string | null;
   receiptUrl: string | null;
   /** "YYYY-MM-DD" */
   date: string;
@@ -243,6 +260,7 @@ export async function createExpense(input: ExpenseInput): Promise<Expense> {
     expe_currency_id: input.currencyId,
     expe_description: input.description,
     expe_category: input.category,
+    expe_clie_id: input.clientId ?? null,
     expe_receipt_url: input.receiptUrl,
     expe_date: input.date,
   });
@@ -265,6 +283,8 @@ export async function updateExpense(
       ? { expe_description: input.description }
       : {}),
     ...(input.category !== undefined ? { expe_category: input.category } : {}),
+    // undefined = no se toca; null = se le saca el cliente.
+    ...(input.clientId !== undefined ? { expe_clie_id: input.clientId } : {}),
     ...(input.receiptUrl !== undefined
       ? { expe_receipt_url: input.receiptUrl }
       : {}),

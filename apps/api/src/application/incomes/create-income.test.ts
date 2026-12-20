@@ -73,6 +73,7 @@ function makeDeps(options: {
         accountId: params.accountId,
         description: params.description,
         category: params.category,
+        clientId: params.clientId,
         date: params.date,
         createdAt: new Date(),
         updatedAt: new Date(),
@@ -97,6 +98,7 @@ const INPUT = {
   currencyId: "curr-1",
   description: "Factura #1",
   category: null,
+  clientId: null,
   date: "2026-10-30",
 };
 
@@ -139,5 +141,19 @@ describe("CreateIncome", () => {
     await expect(useCase.execute(INPUT)).rejects.toBeInstanceOf(
       InvalidIncomeInput,
     );
+  });
+
+  test("pasa el cliente al repositorio cuando se lo mandan", async () => {
+    const useCase = new CreateIncome(deps);
+    const row = await useCase.execute({ ...INPUT, clientId: "clie-1" });
+    expect(inserted[0]?.clientId).toBe("clie-1");
+    expect(row.clientId).toBe("clie-1");
+  });
+
+  test("sin cliente guarda null y no es un error", async () => {
+    const useCase = new CreateIncome(deps);
+    const row = await useCase.execute({ ...INPUT, clientId: null });
+    expect(inserted[0]?.clientId).toBeNull();
+    expect(row.clientId).toBeNull();
   });
 });

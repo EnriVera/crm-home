@@ -15,6 +15,8 @@ export interface Income {
   description: string | null;
   /** Categoría libre (texto); la DB no la liga a la tabla de categorías. */
   category: string | null;
+  /** Cliente al que se le atribuye el ingreso. `null` = sin cliente. */
+  clientId: string | null;
   /** "2026-06-28" */
   date: string;
   createdAt: Date;
@@ -29,6 +31,8 @@ export interface Expense {
   description: string | null;
   /** Categoría libre (texto); la DB no la liga a la tabla de categorías. */
   category: string | null;
+  /** Cliente al que se le atribuye el gasto. `null` = sin cliente. */
+  clientId: string | null;
   /** Comprobante (URL) opcional. */
   receiptUrl: string | null;
   /** "2026-06-28" */

@@ -194,6 +194,8 @@ export interface IncomeRow {
  currencyId: string;
  description: string | null;
  category: string | null;
+ /** Cliente del movimiento (migración 015). NULL = sin cliente. */
+ clientId: string | null;
  /** YYYY-MM-DD (string de Postgres DATE). */
  date: string;
  createdAt: Date;
@@ -209,6 +211,8 @@ export interface ExpenseRow {
  currencyId: string;
  description: string | null;
  category: string | null;
+ /** Cliente del movimiento (migración 015). NULL = sin cliente. */
+ clientId: string | null;
  date: string;
  receiptUrl: string | null;
  createdAt: Date;

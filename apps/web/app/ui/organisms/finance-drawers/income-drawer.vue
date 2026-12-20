@@ -3,27 +3,38 @@ import { computed, ref, watch } from "vue";
 import type { Account, Income } from "~/domain/finance/entities";
 import { todayWireDate } from "~/domain/finance/entities";
 import type { Currency } from "~/domain/config/entities";
+import type { ClientOption } from "~/infrastructure/task/orpc-task";
 import EditDrawer from "~/ui/organisms/edit-drawer.vue";
 
 /**
- * "Nuevo ingreso" / "Editar ingreso" (PRD-v4 §9.2 lateral-derecho-ingreso,
- * adaptado al wire real: sin cliente ni estado de cobro, que no tienen
- * columna en la DB).
+ * "Nuevo ingreso" / "Editar ingreso" (PRD-v4 §9.2 lateral-derecho-ingreso).
+ *
+ * El cliente es opcional (S9, D10): un ingreso sin cliente es válido y el
+ * select tiene una opción vacía explícita. El estado de cobro sigue sin
+ * columna en la DB.
  *
  * La moneda del hero se DERIVA de la cuenta elegida (el wire exige
  * inco_currency_id y el catálogo la muestra como label, no como control).
  */
-const props = defineProps<{
-  open: boolean;
-  /** El ingreso en edición; null = alta. */
-  initial: Income | null;
-  /** Las cuentas del usuario (select "Cuenta destino"). */
-  accounts: Account[];
-  /** Las monedas (para el código del hero: ARS, USD…). */
-  currencies: Currency[];
-  submitting?: boolean;
-  error?: string | null;
-}>();
+const props = withDefaults(
+  defineProps<{
+    open: boolean;
+    /** El ingreso en edición; null = alta. */
+    initial: Income | null;
+    /** Las cuentas del usuario (select "Cuenta destino"). */
+    accounts: Account[];
+    /** Las monedas (para el código del hero: ARS, USD…). */
+    currencies: Currency[];
+    /**
+     * Los clientes del usuario (select "Cliente"). Por defecto vacío: sin
+     * lista el select ofrece solo "Sin cliente" y el alta sigue andando.
+     */
+    clients?: ClientOption[];
+    submitting?: boolean;
+    error?: string | null;
+  }>(),
+  { clients: () => [] },
+);
 
 const emit = defineEmits<{
   close: [];
@@ -33,6 +44,7 @@ const emit = defineEmits<{
       amount: string;
       currencyId: string;
       description: string | null;
+      clientId: string | null;
       date: string;
     },
   ];
@@ -45,6 +57,7 @@ const { t } = useI18n();
 const accountId = ref("");
 const amount = ref("");
 const description = ref("");
+const clientId = ref<string | null>(null);
 const date = ref(todayWireDate());
 
 watch(
@@ -54,6 +67,7 @@ watch(
     accountId.value = props.initial?.accountId ?? props.accounts[0]?.id ?? "";
     amount.value = props.initial ? String(props.initial.amount) : "";
     description.value = props.initial?.description ?? "";
+    clientId.value = props.initial?.clientId ?? null;
     date.value = props.initial?.date ?? todayWireDate();
   },
   // Re-runs when the record or the accounts arrive: a deep link can open
@@ -97,6 +111,7 @@ function onSubmit() {
     amount: normalizedAmount.value,
     currencyId: selectedAccount.value.currencyId,
     description: trimmed || null,
+    clientId: clientId.value,
     date: date.value,
   });
 }
@@ -175,6 +190,23 @@ function onSubmit() {
             {{ t("incomes.drawer.createAccount") }}
           </button>
         </div>
+      </div>
+
+      <div>
+        <label for="income-client" class="mb-1.5 block text-sm font-medium text-text">
+          {{ t("incomes.drawer.client") }}
+        </label>
+        <select
+          id="income-client"
+          v-model="clientId"
+          class="h-10 w-full rounded-[var(--radius-sm)] border border-border bg-surface px-3 text-sm text-text outline-none transition-colors focus:border-accent"
+          data-testid="income-client"
+        >
+          <option :value="null">{{ t("incomes.drawer.noClient") }}</option>
+          <option v-for="client in clients" :key="client.id" :value="client.id">
+            {{ client.name }}
+          </option>
+        </select>
       </div>
 
       <div>

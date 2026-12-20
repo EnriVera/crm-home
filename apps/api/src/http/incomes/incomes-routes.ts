@@ -42,6 +42,7 @@ function mapIncomeRowToContract(row: {
   currencyId: string;
   description: string | null;
   category: string | null;
+  clientId: string | null;
   date: string;
   createdAt: Date;
   updatedAt: Date;
@@ -53,6 +54,7 @@ function mapIncomeRowToContract(row: {
     inco_currency_id: row.currencyId,
     inco_description: row.description,
     inco_category: row.category,
+    inco_clie_id: row.clientId,
     inco_date: row.date,
     inco_created_at: row.createdAt,
     inco_updated_at: row.updatedAt,
@@ -101,6 +103,7 @@ export function createIncomeProcedures(deps: IncomesRouteDependencies) {
         currencyId: input.inco_currency_id,
         description: input.inco_description ?? null,
         category: input.inco_category ?? null,
+        clientId: input.inco_clie_id ?? null,
         date: input.inco_date,
       });
       return mapIncomeRowToContract(row);
@@ -119,6 +122,7 @@ export function createIncomeProcedures(deps: IncomesRouteDependencies) {
         currencyId: input.inco_currency_id,
         description: input.inco_description,
         category: input.inco_category,
+        clientId: input.inco_clie_id,
         date: input.inco_date,
       });
       return mapIncomeRowToContract(row);

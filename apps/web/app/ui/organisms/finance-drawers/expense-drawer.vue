@@ -3,10 +3,14 @@ import { computed, ref, watch } from "vue";
 import type { Account, Expense } from "~/domain/finance/entities";
 import { todayWireDate } from "~/domain/finance/entities";
 import type { Currency } from "~/domain/config/entities";
+import type { ClientOption } from "~/infrastructure/task/orpc-task";
 import EditDrawer from "~/ui/organisms/edit-drawer.vue";
 
 /**
  * "Nuevo gasto" / "Editar gasto" (PRD-v4 §9.2 lateral-derecho-egreso).
+ *
+ * El cliente es opcional (S9, D10): un gasto de estructura no tiene cliente,
+ * así que el select tiene una opción vacía explícita y no es obligatorio.
  *
  * La categoría es texto libre (la columna `expe_category` es TEXT), así que
  * el campo es un input con `<datalist>` con las categorías que ya usa el
@@ -16,19 +20,27 @@ import EditDrawer from "~/ui/organisms/edit-drawer.vue";
  * La moneda del hero se DERIVA de la cuenta elegida (el wire exige
  * expe_currency_id y el catálogo la muestra como label, no como control).
  */
-const props = defineProps<{
-  open: boolean;
-  /** El gasto en edición; null = alta. */
-  initial: Expense | null;
-  /** Las cuentas del usuario (select "Cuenta origen"). */
-  accounts: Account[];
-  /** Las monedas (para el símbolo del hero: $, USD…). */
-  currencies: Currency[];
-  /** Las categorías ya usadas (para el datalist). */
-  categories: string[];
-  submitting?: boolean;
-  error?: string | null;
-}>();
+const props = withDefaults(
+  defineProps<{
+    open: boolean;
+    /** El gasto en edición; null = alta. */
+    initial: Expense | null;
+    /** Las cuentas del usuario (select "Cuenta origen"). */
+    accounts: Account[];
+    /** Las monedas (para el símbolo del hero: $, USD…). */
+    currencies: Currency[];
+    /** Las categorías ya usadas (para el datalist). */
+    categories: string[];
+    /**
+     * Los clientes del usuario (select "Cliente"). Por defecto vacío: sin
+     * lista el select ofrece solo "Sin cliente" y el alta sigue andando.
+     */
+    clients?: ClientOption[];
+    submitting?: boolean;
+    error?: string | null;
+  }>(),
+  { clients: () => [] },
+);
 
 const emit = defineEmits<{
   close: [];
@@ -39,6 +51,7 @@ const emit = defineEmits<{
       currencyId: string;
       description: string | null;
       category: string | null;
+      clientId: string | null;
       receiptUrl: string | null;
       date: string;
     },
@@ -53,6 +66,7 @@ const accountId = ref("");
 const amount = ref("");
 const description = ref("");
 const category = ref("");
+const clientId = ref<string | null>(null);
 const receiptUrl = ref("");
 const date = ref(todayWireDate());
 
@@ -64,6 +78,7 @@ watch(
     amount.value = props.initial ? String(props.initial.amount) : "";
     description.value = props.initial?.description ?? "";
     category.value = props.initial?.category ?? "";
+    clientId.value = props.initial?.clientId ?? null;
     receiptUrl.value = props.initial?.receiptUrl ?? "";
     date.value = props.initial?.date ?? todayWireDate();
   },
@@ -108,6 +123,7 @@ function onSubmit() {
     currencyId: selectedAccount.value.currencyId,
     description: description.value.trim() || null,
     category: category.value.trim() || null,
+    clientId: clientId.value,
     receiptUrl: receiptUrl.value.trim() || null,
     date: date.value,
   });
@@ -205,6 +221,23 @@ function onSubmit() {
             {{ t("expenses.drawer.createAccount") }}
           </button>
         </div>
+      </div>
+
+      <div>
+        <label for="expense-client" class="mb-1.5 block text-sm font-medium text-text">
+          {{ t("expenses.drawer.client") }}
+        </label>
+        <select
+          id="expense-client"
+          v-model="clientId"
+          class="h-10 w-full rounded-[var(--radius-sm)] border border-border bg-surface px-3 text-sm text-text outline-none transition-colors focus:border-accent"
+          data-testid="expense-client"
+        >
+          <option :value="null">{{ t("expenses.drawer.noClient") }}</option>
+          <option v-for="client in clients" :key="client.id" :value="client.id">
+            {{ client.name }}
+          </option>
+        </select>
       </div>
 
       <div>

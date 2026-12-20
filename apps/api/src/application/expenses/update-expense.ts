@@ -14,6 +14,8 @@ export interface UpdateExpenseInput {
   currencyId?: string;
   description?: string | null;
   category?: string | null;
+  /** undefined = no se toca; null = se le saca el cliente. */
+  clientId?: string | null;
   date?: string;
   receiptUrl?: string | null;
 }

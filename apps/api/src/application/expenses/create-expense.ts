@@ -17,6 +17,8 @@ export interface CreateExpenseInput {
   currencyId: string;
   description: string | null;
   category: string | null;
+  /** Cliente del movimiento. NULL = sin cliente (no es obligatorio). */
+  clientId: string | null;
   date: string;
   receiptUrl: string | null;
 }
@@ -61,6 +63,7 @@ export class CreateExpense {
       currencyId: input.currencyId,
       description: input.description,
       category: input.category,
+      clientId: input.clientId,
       date: input.date,
       receiptUrl: input.receiptUrl,
     });

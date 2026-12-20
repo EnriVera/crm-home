@@ -235,6 +235,8 @@ export interface IncomeDbRow {
   inco_currency_id: string;
   inco_description: string | null;
   inco_category: string | null;
+  /** NULL = sin cliente (migración 015). */
+  inco_clie_id: string | null;
   inco_date: Date; // pg devuelve las columnas DATE como Date
   inco_created_at: Date;
   inco_updated_at: Date;
@@ -250,6 +252,7 @@ export function mapIncomeRow(row: IncomeDbRow): IncomeRow {
     currencyId: row.inco_currency_id,
     description: row.inco_description,
     category: row.inco_category,
+    clientId: row.inco_clie_id ?? null,
     date: toDateString(row.inco_date),
     createdAt: row.inco_created_at,
     updatedAt: row.inco_updated_at,
@@ -267,6 +270,8 @@ export interface ExpenseDbRow {
   expe_currency_id: string;
   expe_description: string | null;
   expe_category: string | null;
+  /** NULL = sin cliente (migración 015). */
+  expe_clie_id: string | null;
   expe_date: Date;
   expe_receipt_url: string | null;
   expe_created_at: Date;
@@ -283,6 +288,7 @@ export function mapExpenseRow(row: ExpenseDbRow): ExpenseRow {
     currencyId: row.expe_currency_id,
     description: row.expe_description,
     category: row.expe_category,
+    clientId: row.expe_clie_id ?? null,
     date: toDateString(row.expe_date),
     receiptUrl: row.expe_receipt_url,
     createdAt: row.expe_created_at,

@@ -198,6 +198,11 @@ export interface IncomeTable {
  inco_currency_id: string;
  inco_description: string | null;
  inco_category: string | null;
+ /**
+  * The client the income belongs to (migration 015). NULL = no client, and
+  * no foreign key on purpose: see the header of the migration.
+  */
+ inco_clie_id: string | null;
  inco_date: Date; // pg returns the DATE columns as Date
  inco_created_at: Generated<Date>;
  inco_updated_at: Generated<Date>;
@@ -212,6 +217,11 @@ export interface ExpenseTable {
  expe_currency_id: string;
  expe_description: string | null;
  expe_category: string | null;
+ /**
+  * The client the expense belongs to (migration 015). NULL = no client (a
+  * structural expense has none), and no foreign key on purpose.
+  */
+ expe_clie_id: string | null;
  expe_date: Date; // pg returns the DATE columns as Date
  expe_receipt_url: string | null;
  expe_created_at: Generated<Date>;
