@@ -108,7 +108,7 @@ D7. **Un commit por unidad de trabajo, ~400 líneas, en rama de feature.** Push,
 | T14 | S1 | Deduplicar los 8 colores de datos, fallback tokenizado, alpha con `color-mix`, filtros de `/time` a popovers (F40, F41, F42, F31) | worker | |
 | T15 | S2 | Ayuda: hoja de atajos, coachmark del timer, empty state de `/tasks` que nombra la próxima acción (F59) | TDD inline | |
 | T16 | S1, D6 | Adoptar PrimeVue en DataTable/Select/DatePicker/Toast (F14, F48) | worker | |
-| T17 | S1, S5 | Copy: "Panel" en vez de "Dashboard", una sola palabra para el timer, `tasks.subtitle` honesto, logomark SVG único (F57, F58, F18) | TDD inline | |
+| T17 | S1, S5 | Copy: "Panel" en vez de "Dashboard", una sola palabra para el timer, `tasks.subtitle` honesto, logomark SVG único (F57, F58, F18) | worker | `2ff1bcd` |
 | T18 | S3, S5 | Reescribir DESIGN.md y enmendar el compromiso tipográfico de PRODUCT.md (D3, F38, F39) | inline | |
 | T19 | S7, D8 | **Bloqueada:** plata por cliente (migración `inco_clie_id`/`expe_clie_id` + contrato + agregación). Espera decisión del usuario sobre el modelo. Alto riesgo item 1. | — | |
 
@@ -139,6 +139,23 @@ L5. Evidencia de viabilidad (explorador read-only sobre contract + migraciones +
     endpoint agrega por cliente → plata por cliente es trabajo de backend (T19).
 
 L6. Tercer mensaje del usuario, verbatim: "Porbemos de lanzar varias tareas usando layerfs"
+
+L7. Cuarto mensaje del usuario, verbatim: "usa kiri no docker"
+
+L8. Substrato de ejecución: LayerFS quedó con el Store al día (`main@9fe02627f1d2`) y
+    `lf sync` commiteado, pero el sandbox no arranca (`sandbox create stopped at
+    Executable: Io(NotFound)` en `engine/crates/layerfs-api/src/sandbox/create.rs:329`):
+    falta el binario que `lf.env` declara y el socket apuntaba a Docker en vez de Kiri
+    (`/run/kiri/docker.sock`). Sin `lf run` no hay RED observable dentro del Store, así que
+    el lote corre con **writers en paralelo sobre el árbol principal con superficies de
+    edición disjuntas**, que es la otra forma que el runtime acepta. T0b persigue el
+    sandbox sobre Kiri.
+
+L9. T17 cerrado en `2ff1bcd`. Decisión de vocabulario del worker: se adopta "Timer" sin
+    traducir (el término que ya usan los usuarios de Toggl/Clockify) y "Panel" para
+    `/dashboard`. `tasks.subtitle` pasó a "tareas en total" porque los estados son columnas
+    definidas por el usuario y el modelo no marca cuál es terminal: "activas" no se podía
+    computar con honestidad.
 
 L4. Respuestas del usuario al cuestionario de arranque: modo antislop `during`; alcance
     "todo el producto"; entrega "informe + plan de tokens/acento verde".
