@@ -464,19 +464,23 @@ los runs del timer que apuntan a ella.
   teclado lleve el patrón, que es lo que encontró los botones sin anillo que no tenían
   ninguna utilidad de outline. Un `:disabled` reactivo no exime: el control vuelve cuando
   el estado cambia.
-- **Lo que la guarda no mira:** controles custom (`role="button"`, `tabindex="0"`,
-  `a[href]`). Hoy no existe ninguno en los archivos cubiertos, pero uno agregado mañana
-  se escaparía. Y el scrim de `edit-drawer.vue` es un fondo con `@click`, no un target de
-  teclado: el drawer ya tiene su botón de cerrar, y darle un tab stop sería una parada más
-  para una capa decorativa.
+- **La guarda lee controles custom** (`role="button"`, `tabindex="0"`, `a[href]`) además de
+  los nativos, y `tests/unit/focus-audit.test.ts` cubre el resto de `app/ui` y
+  `app/layouts`: ningún archivo apaga el outline y todo control alcanzable con teclado
+  lleva el patrón. Un archivo nuevo sin auditar hace fallar el test de cobertura.
+- **Lo que las guardas todavía no leen:** `role="tab"`, `role="switch"`, `role="option"` y
+  un `tabindex` ligado (`:tabindex`). Hoy no se escapa nada, porque esos widgets son
+  botones nativos, pero uno no nativo se escaparía. Y el scrim de `edit-drawer.vue` es un
+  fondo con `@click`, no un target de teclado: el drawer ya tiene su botón de cerrar, y
+  darle un tab stop sería una parada más para una capa decorativa.
 
 ## 12. Lo que este documento todavía no cubre
 
 Esto no es una regla: es la lista de lo que el código todavía no hace, para que nadie lo
 lea como si existiera.
 
-- **La regla de foco todavía no es de toda la app**: la guarda no ve controles custom
-  (§11), y fuera de los dieciocho archivos cubiertos quedan vistas sin auditar.
+- **La regla de foco todavía no es de toda la app**: las guardas no leen `role="tab"`,
+  `role="switch"`, `role="option"` ni un `tabindex` ligado (§11).
 - **"Ningún color fuera de `tokens.css`"** no tiene regla de lint. El scrim del drawer
   ya es un token (`--scrim`) y no quedan excepciones conocidas.
 - **El acento de `PRODUCT.md`**: ese archivo sigue nombrando `#16a34a` como referencia
