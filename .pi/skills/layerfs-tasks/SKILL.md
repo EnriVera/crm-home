@@ -330,6 +330,17 @@ again from a clean `main`. If the tree is dirty, commit or stash first.
 **Untracked files never reach the Store** (`sync` enumerates `git ls-files`), so a
 new doc, skill or task file must be committed before the branch will contain it.
 
+**And gitignored-but-published files are not in its live set either.** `land` and
+`ship` publish what `git ls-files` never lists — the dependency refresh puts
+`apps/web/.nuxt` and `node_modules` into `main` that way. A sync used to read that
+as "the disk no longer has it" and delete it; every branch forked afterwards then
+failed with `[TSCONFIG_ERROR] Failed to load tsconfig '.nuxt/tsconfig.json'` and
+every suite reported "no tests", which reads exactly like a broken sandbox. `sync`
+now protects build output (`.nuxt`, `.output`, `.turbo`, `.vite`, `coverage`). If
+you ever see that TSCONFIG error on a fresh branch, repair it with
+`./lf run <branch> "cd /workspaces/1/apps/web && bunx nuxt prepare"` — it writes
+`.nuxt` into the branch and is harmless — and check that `main` still has it.
+
 ### 2. Give each concurrent writer its own git worktree
 
 A tooling guard (in this harness, not in LayerFS) refuses two writers that declare
