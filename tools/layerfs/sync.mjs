@@ -351,6 +351,16 @@ async function run() {
 
   // 5. Publish the branch so `main` advances — same call ship uses. NOT land:
   //    land writes Store → disk, and here the disk already is the source.
+  //
+  //    A sync that changed nothing has no commit to publish and
+  //    `branch.publish` answers NoCommit; that is not a failure, it is the
+  //    normal case when the Store already matches the disk.
+  if (!DRY && written.length === 0 && removed.length === 0) {
+    summary.published = null;
+    summary.upToDate = true;
+    process.stdout.write(`${JSON.stringify(summary, null, 2)}\n`);
+    return;
+  }
   const published = await lf.branch.publish(branch);
   summary.published = {
     kind: published?.kind ?? null,

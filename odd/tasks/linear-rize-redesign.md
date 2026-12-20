@@ -235,6 +235,15 @@ L16. T19 cerrado en `02347ee` + `021de26`. Verificador independiente: S9 y D10 c
      Review `review-c4016d4d2479d87d`: aprobada y acknowledged, autoridad quemada.
      La entrega (push, PR, merge) sigue siendo decisión del usuario.
 
+L18. Decisión de producto que estaba bloqueada (la tomó el usuario el 2026-12-20):
+     **al borrar un cliente, los movimientos quedan como historia; no se borran
+     ni se modifican.** Cierra la pregunta abierta en L17(a): no hay bloqueo del
+     borrado ni desvinculación. Consecuencia para la agregación por cliente: un
+     movimiento cuyo cliente fue soft-deleted se sigue contando — nunca se filtra
+     por "el cliente todavía existe". Si el cliente no resuelve, el número aparece
+     igual, marcado como eliminado o en una fila explícita; una cifra que falta en
+     silencio es peor que una fea. Pasado a T13, que es quien agrega por cliente.
+
 L17. Deuda abierta de este lote, con dueño:
      (a) borrar un cliente deja movimientos apuntando a un cliente soft-deleted y la
      consulta de rentabilidad los descuenta en silencio — decisión de producto pendiente;
