@@ -112,6 +112,17 @@ const MESSAGES: Record<string, string> = {
   "time.range.semana": "Esta semana",
   "time.origin.manual": "Manual",
   "time.origin.resumed": "Reanudado",
+  "time.rail.title": "Tu día",
+  "time.rail.dayNavigation": "Cambiar el día",
+  "time.rail.previousDay": "Día anterior",
+  "time.rail.nextDay": "Día siguiente",
+  "time.rail.today": "Hoy",
+  "time.rail.sessions": "Sesiones del día",
+  "time.rail.running": "Corriendo ahora",
+  "time.rail.empty":
+    "Todavía no registraste tiempo este día. Escribí qué estás haciendo y arrancá el timer.",
+  "time.rail.dayChanged": "Mostrando el {day}",
+  "time.rail.selected": "Sesión seleccionada: {title}",
   "common.loading": "Cargando…",
 };
 
@@ -247,5 +258,44 @@ describe("time view", () => {
 
     await fireEvent.click(screen.getByTestId("timer-stop"));
     await waitFor(() => expect(stopMock).toHaveBeenCalledTimes(1));
+  });
+  it("draws the day rail with the sessions of today", async () => {
+    const now = Date.now();
+    state.history.value = [
+      {
+        id: "r9",
+        title: "Auditoría web",
+        taskId: "task-1",
+        clientId: "c1",
+        typeId: "t1",
+        categoryId: "k1",
+        start: new Date(now - 2 * 3_600_000),
+        end: new Date(now - 3_600_000),
+        durationSeconds: 3600,
+        origin: "manual",
+        lastHeartbeat: null,
+      },
+    ];
+    state.typeNames.value = new Map([["t1", "Diseño"]]);
+
+    render(TimeView);
+
+    const blocks = await screen.findAllByTestId("time-rail-block");
+    expect(blocks).toHaveLength(1);
+    expect(blocks[0]?.getAttribute("data-running")).toBe("false");
+    // The two lists of the screen are one: the rail and the sessions of the day.
+    expect(screen.getAllByTestId("time-row")).toHaveLength(1);
+    expect(screen.getAllByTestId("time-row")[0]?.textContent).toContain(
+      "Auditoría web",
+    );
+  });
+
+  it("names the next action when the day has no sessions", async () => {
+    render(TimeView);
+
+    const empty = await screen.findByTestId("time-rail-empty");
+    expect(empty.textContent).toContain("arrancá el timer");
+    expect(screen.queryAllByTestId("time-rail-block")).toHaveLength(0);
+    expect(screen.queryAllByTestId("time-row")).toHaveLength(0);
   });
 });

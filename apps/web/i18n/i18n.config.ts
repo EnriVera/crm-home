@@ -333,25 +333,32 @@ export default defineI18nConfig(() => ({
           longest: "Tarea con más horas",
           noRuns: "Sin registros",
         },
+        // The rail of the day (T12, S3): the words of the axis, of the day
+        // stepper and of the one empty state that names the next action.
+        rail: {
+          title: "Tu día",
+          axisLabel: "Línea de tiempo del día",
+          dayNavigation: "Cambiar el día",
+          previousDay: "Día anterior",
+          nextDay: "Día siguiente",
+          today: "Hoy",
+          sessions: "Sesiones del día",
+          running: "Corriendo ahora",
+          empty:
+            "Todavía no registraste tiempo este día. Escribí qué estás haciendo y arrancá el timer.",
+          dayChanged: "Mostrando el {day}",
+          selected: "Sesión seleccionada: {title}",
+        },
         history: {
-          today: "Historial de hoy",
-          week: "Historial de la semana",
-          range: "Rango del historial",
-          empty: "Todavía no hay timers en este rango.",
           restart: "Reiniciar este timer",
           resume: "Reanudar este timer",
           total: "Total registrado: {time}",
-        },
-        range: {
-          hoy: "Hoy",
-          semana: "Esta semana",
         },
         chart: {
           title: "Tiempo por tipo",
           empty: "Todavía no hay tiempo registrado.",
         },
         detail: {
-          title: "Detalle por día",
           search: "Buscar una ejecución…",
           allTypes: "Todos los tipos",
           allCategories: "Todas las categorías",
@@ -680,3 +687,4 @@ export default defineI18nConfig(() => ({
     },
   },
 }));
+

@@ -5,26 +5,27 @@ import {
   formatDay,
   formatDuration,
   formatTimeRange,
-  groupByDay,
-  groupByType,
   startOfDay,
-  startOfWeek,
-  totalSeconds,
   type TimerRun,
 } from "~/domain/time/entities";
+import { railTypeTotals, useTimeRail } from "~/composables/use-time-rail";
 import { useTimer } from "~/shared/composables/use-timer";
 import { useTimeFilters } from "~/shared/composables/use-time-filters";
+import { announce } from "~/shared/composables/use-announcer";
 import { listTasks } from "~/infrastructure/task/orpc-task";
 import TimerBar from "~/ui/molecules/timer-bar.vue";
+import TimeRail from "~/ui/molecules/time-rail.vue";
 import TimeDonut from "~/ui/organisms/time-donut.vue";
 import { PhArrowCounterClockwise, PhPlay } from "~/shared/vendor/icons";
 
 /**
- * /time: the timer (PRD-v4 §8.5, PRD-v2 §8.4).
+ * /time: the timer and the day as a spatial object (S3, PRD-v4 §8.5).
  *
- * Screen in three parts: the timer bar, the three stat cards (today /
- * this week / the task with the most hours) and the history with the range
- * filter.
+ * The screen is the timer bar, the three stat cards, the 24 hour rail of the
+ * selected day and the sessions of that day in one list. It used to carry
+ * two lists that said the same thing twice (the detail by day and the history
+ * of a range); the rail now says where the time went and the list says what
+ * each session was.
  */
 const { t } = useI18n();
 const {
@@ -42,10 +43,6 @@ const {
   stop,
 } = useTimer();
 
-const RANGES = ["hoy", "semana"] as const;
-type Range = (typeof RANGES)[number];
-
-const range = ref<Range>("hoy");
 const busy = ref(false);
 
 const {
@@ -90,23 +87,18 @@ async function loadTimerTasks() {
   }
 }
 
-// Filters of the per-day detail (PRD-v2 §8.4.3: search + type, category and task).
+// The day the rail draws. Today by default; the stepper walks the history.
+const selectedDay = ref(startOfDay(new Date()));
+const isToday = computed(
+  () => selectedDay.value.getTime() === startOfDay(new Date()).getTime(),
+);
+
+// Filters of the day (PRD-v2 §8.4.3: search + type, category and task). They
+// cut the rail and the list together: one object, one set of sessions.
 const detailSearch = ref("");
 const detailTypeId = ref<string | null>(null);
 const detailCategoryId = ref<string | null>(null);
 const detailTaskId = ref<string | null>(null);
-
-/** The data palette of the tokens (PRD-v4 §11.3), for the slices. */
-const DATA_COLORS = [
-  "var(--color-data-blue)",
-  "var(--color-data-green)",
-  "var(--color-data-pink)",
-  "var(--color-data-cyan)",
-  "var(--color-data-amber)",
-  "var(--color-data-purple)",
-  "var(--color-data-red)",
-  "var(--color-data-gray)",
-];
 
 onMounted(async () => {
   await sync();
@@ -114,46 +106,47 @@ onMounted(async () => {
   await loadTimerTasks();
 });
 
-/** The runs of the selected range. */
-const visibleRuns = computed<TimerRun[]>(() => {
-  const from = range.value === "hoy" ? startOfDay(new Date()) : startOfWeek(new Date());
-  return history.value.filter((item) => item.start >= from);
+const { blocks, laneCount, frame } = useTimeRail({
+  runs: history,
+  day: selectedDay,
+  isRunning,
 });
 
-/** The total of the visible range (the footer of the history card). */
-const rangeTotalSeconds = computed(() => {
-  const now = new Date();
-  const from = range.value === "hoy" ? startOfDay(now) : startOfWeek(now);
-  return totalSeconds(visibleRuns.value, from, now, now);
+/** The blocks of the day that survive the filters. */
+const visibleBlocks = computed(() => {
+  const matches = new Set(
+    filterRuns(
+      blocks.value.map((block) => block.run),
+      {
+        search: detailSearch.value,
+        typeId: detailTypeId.value,
+        categoryId: detailCategoryId.value,
+        taskId: detailTaskId.value,
+      },
+    ).map((item) => item.id),
+  );
+  return blocks.value.filter((block) => matches.has(block.id));
 });
 
-/** The donut: the time of the range by type. */
-const chartSlices = computed(() => {
-  const byType = groupByType(visibleRuns.value, typeNames.value, new Date());
-  return byType
-    // A slice of 0 seconds is not visible: drop it, an empty id breaks.
-    .filter((slice) => slice.seconds > 0)
-    .map((slice, index) => ({
-      // The id must NOT come empty (unovis uses it as the arc key).
-      id: slice.id === "" ? "sin-tipo" : slice.id,
-      label: slice.label,
-      seconds: slice.seconds,
-      // The color comes after the filter: with the empty slices in the
-      // list, the palette had gaps (the blue was skipped).
-      color: DATA_COLORS[index % DATA_COLORS.length] ?? DATA_COLORS[0]!,
-    }));
-});
+/** The seconds of the day the rail draws. */
+const dayTotalSeconds = computed(() =>
+  visibleBlocks.value.reduce((total, block) => total + block.seconds, 0),
+);
 
-/** The detail by day (PRD-v2 §8.4.3), with the filters applied. */
-const detailGroups = computed(() =>
-  groupByDay(
-    filterRuns(history.value, {
-      search: detailSearch.value,
-      typeId: detailTypeId.value,
-      categoryId: detailCategoryId.value,
-      taskId: detailTaskId.value,
-    }),
-  ),
+/** The summary by type, painted with the colour the rail uses. */
+const chartSlices = computed(() =>
+  railTypeTotals(visibleBlocks.value, typeNames.value).map((slice) => ({
+    // The id must NOT come empty (the donut uses it as the arc key).
+    id: slice.id === "" ? "sin-tipo" : slice.id,
+    label: slice.label,
+    seconds: slice.seconds,
+    color: slice.color,
+  })),
+);
+
+/** An empty day names the next action; a filtered one says why it is empty. */
+const railEmptyLabel = computed(() =>
+  blocks.value.length === 0 ? t("time.rail.empty") : t("time.detail.empty"),
 );
 
 /** The first error to show: the timer's, the catalogs' or the tasks'. */
@@ -180,6 +173,33 @@ function runSubtitle(item: TimerRun): string {
     item.categoryId ? (categoryNames.value.get(item.categoryId) ?? null) : null,
   ].filter((part): part is string => Boolean(part));
   return parts.length > 0 ? parts.join(" · ") : t("time.freeTimer");
+}
+
+/** The session the rail marks; its row is the one the list highlights. */
+const selectedRunId = ref<string | null>(null);
+
+function onSelectBlock(id: string) {
+  selectedRunId.value = selectedRunId.value === id ? null : id;
+  const block = blocks.value.find((item) => item.id === id);
+  if (block && selectedRunId.value) {
+    announce(t("time.rail.selected", { title: block.run.title }));
+  }
+}
+
+function setDay(day: Date) {
+  selectedDay.value = startOfDay(day);
+  selectedRunId.value = null;
+  announce(t("time.rail.dayChanged", { day: formatDay(selectedDay.value) }));
+}
+
+function shiftDay(delta: number) {
+  const next = new Date(selectedDay.value);
+  next.setDate(next.getDate() + delta);
+  setDay(next);
+}
+
+function goToday() {
+  setDay(new Date());
 }
 
 async function onStart(payload: {
@@ -211,7 +231,7 @@ async function onStop() {
 }
 
 /**
- * Starts a run again from the history (PRD-v2 §8.4: the running one is closed).
+ * Starts a run again from the day (PRD-v2 §8.4: the running one is closed).
  *
  * The row has two buttons and they are not the same action: "Reanudar"
  * (Resume) continues the work (the title and the task), "Reiniciar"
@@ -324,147 +344,98 @@ async function startRun(item: TimerRun, context: StartContext) {
       </article>
     </div>
 
-    <!-- Chart: the time of the range by type (PRD-v4 §8.5). -->
-    <article class="mt-5 rounded-[var(--radius)] border border-rule bg-surface p-6">
-      <h2 class="text-base font-semibold text-text-primary">
-        {{ t("time.chart.title") }}
-      </h2>
-      <div class="mt-4">
-        <TimeDonut :slices="chartSlices" />
-      </div>
-    </article>
-
-    <!-- Detail by day (PRD-v2 §8.4.3): search + filters by type,
-         category and task. -->
+    <!-- The day (S3): the rail of 24 hours and the filters that cut it. -->
     <article class="mt-5 rounded-[var(--radius)] border border-rule bg-surface p-6">
       <div class="flex flex-wrap items-center justify-between gap-3">
         <h2 class="text-base font-semibold text-text-primary">
-          {{ t("time.detail.title") }}
-        </h2>
-        <div class="flex flex-wrap items-center gap-2">
-          <input
-            v-model="detailSearch"
-            type="search"
-            :placeholder="t('time.detail.search')"
-            :aria-label="t('time.detail.search')"
-            class="h-9 w-full max-w-48 rounded-full border border-rule bg-surface px-3 text-sm text-text-primary transition-colors placeholder:text-text-secondary focus:border-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
-            data-testid="detail-search"
-          />
-          <select
-            v-model="detailTypeId"
-            class="h-9 rounded-full border border-rule bg-surface px-3 text-sm text-text-primary transition-colors focus:border-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
-            :aria-label="t('time.detail.allTypes')"
-            data-testid="detail-type-filter"
-          >
-            <option :value="null">{{ t("time.detail.allTypes") }}</option>
-            <option v-for="[id, name] in typeNames" :key="id" :value="id">
-              {{ name }}
-            </option>
-          </select>
-          <select
-            v-model="detailCategoryId"
-            class="h-9 rounded-full border border-rule bg-surface px-3 text-sm text-text-primary transition-colors focus:border-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
-            :aria-label="t('time.detail.allCategories')"
-            data-testid="detail-category-filter"
-          >
-            <option :value="null">
-              {{ t("time.detail.allCategories") }}
-            </option>
-            <option v-for="[id, name] in categoryNames" :key="id" :value="id">
-              {{ name }}
-            </option>
-          </select>
-          <select
-            v-model="detailTaskId"
-            class="h-9 rounded-full border border-rule bg-surface px-3 text-sm text-text-primary transition-colors focus:border-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
-            :aria-label="t('time.detail.allTasks')"
-            data-testid="detail-task-filter"
-          >
-            <option :value="null">{{ t("time.detail.allTasks") }}</option>
-            <option v-for="task in taskList" :key="task.id" :value="task.id">
-              {{ task.title }}
-            </option>
-          </select>
-        </div>
-      </div>
-
-      <p
-        v-if="detailGroups.length === 0"
-        class="mt-4 rounded-[var(--radius)] border border-dashed border-rule px-4 py-10 text-center text-sm text-text-secondary"
-        data-testid="detail-empty"
-      >
-        {{ t("time.detail.empty") }}
-      </p>
-
-      <div v-else class="mt-4 space-y-6">
-        <section
-          v-for="group in detailGroups"
-          :key="group.day"
-          data-testid="detail-day"
-        >
-          <h3 class="text-sm font-semibold text-text-primary">
-            {{ formatDay(group.date) }}
-          </h3>
-          <ul class="mt-2 divide-y divide-rule rounded-[var(--radius)] border border-rule">
-            <li
-              v-for="item in group.runs"
-              :key="item.id"
-              class="flex flex-wrap items-center gap-3 px-4 py-3"
-            >
-              <div class="min-w-0 flex-1">
-                <p class="truncate text-sm font-medium text-text-primary">{{ item.title }}</p>
-                <p class="truncate text-xs text-text-secondary">{{ runSubtitle(item) }}</p>
-              </div>
-              <span
-                class="shrink-0 rounded-full bg-zone px-2 py-0.5 text-xs text-text-secondary"
-                data-testid="detail-origin"
-              >
-                {{
-                  item.origin === "resumed"
-                    ? t("time.origin.resumed")
-                    : t("time.origin.manual")
-                }}
-              </span>
-              <span class="shrink-0 text-sm tabular-nums text-text-secondary">
-                {{ formatTimeRange(item) }}
-              </span>
-              <span class="shrink-0 text-sm font-medium tabular-nums text-text-primary">
-                {{ formatDuration(item.durationSeconds ?? 0) }}
-              </span>
-            </li>
-          </ul>
-        </section>
-      </div>
-    </article>
-
-    <!-- History (PRD-v4 §8.5). -->
-    <article class="mt-5 rounded-[var(--radius)] border border-rule bg-surface p-6">
-      <div class="flex flex-wrap items-center justify-between gap-3">
-        <h2 class="text-base font-semibold text-text-primary">
-          {{ range === "hoy" ? t("time.history.today") : t("time.history.week") }}
+          {{ t("time.rail.title") }}
         </h2>
         <div
-          class="flex gap-1 rounded-full bg-zone p-1"
+          class="flex flex-wrap items-center gap-2"
           role="group"
-          :aria-label="t('time.history.range')"
+          :aria-label="t('time.rail.dayNavigation')"
         >
           <button
-            v-for="option in RANGES"
-            :key="option"
             type="button"
-            class="rounded-full px-3 py-1 text-xs transition-colors"
-            :class="
-              range === option
-                ? 'bg-surface font-medium text-primary-text shadow-sm'
-                : 'text-text-secondary hover:text-text-primary'
-            "
-            :aria-pressed="range === option"
-            :data-testid="`time-range-${option}`"
-            @click="range = option"
+            class="h-8 rounded-md border border-rule px-2 text-xs text-text-secondary transition-colors hover:bg-zone hover:text-text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
+            :aria-label="t('time.rail.previousDay')"
+            data-testid="time-rail-previous"
+            @click="shiftDay(-1)"
           >
-            {{ t(`time.range.${option}`) }}
+            {{ t("time.rail.previousDay") }}
+          </button>
+          <span
+            class="text-sm font-medium tabular-nums text-text-primary"
+            data-testid="time-rail-day"
+          >
+            {{ formatDay(selectedDay) }}
+          </span>
+          <button
+            type="button"
+            :disabled="isToday"
+            class="h-8 rounded-md border border-rule px-2 text-xs text-text-secondary transition-colors hover:bg-zone hover:text-text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:opacity-60"
+            :aria-label="t('time.rail.nextDay')"
+            data-testid="time-rail-next"
+            @click="shiftDay(1)"
+          >
+            {{ t("time.rail.nextDay") }}
+          </button>
+          <button
+            v-if="!isToday"
+            type="button"
+            class="h-8 rounded-md border border-rule px-2 text-xs text-text-secondary transition-colors hover:bg-zone hover:text-text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
+            data-testid="time-rail-today"
+            @click="goToday"
+          >
+            {{ t("time.rail.today") }}
           </button>
         </div>
+      </div>
+
+      <div class="mt-4 flex flex-wrap items-center gap-2">
+        <input
+          v-model="detailSearch"
+          type="search"
+          :placeholder="t('time.detail.search')"
+          :aria-label="t('time.detail.search')"
+          class="h-8 w-full max-w-48 rounded-md border border-rule bg-surface px-3 text-sm text-text-primary transition-colors placeholder:text-text-secondary focus:border-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
+          data-testid="detail-search"
+        />
+        <select
+          v-model="detailTypeId"
+          class="h-8 rounded-md border border-rule bg-surface px-3 text-sm text-text-primary transition-colors focus:border-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
+          :aria-label="t('time.detail.allTypes')"
+          data-testid="detail-type-filter"
+        >
+          <option :value="null">{{ t("time.detail.allTypes") }}</option>
+          <option v-for="[id, name] in typeNames" :key="id" :value="id">
+            {{ name }}
+          </option>
+        </select>
+        <select
+          v-model="detailCategoryId"
+          class="h-8 rounded-md border border-rule bg-surface px-3 text-sm text-text-primary transition-colors focus:border-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
+          :aria-label="t('time.detail.allCategories')"
+          data-testid="detail-category-filter"
+        >
+          <option :value="null">
+            {{ t("time.detail.allCategories") }}
+          </option>
+          <option v-for="[id, name] in categoryNames" :key="id" :value="id">
+            {{ name }}
+          </option>
+        </select>
+        <select
+          v-model="detailTaskId"
+          class="h-8 rounded-md border border-rule bg-surface px-3 text-sm text-text-primary transition-colors focus:border-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
+          :aria-label="t('time.detail.allTasks')"
+          data-testid="detail-task-filter"
+        >
+          <option :value="null">{{ t("time.detail.allTasks") }}</option>
+          <option v-for="task in taskList" :key="task.id" :value="task.id">
+            {{ task.title }}
+          </option>
+        </select>
       </div>
 
       <p
@@ -475,61 +446,108 @@ async function startRun(item: TimerRun, context: StartContext) {
         {{ t("common.loading") }}
       </p>
 
-      <p
-        v-else-if="visibleRuns.length === 0"
-        class="mt-4 rounded-[var(--radius)] border border-dashed border-rule px-4 py-10 text-center text-sm text-text-secondary"
-        data-testid="time-empty"
-      >
-        {{ t("time.history.empty") }}
-      </p>
+      <div v-else class="mt-6">
+        <TimeRail
+          :blocks="visibleBlocks"
+          :lane-count="laneCount"
+          :frame="frame"
+          :selected-id="selectedRunId"
+          :empty-label="railEmptyLabel"
+          @select="onSelectBlock"
+        />
+      </div>
+    </article>
 
-      <ul v-else class="mt-4 divide-y divide-rule">
+    <!-- The sessions of the day: the one list of the screen. -->
+    <article
+      v-if="visibleBlocks.length > 0"
+      class="mt-5 rounded-[var(--radius)] border border-rule bg-surface p-6"
+    >
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <h2 class="text-base font-semibold text-text-primary">
+          {{ t("time.rail.sessions") }}
+        </h2>
+        <p class="text-sm font-medium text-primary-text" data-testid="time-total">
+          {{ t("time.history.total", { time: formatDuration(dayTotalSeconds) }) }}
+        </p>
+      </div>
+
+      <ul class="mt-4 divide-y divide-rule">
         <li
-          v-for="item in visibleRuns"
-          :key="item.id"
+          v-for="block in visibleBlocks"
+          :key="block.id"
           class="flex flex-wrap items-center gap-3 py-3"
+          :class="selectedRunId === block.id ? 'bg-selected' : ''"
+          :data-selected="selectedRunId === block.id ? 'true' : 'false'"
           data-testid="time-row"
         >
           <div class="min-w-0 flex-1">
-            <p class="truncate text-sm font-medium text-text-primary">{{ item.title }}</p>
-            <p class="truncate text-xs text-text-secondary">{{ runSubtitle(item) }}</p>
+            <p class="truncate text-sm font-medium text-text-primary">
+              {{ block.run.title }}
+            </p>
+            <p class="truncate text-xs text-text-secondary">
+              {{ runSubtitle(block.run) }}
+            </p>
           </div>
+          <span
+            v-if="block.isRunning"
+            class="shrink-0 rounded-md bg-primary-subtle px-2 py-0.5 text-xs font-medium text-primary-text"
+            data-testid="time-row-running"
+          >
+            {{ t("time.rail.running") }}
+          </span>
+          <span
+            v-else
+            class="shrink-0 rounded-md bg-zone px-2 py-0.5 text-xs text-text-secondary"
+            data-testid="detail-origin"
+          >
+            {{
+              block.run.origin === "resumed"
+                ? t("time.origin.resumed")
+                : t("time.origin.manual")
+            }}
+          </span>
           <span class="shrink-0 text-sm tabular-nums text-text-secondary">
-            {{ formatTimeRange(item) }}
+            {{ formatTimeRange(block.run) }}
           </span>
           <span class="shrink-0 text-sm font-medium tabular-nums text-text-primary">
-            {{ formatDuration(item.durationSeconds ?? 0) }}
+            {{ formatDuration(block.seconds) }}
           </span>
           <button
             type="button"
             :disabled="busy"
-            class="grid size-8 shrink-0 place-items-center rounded-full text-text-secondary transition-colors hover:bg-zone hover:text-text-primary disabled:opacity-60"
+            class="grid size-8 shrink-0 place-items-center rounded-full text-text-secondary transition-colors hover:bg-zone hover:text-text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:opacity-60"
             :aria-label="t('time.history.restart')"
-            :data-testid="`time-restart-${item.id}`"
-            @click="onRestart(item)"
+            :data-testid="`time-restart-${block.id}`"
+            @click="onRestart(block.run)"
           >
             <PhArrowCounterClockwise :size="16" weight="regular" />
           </button>
           <button
             type="button"
             :disabled="busy"
-            class="grid size-8 shrink-0 place-items-center rounded-full bg-primary-subtle text-primary-text transition-transform duration-100 ease-out hover:opacity-90 active:scale-95 disabled:opacity-60"
+            class="grid size-8 shrink-0 place-items-center rounded-full bg-primary-subtle text-primary-text transition-transform duration-100 ease-out hover:opacity-90 active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:opacity-60"
             :aria-label="t('time.history.resume')"
-            :data-testid="`time-resume-${item.id}`"
-            @click="onResume(item)"
+            :data-testid="`time-resume-${block.id}`"
+            @click="onResume(block.run)"
           >
             <PhPlay :size="14" weight="fill" />
           </button>
         </li>
       </ul>
+    </article>
 
-      <p
-        v-if="visibleRuns.length > 0"
-        class="mt-4 text-right text-sm font-medium text-primary-text"
-        data-testid="time-total"
-      >
-        {{ t("time.history.total", { time: formatDuration(rangeTotalSeconds) }) }}
-      </p>
+    <!-- The summary of the day by type (PRD-v4 §8.5). -->
+    <article
+      v-if="visibleBlocks.length > 0"
+      class="mt-5 rounded-[var(--radius)] border border-rule bg-surface p-6"
+    >
+      <h2 class="text-base font-semibold text-text-primary">
+        {{ t("time.chart.title") }}
+      </h2>
+      <div class="mt-4">
+        <TimeDonut :slices="chartSlices" />
+      </div>
     </article>
   </section>
 </template>
