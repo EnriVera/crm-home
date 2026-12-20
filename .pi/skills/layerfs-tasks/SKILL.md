@@ -374,6 +374,11 @@ same file in the same batch are fine — the collision becomes a `Conflict` at
   `bun install` rewrites `bun.lock` with patch bumps that are not part of the task.
 - A `run` commits whatever it leaves behind: a plain `git status` inside a `run`
   commits (it rewrites `.git/index`). Keep verification read-only.
+- **Nothing inside a `run` may block.** No servers (`moli serve`, `nuxt dev`), no
+  watchers, no interactive prompts, nothing that waits on a port or a person. Wrap
+  anything that can wait in `timeout 60 …`. A worker that stalls on one command is
+  killed after 30 minutes, and its branch is often empty: a whole diagnosis was lost
+  that way, to a live browser endpoint the sandbox does not need.
 - `sudo` needs no password for the wrapper once the sudoers rule is installed; do
   not set `SUDO_ASKPASS` unless the Store is still password-protected.
 - Return: files written, commands and exit codes, verbatim RED and GREEN, the
@@ -423,6 +428,14 @@ changed — **check `git status` and run the suite before believing the count**.
 Half a good change is finished and committed by the parent; half a broken one is
 reverted. What must never happen is a sync or a `land` that carries the uncertainty
 forward.
+
+**A stall is a death with a different label.** A worker blocked on one command is
+killed by the timeout, and its report says `timed_out` with a tool name, not what it
+had done. Read the branch before deciding anything: `./lf branch list_commits
+<branch>` and `./lf fs read <branch> <path>` against `main`. If the branch has no
+commits, the work was lost and the task has to be re-run — narrower, with the
+blocking command named and removed. Do not relaunch the same prompt: it will stall
+the same way.
 
 ### 6. Resolving the conflicts that a batch produces
 
