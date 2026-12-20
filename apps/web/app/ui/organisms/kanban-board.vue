@@ -189,16 +189,16 @@ onBeforeUnmount(() => {
           data-testid="kanban-column-color"
           aria-hidden="true"
         />
-        <p class="text-sm font-semibold text-text">{{ column.name }}</p>
+        <p class="text-sm font-semibold text-text-primary">{{ column.name }}</p>
         <span
-          class="rounded-full bg-surface-2 px-2 py-0.5 text-xs text-text-2"
+          class="rounded-full bg-zone px-2 py-0.5 text-xs text-text-secondary"
           data-testid="kanban-count"
         >
           {{ (local[column.id] ?? []).length }}
         </span>
         <button
           type="button"
-          class="ml-auto rounded-full p-1 text-text-2 transition-colors hover:bg-surface-2 hover:text-text"
+          class="ml-auto rounded-full p-1 text-text-secondary transition-colors hover:bg-zone hover:text-text-primary"
           :aria-label="t('tasks.addInColumn', { name: column.name })"
           :data-testid="`kanban-add-${column.id}`"
           @click="emit('add', column.id)"
@@ -219,7 +219,7 @@ onBeforeUnmount(() => {
           v-model="local[column.id]!"
           group="tasks"
           class="flex min-h-32 flex-col gap-3 rounded-[var(--radius)] p-1"
-          :class="isEmpty(column.id) ? 'border border-dashed border-border' : ''"
+          :class="isEmpty(column.id) ? 'border border-dashed border-rule' : ''"
           :data-testid="`kanban-drop-${column.id}`"
           @end="onEnd"
         >
@@ -236,7 +236,7 @@ onBeforeUnmount(() => {
 
         <p
           v-if="isEmpty(column.id)"
-          class="board-cell-hint px-3 text-center text-xs text-text-2"
+          class="board-cell-hint px-3 text-center text-xs text-text-secondary"
           :data-testid="`kanban-empty-${column.id}`"
         >
           {{ t("tasks.emptyColumn") }}

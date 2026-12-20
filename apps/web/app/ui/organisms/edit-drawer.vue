@@ -205,14 +205,14 @@ function startResize(event: PointerEvent) {
         />
 
         <header
-          class="flex items-center justify-between border-b border-border px-6 py-4"
+          class="flex items-center justify-between border-b border-rule px-6 py-4"
         >
-          <h2 class="text-lg font-semibold tracking-tight text-text">
+          <h2 class="text-lg font-semibold tracking-tight text-text-primary">
             {{ title }}
           </h2>
           <button
             type="button"
-            class="rounded-full p-1.5 text-text-2 transition-colors hover:bg-surface-2 hover:text-text"
+            class="rounded-full p-1.5 text-text-secondary transition-colors hover:bg-zone hover:text-text-primary"
             :aria-label="title"
             data-testid="drawer-close"
             @click="close"
@@ -231,19 +231,19 @@ function startResize(event: PointerEvent) {
 
           <p
             v-if="error"
-            class="border-t border-border px-6 py-2 text-sm text-error"
+            class="border-t border-rule px-6 py-2 text-sm text-error"
             data-testid="drawer-error"
           >
             {{ t(error) }}
           </p>
 
           <footer
-            class="flex justify-end gap-3 border-t border-border px-6 py-4"
+            class="flex justify-end gap-3 border-t border-rule px-6 py-4"
           >
             <slot name="footer" :submitting="submitting">
               <button
                 type="button"
-                class="rounded-[var(--radius)] border border-border px-4 py-2 text-sm font-medium text-text transition-colors hover:bg-surface-2"
+                class="rounded-[var(--radius)] border border-rule px-4 py-2 text-sm font-medium text-text-primary transition-colors hover:bg-zone"
                 data-testid="drawer-cancel"
                 @click="close"
               >
@@ -252,7 +252,7 @@ function startResize(event: PointerEvent) {
               <button
                 type="submit"
                 :disabled="submitting || saveDisabled"
-                class="rounded-[var(--radius)] bg-accent px-4 py-2 text-sm font-semibold text-accent-fg transition-colors hover:bg-accent-hover disabled:opacity-60"
+                class="rounded-[var(--radius)] bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary-hover disabled:opacity-60"
                 data-testid="drawer-save"
               >
                 {{

@@ -143,10 +143,10 @@ async function onStop() {
   <section class="mx-auto w-full max-w-5xl">
     <header class="flex flex-wrap items-start justify-between gap-4">
       <div>
-        <h1 class="text-2xl font-semibold tracking-tight text-text">
+        <h1 class="text-2xl font-semibold tracking-tight text-text-primary">
           {{ t("dashboard.title") }}
         </h1>
-        <p class="mt-1 text-sm text-text-2">
+        <p class="mt-1 text-sm text-text-secondary">
           {{ t("dashboard.subtitle", { date: today }) }}
         </p>
       </div>
@@ -158,7 +158,7 @@ async function onStop() {
       <NuxtLink
         v-if="ready && !showInvitation"
         to="/tasks"
-        class="inline-flex items-center gap-2 rounded-full bg-accent px-4 py-2.5 text-sm font-semibold text-accent-fg transition-colors hover:bg-accent-hover"
+        class="inline-flex items-center gap-2 rounded-full bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary-hover"
         data-testid="dashboard-new-task"
       >
         <PhPlus :size="16" weight="bold" />
@@ -172,7 +172,7 @@ async function onStop() {
 
     <p
       v-if="!ready && !error"
-      class="mt-6 text-sm text-text-2"
+      class="mt-6 text-sm text-text-secondary"
       data-testid="dashboard-loading"
     >
       {{ t("common.loading") }}
@@ -184,16 +184,16 @@ async function onStop() {
     -->
     <div
       v-if="showInvitation"
-      class="mt-6 rounded-[var(--radius)] border border-border bg-surface p-8 text-center"
+      class="mt-6 rounded-[var(--radius)] border border-rule bg-surface p-8 text-center"
       data-testid="dashboard-empty"
     >
-      <h2 class="text-base font-semibold text-text">
+      <h2 class="text-base font-semibold text-text-primary">
         {{ t("dashboard.emptyTitle") }}
       </h2>
       <div class="mt-4 flex justify-center">
         <NuxtLink
           to="/tasks"
-          class="inline-flex items-center gap-2 rounded-full bg-accent px-4 py-2.5 text-sm font-semibold text-accent-fg transition-colors hover:bg-accent-hover"
+          class="inline-flex items-center gap-2 rounded-full bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary-hover"
           data-testid="dashboard-empty-create-task"
         >
           <PhPlus :size="16" weight="bold" />
@@ -209,7 +209,7 @@ async function onStop() {
       class="mt-6"
       data-testid="dashboard-timer"
     >
-      <h2 class="mb-2 text-sm font-medium uppercase tracking-wide text-text-2">
+      <h2 class="mb-2 text-sm font-medium uppercase tracking-wide text-text-secondary">
         {{ t("dashboard.timerTitle") }}
       </h2>
       <TimerBar
@@ -235,18 +235,18 @@ async function onStop() {
       data-testid="dashboard-stats"
     >
       <div
-        class="rounded-[var(--radius)] border border-border bg-surface p-5 lg:col-span-8"
+        class="rounded-[var(--radius)] border border-rule bg-surface p-5 lg:col-span-8"
       >
         <div class="grid gap-5 sm:grid-cols-2">
           <div>
-            <p class="text-xs font-medium uppercase tracking-wide text-text-2">
+            <p class="text-xs font-medium uppercase tracking-wide text-text-secondary">
               {{ t("dashboard.stats.income") }}
             </p>
             <div class="mt-2 space-y-1">
               <p
                 v-for="total in incomeFigures"
                 :key="total.currencyId"
-                class="text-2xl font-semibold tabular-nums text-text"
+                class="text-2xl font-semibold tabular-nums text-text-primary"
                 data-testid="dashboard-income-total"
               >
                 {{ formatMoney(total.amount, total.symbol) }}
@@ -254,14 +254,14 @@ async function onStop() {
             </div>
           </div>
           <div>
-            <p class="text-xs font-medium uppercase tracking-wide text-text-2">
+            <p class="text-xs font-medium uppercase tracking-wide text-text-secondary">
               {{ t("dashboard.stats.expense") }}
             </p>
             <div class="mt-2 space-y-1">
               <p
                 v-for="total in expenseFigures"
                 :key="total.currencyId"
-                class="text-2xl font-semibold tabular-nums text-text"
+                class="text-2xl font-semibold tabular-nums text-text-primary"
                 data-testid="dashboard-expense-total"
               >
                 {{ formatMoney(total.amount, total.symbol) }}
@@ -272,26 +272,26 @@ async function onStop() {
       </div>
 
       <div
-        class="rounded-[var(--radius)] border border-border bg-surface p-5 lg:col-span-4"
+        class="rounded-[var(--radius)] border border-rule bg-surface p-5 lg:col-span-4"
       >
         <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-1">
           <div>
-            <p class="text-xs font-medium uppercase tracking-wide text-text-2">
+            <p class="text-xs font-medium uppercase tracking-wide text-text-secondary">
               {{ t("dashboard.stats.activeTasks") }}
             </p>
             <p
-              class="mt-2 text-xl font-semibold tabular-nums text-text"
+              class="mt-2 text-xl font-semibold tabular-nums text-text-primary"
               data-testid="dashboard-tasks-total"
             >
               {{ totalTasks }}
             </p>
           </div>
           <div>
-            <p class="text-xs font-medium uppercase tracking-wide text-text-2">
+            <p class="text-xs font-medium uppercase tracking-wide text-text-secondary">
               {{ t("dashboard.stats.clients") }}
             </p>
             <p
-              class="mt-2 text-xl font-semibold tabular-nums text-text"
+              class="mt-2 text-xl font-semibold tabular-nums text-text-primary"
               data-testid="dashboard-clients-total"
             >
               {{ clients.length }}
@@ -304,18 +304,18 @@ async function onStop() {
     <!-- Ingresos vs gastos (PRD-v2 §8.2, Fase 2). -->
     <section
       v-if="showChart"
-      class="mt-6 rounded-[var(--radius)] border border-border bg-surface p-5"
+      class="mt-6 rounded-[var(--radius)] border border-rule bg-surface p-5"
       aria-labelledby="dashboard-chart-title"
       data-testid="dashboard-chart"
     >
       <div class="flex flex-wrap items-baseline justify-between gap-4">
         <h2
           id="dashboard-chart-title"
-          class="text-sm font-semibold uppercase tracking-wide text-text-2"
+          class="text-sm font-semibold uppercase tracking-wide text-text-secondary"
         >
           {{ t("dashboard.chart.title") }}
         </h2>
-        <p class="text-xs text-text-2">{{ t("dashboard.chart.subtitle") }}</p>
+        <p class="text-xs text-text-secondary">{{ t("dashboard.chart.subtitle") }}</p>
       </div>
 
       <!-- One chart per money: two currencies are never added together. -->
@@ -325,7 +325,7 @@ async function onStop() {
         class="mt-4"
         data-testid="dashboard-chart-series"
       >
-        <p class="mb-1 text-sm font-medium text-text">
+        <p class="mb-1 text-sm font-medium text-text-primary">
           {{ serie.symbol }}
         </p>
         <FinanceBars :series="serie" />
@@ -342,31 +342,31 @@ async function onStop() {
         <div class="flex items-baseline justify-between gap-4">
           <h2
             id="dashboard-recent-title"
-            class="text-sm font-semibold uppercase tracking-wide text-text-2"
+            class="text-sm font-semibold uppercase tracking-wide text-text-secondary"
           >
             {{ t("dashboard.upcomingTitle") }}
           </h2>
           <NuxtLink
             to="/tasks"
-            class="text-sm font-medium text-accent hover:underline"
+            class="text-sm font-medium text-primary-text hover:underline"
           >
             {{ t("dashboard.viewAll") }}
           </NuxtLink>
         </div>
 
         <div
-          class="mt-3 rounded-[var(--radius)] border border-border bg-surface"
+          class="mt-3 rounded-[var(--radius)] border border-rule bg-surface"
           data-testid="dashboard-recent"
         >
           <ul>
             <li
               v-for="task in recentTasks"
               :key="task.id"
-              class="flex items-center justify-between gap-4 border-b border-border px-5 py-3 last:border-b-0"
+              class="flex items-center justify-between gap-4 border-b border-rule px-5 py-3 last:border-b-0"
             >
               <div class="min-w-0">
-                <p class="truncate text-sm font-medium text-text">{{ task.title }}</p>
-                <p class="mt-0.5 truncate text-xs text-text-2">
+                <p class="truncate text-sm font-medium text-text-primary">{{ task.title }}</p>
+                <p class="mt-0.5 truncate text-xs text-text-secondary">
                   {{ task.clientId ? (clientNameById.get(task.clientId) ?? "") : "" }}
                   <span v-if="task.clientId && task.typeId"> · </span>
                   {{ task.typeId ? (typeNameById.get(task.typeId) ?? "") : "" }}
@@ -396,7 +396,7 @@ async function onStop() {
                 {{ categoryNameById.get(task.categoryId) }}
               </span>
               <span
-                class="shrink-0 rounded-full bg-surface-2 px-2 py-0.5 text-xs font-medium text-text-2"
+                class="shrink-0 rounded-full bg-zone px-2 py-0.5 text-xs font-medium text-text-secondary"
               >
                 {{ stateName(task.stateId) }}
               </span>
@@ -412,12 +412,12 @@ async function onStop() {
       >
         <h2
           id="dashboard-activity-title"
-          class="text-sm font-semibold uppercase tracking-wide text-text-2"
+          class="text-sm font-semibold uppercase tracking-wide text-text-secondary"
         >
           {{ t("dashboard.activityTitle") }}
         </h2>
         <div
-          class="mt-3 rounded-[var(--radius)] border border-border bg-surface p-5"
+          class="mt-3 rounded-[var(--radius)] border border-rule bg-surface p-5"
           data-testid="dashboard-activity"
         >
           <ul class="space-y-4">
@@ -433,10 +433,10 @@ async function onStop() {
                 <PhTimer :size="15" weight="bold" />
               </span>
               <div class="min-w-0">
-                <p class="truncate text-sm text-text">
+                <p class="truncate text-sm text-text-primary">
                   {{ t("dashboard.activityTimer", { title: item.title }) }}
                 </p>
-                <p class="mt-0.5 text-xs text-text-2">
+                <p class="mt-0.5 text-xs text-text-secondary">
                   {{ formatRelativeTime(item.when) }}
                 </p>
               </div>
@@ -455,11 +455,11 @@ async function onStop() {
       <div class="flex items-baseline justify-between gap-4">
         <h2
           id="dashboard-states-title"
-          class="text-sm font-semibold uppercase tracking-wide text-text-2"
+          class="text-sm font-semibold uppercase tracking-wide text-text-secondary"
         >
           {{ t("dashboard.statesTitle") }}
         </h2>
-        <p class="text-sm text-text-2">
+        <p class="text-sm text-text-secondary">
           {{ t("dashboard.totalTasks", { count: totalTasks }) }}
         </p>
       </div>
@@ -471,12 +471,12 @@ async function onStop() {
         <article
           v-for="tally in tallies"
           :key="tally.state.id"
-          class="rounded-[var(--radius)] border border-border bg-surface p-5"
+          class="rounded-[var(--radius)] border border-rule bg-surface p-5"
         >
-          <p class="text-xs font-medium uppercase tracking-wide text-text-2">
+          <p class="text-xs font-medium uppercase tracking-wide text-text-secondary">
             {{ tally.state.name }}
           </p>
-          <p class="mt-2 text-2xl font-semibold tabular-nums text-text">
+          <p class="mt-2 text-2xl font-semibold tabular-nums text-text-primary">
             {{ tally.count }}
           </p>
         </article>

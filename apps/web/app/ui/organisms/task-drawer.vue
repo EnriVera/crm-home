@@ -174,7 +174,7 @@ function onStartTimer() {
   >
     <div class="space-y-5">
       <div>
-        <label for="task-title" class="mb-1.5 block text-sm font-medium text-text">
+        <label for="task-title" class="mb-1.5 block text-sm font-medium text-text-primary">
           {{ t("tasks.drawer.title") }}
         </label>
         <input
@@ -182,26 +182,26 @@ function onStartTimer() {
           v-model="title"
           type="text"
           required
-          class="h-10 w-full rounded-[var(--radius-sm)] border border-border bg-surface px-3 text-sm text-text outline-none transition-colors placeholder:text-text-2 focus:border-accent"
+          class="h-10 w-full rounded-[var(--radius-sm)] border border-rule bg-surface px-3 text-sm text-text-primary outline-none transition-colors placeholder:text-text-secondary focus:border-primary"
           :placeholder="t('tasks.drawer.titlePlaceholder')"
         />
       </div>
 
       <div>
-        <span class="mb-1.5 block text-sm font-medium text-text">
+        <span class="mb-1.5 block text-sm font-medium text-text-primary">
           {{ t("tasks.drawer.description") }}
         </span>
         <RichTextEditor v-model="description" />
       </div>
 
       <div>
-        <label for="task-client" class="mb-1.5 block text-sm font-medium text-text">
+        <label for="task-client" class="mb-1.5 block text-sm font-medium text-text-primary">
           {{ t("tasks.drawer.client") }}
         </label>
         <select
           id="task-client"
           v-model="clientId"
-          class="h-10 w-full rounded-[var(--radius-sm)] border border-border bg-surface px-3 text-sm text-text outline-none transition-colors focus:border-accent"
+          class="h-10 w-full rounded-[var(--radius-sm)] border border-rule bg-surface px-3 text-sm text-text-primary outline-none transition-colors focus:border-primary"
           data-testid="task-client"
         >
           <option :value="null">{{ t("tasks.drawer.noClient") }}</option>
@@ -213,13 +213,13 @@ function onStartTimer() {
 
       <div class="grid grid-cols-2 gap-4">
         <div>
-          <label for="task-type" class="mb-1.5 block text-sm font-medium text-text">
+          <label for="task-type" class="mb-1.5 block text-sm font-medium text-text-primary">
             {{ t("tasks.drawer.type") }}
           </label>
           <select
             id="task-type"
             v-model="typeId"
-            class="h-10 w-full rounded-[var(--radius-sm)] border border-border bg-surface px-3 text-sm text-text outline-none transition-colors focus:border-accent"
+            class="h-10 w-full rounded-[var(--radius-sm)] border border-rule bg-surface px-3 text-sm text-text-primary outline-none transition-colors focus:border-primary"
             data-testid="task-type"
             @change="onTypeChange"
           >
@@ -228,12 +228,12 @@ function onStartTimer() {
               {{ type.name }}
             </option>
           </select>
-          <p v-if="types.length === 0" class="mt-1.5 text-xs text-text-2">
+          <p v-if="types.length === 0" class="mt-1.5 text-xs text-text-secondary">
             {{ t("tasks.drawer.noTypes") }}
           </p>
         </div>
         <div>
-          <label for="task-category" class="mb-1.5 block text-sm font-medium text-text">
+          <label for="task-category" class="mb-1.5 block text-sm font-medium text-text-primary">
             {{ t("tasks.drawer.category") }}
           </label>
           <!-- The categories come from the type, so without one there is
@@ -242,7 +242,7 @@ function onStartTimer() {
           <select
             id="task-category"
             v-model="categoryId"
-            class="h-10 w-full rounded-[var(--radius-sm)] border border-border bg-surface px-3 text-sm text-text outline-none transition-colors focus:border-accent disabled:cursor-not-allowed disabled:opacity-60"
+            class="h-10 w-full rounded-[var(--radius-sm)] border border-rule bg-surface px-3 text-sm text-text-primary outline-none transition-colors focus:border-primary disabled:cursor-not-allowed disabled:opacity-60"
             :disabled="!typeId"
             :title="!typeId ? t('tasks.drawer.categoryNeedsType') : undefined"
             :aria-describedby="!typeId ? 'task-category-hint' : undefined"
@@ -263,7 +263,7 @@ function onStartTimer() {
           <p
             v-if="!typeId"
             id="task-category-hint"
-            class="mt-1.5 text-xs text-text-2"
+            class="mt-1.5 text-xs text-text-secondary"
             data-testid="task-category-hint"
           >
             {{ t("tasks.drawer.categoryNeedsType") }}
@@ -272,17 +272,17 @@ function onStartTimer() {
       </div>
 
       <div>
-        <label for="task-due-date" class="mb-1.5 block text-sm font-medium text-text">
+        <label for="task-due-date" class="mb-1.5 block text-sm font-medium text-text-primary">
           {{ t("tasks.drawer.dueDate") }}
         </label>
         <input
           id="task-due-date"
           v-model="dueDate"
           type="date"
-          class="h-10 w-full rounded-[var(--radius-sm)] border border-border bg-surface px-3 text-sm text-text outline-none transition-colors focus:border-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+          class="h-10 w-full rounded-[var(--radius-sm)] border border-rule bg-surface px-3 text-sm text-text-primary outline-none transition-colors focus:border-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
           data-testid="task-due-date"
         />
-        <p class="mt-1.5 text-xs text-text-2">
+        <p class="mt-1.5 text-xs text-text-secondary">
           {{ t("tasks.drawer.dueDateHint") }}
         </p>
       </div>
@@ -291,7 +291,7 @@ function onStartTimer() {
     <template v-if="initial" #footer="{ submitting: saving }">
       <button
         type="button"
-        class="mr-auto rounded-[var(--radius)] border border-border px-4 py-2 text-sm font-medium text-error transition-colors hover:bg-surface-2"
+        class="mr-auto rounded-[var(--radius)] border border-rule px-4 py-2 text-sm font-medium text-error transition-colors hover:bg-zone"
         data-testid="task-delete"
         @click="emit('remove', initial.id)"
       >
@@ -299,7 +299,7 @@ function onStartTimer() {
       </button>
       <button
         type="button"
-        class="rounded-[var(--radius)] border border-border px-4 py-2 text-sm font-medium text-text transition-colors hover:bg-surface-2"
+        class="rounded-[var(--radius)] border border-rule px-4 py-2 text-sm font-medium text-text-primary transition-colors hover:bg-zone"
         data-testid="task-start-timer"
         @click="onStartTimer"
       >
@@ -307,7 +307,7 @@ function onStartTimer() {
       </button>
       <button
         type="button"
-        class="rounded-[var(--radius)] border border-border px-4 py-2 text-sm font-medium text-text transition-colors hover:bg-surface-2"
+        class="rounded-[var(--radius)] border border-rule px-4 py-2 text-sm font-medium text-text-primary transition-colors hover:bg-zone"
         @click="emit('close')"
       >
         {{ t("config.drawer.cancel") }}
@@ -315,7 +315,7 @@ function onStartTimer() {
       <button
         type="submit"
         :disabled="saving || !canSubmit"
-        class="rounded-[var(--radius)] bg-accent px-4 py-2 text-sm font-semibold text-accent-fg transition-colors hover:bg-accent-hover disabled:opacity-60"
+        class="rounded-[var(--radius)] bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary-hover disabled:opacity-60"
         data-testid="drawer-save"
       >
         {{ saving ? t("config.drawer.saving") : t("config.drawer.save") }}

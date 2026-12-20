@@ -170,10 +170,10 @@ onMounted(async () => {
   <section class="mx-auto w-full max-w-5xl">
     <header class="flex flex-wrap items-start justify-between gap-4">
       <div>
-        <h1 class="text-2xl font-semibold tracking-tight text-text">
+        <h1 class="text-2xl font-semibold tracking-tight text-text-primary">
           {{ t("incomes.title") }}
         </h1>
-        <p class="mt-1 text-sm text-text-2">{{ t("incomes.subtitle") }}</p>
+        <p class="mt-1 text-sm text-text-secondary">{{ t("incomes.subtitle") }}</p>
       </div>
       <!--
         The one invitation of the screen. It lives in the header because
@@ -184,7 +184,7 @@ onMounted(async () => {
       -->
       <button
         type="button"
-        class="inline-flex items-center gap-2 rounded-full bg-accent px-4 py-2.5 text-sm font-semibold text-accent-fg transition-colors hover:bg-accent-hover"
+        class="inline-flex items-center gap-2 rounded-full bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary-hover"
         data-testid="incomes-new"
         @click="openCreate"
       >
@@ -198,25 +198,25 @@ onMounted(async () => {
     </p>
 
     <div class="mt-5 grid gap-4 sm:grid-cols-3">
-      <article class="rounded-[var(--radius)] border border-border bg-surface p-5">
-        <p class="text-xs font-medium uppercase tracking-wide text-text-2">
+      <article class="rounded-[var(--radius)] border border-rule bg-surface p-5">
+        <p class="text-xs font-medium uppercase tracking-wide text-text-secondary">
           {{ t("incomes.cards.monthTotal") }}
         </p>
-        <p class="mt-2 text-2xl font-semibold tabular-nums text-text">
+        <p class="mt-2 text-2xl font-semibold tabular-nums text-text-primary">
           {{ formatMoney(monthTotal, currencySymbol) }}
         </p>
-        <p class="mt-1 text-xs text-text-2">
+        <p class="mt-1 text-xs text-text-secondary">
           {{ t("incomes.cards.monthTotalHint", { count: monthCount }) }}
         </p>
       </article>
-      <article class="rounded-[var(--radius)] border border-border bg-surface p-5">
-        <p class="text-xs font-medium uppercase tracking-wide text-text-2">
+      <article class="rounded-[var(--radius)] border border-rule bg-surface p-5">
+        <p class="text-xs font-medium uppercase tracking-wide text-text-secondary">
           {{ t("incomes.cards.ticketAverage") }}
         </p>
-        <p class="mt-2 text-2xl font-semibold tabular-nums text-text">
+        <p class="mt-2 text-2xl font-semibold tabular-nums text-text-primary">
           {{ hasAverage ? formatMoney(ticketAverage, currencySymbol) : "—" }}
         </p>
-        <p class="mt-1 text-xs text-text-2">
+        <p class="mt-1 text-xs text-text-secondary">
           {{
             hasAverage
               ? t("incomes.cards.ticketAverageHint")
@@ -224,14 +224,14 @@ onMounted(async () => {
           }}
         </p>
       </article>
-      <article class="rounded-[var(--radius)] border border-border bg-surface p-5">
-        <p class="text-xs font-medium uppercase tracking-wide text-text-2">
+      <article class="rounded-[var(--radius)] border border-rule bg-surface p-5">
+        <p class="text-xs font-medium uppercase tracking-wide text-text-secondary">
           {{ t("incomes.cards.lastIncome") }}
         </p>
-        <p class="mt-2 text-2xl font-semibold tabular-nums text-text">
+        <p class="mt-2 text-2xl font-semibold tabular-nums text-text-primary">
           {{ lastIncome ? formatDateShort(lastIncome.date) : "—" }}
         </p>
-        <p class="mt-1 truncate text-xs text-text-2">
+        <p class="mt-1 truncate text-xs text-text-secondary">
           {{ lastIncome?.description ?? t("incomes.cards.noLast") }}
         </p>
       </article>
@@ -249,24 +249,24 @@ onMounted(async () => {
           <article
             v-for="income in visibleIncomes"
             :key="income.id"
-            class="flex flex-col rounded-[var(--radius)] border border-border bg-surface p-5"
+            class="flex flex-col rounded-[var(--radius)] border border-rule bg-surface p-5"
             data-testid="income-card"
           >
             <div class="flex items-start justify-between gap-2">
               <div class="min-w-0">
-                <p class="truncate text-sm font-medium text-text">
+                <p class="truncate text-sm font-medium text-text-primary">
                   {{ income.description ?? t("incomes.noConcept") }}
                 </p>
-                <p class="mt-1 truncate text-xs text-text-2">
+                <p class="mt-1 truncate text-xs text-text-secondary">
                   {{ formatDateShort(income.date) }}
                 </p>
               </div>
-              <p class="shrink-0 text-sm font-semibold tabular-nums text-text">
+              <p class="shrink-0 text-sm font-semibold tabular-nums text-text-primary">
                 {{ formatMoney(income.amount, symbolOf(income.currencyId)) }}
               </p>
             </div>
             <div class="mt-3 flex items-center justify-between gap-2">
-              <span class="flex min-w-0 items-center gap-2 text-xs text-text-2">
+              <span class="flex min-w-0 items-center gap-2 text-xs text-text-secondary">
                 <AccountIcon
                   :icon="accountIconOf(income.accountId)"
                   :color="accountColorOf(income.accountId)"
@@ -277,7 +277,7 @@ onMounted(async () => {
               <div class="flex shrink-0 items-center gap-1">
                 <button
                   type="button"
-                  class="rounded p-1 text-text-2 transition-colors hover:bg-surface-2 hover:text-text"
+                  class="rounded p-1 text-text-secondary transition-colors hover:bg-zone hover:text-text-primary"
                   :aria-label="t('incomes.drawer.editTitle')"
                   @click="openEdit(income.id)"
                 >
@@ -298,10 +298,10 @@ onMounted(async () => {
 
       <template #list>
         <div
-          class="overflow-hidden rounded-[var(--radius)] border border-border bg-surface"
+          class="overflow-hidden rounded-[var(--radius)] border border-rule bg-surface"
         >
           <div
-            class="grid grid-cols-[6rem_1fr_10rem_7rem_2rem] items-center gap-3 border-b border-border px-4 py-2 text-xs font-medium uppercase tracking-wide text-text-2"
+            class="grid grid-cols-[6rem_1fr_10rem_7rem_2rem] items-center gap-3 border-b border-rule px-4 py-2 text-xs font-medium uppercase tracking-wide text-text-secondary"
           >
             <span>{{ t("incomes.columns.date") }}</span>
             <span>{{ t("incomes.columns.concept") }}</span>
@@ -309,18 +309,18 @@ onMounted(async () => {
             <span class="text-right">{{ t("incomes.columns.amount") }}</span>
             <span></span>
           </div>
-          <ul class="divide-y divide-border">
+          <ul class="divide-y divide-rule">
             <li
               v-for="income in visibleIncomes"
               :key="income.id"
               class="grid grid-cols-[6rem_1fr_10rem_7rem_2rem] items-center gap-3 px-4 py-3"
               data-testid="income-row"
             >
-              <span class="text-sm text-text-2">{{ formatDateShort(income.date) }}</span>
-              <span class="truncate text-sm font-medium text-text">
+              <span class="text-sm text-text-secondary">{{ formatDateShort(income.date) }}</span>
+              <span class="truncate text-sm font-medium text-text-primary">
                 {{ income.description ?? t("incomes.noConcept") }}
               </span>
-              <span class="flex min-w-0 items-center gap-2 text-sm text-text-2">
+              <span class="flex min-w-0 items-center gap-2 text-sm text-text-secondary">
                 <AccountIcon
                   :icon="accountIconOf(income.accountId)"
                   :color="accountColorOf(income.accountId)"
@@ -328,13 +328,13 @@ onMounted(async () => {
                 />
                 <span class="truncate">{{ accountName(income.accountId) }}</span>
               </span>
-              <span class="text-right text-sm font-semibold tabular-nums text-text">
+              <span class="text-right text-sm font-semibold tabular-nums text-text-primary">
                 {{ formatMoney(income.amount, symbolOf(income.currencyId)) }}
               </span>
               <span class="flex justify-end gap-1">
                 <button
                   type="button"
-                  class="rounded p-1 text-text-2 transition-colors hover:bg-surface-2 hover:text-text"
+                  class="rounded p-1 text-text-secondary transition-colors hover:bg-zone hover:text-text-primary"
                   :aria-label="t('incomes.drawer.editTitle')"
                   @click="openEdit(income.id)"
                 >
@@ -356,7 +356,7 @@ onMounted(async () => {
       <template #empty>
         <p
           v-if="visibleIncomes.length === 0"
-          class="rounded-[var(--radius)] border border-dashed border-border px-4 py-10 text-center text-sm text-text-2"
+          class="rounded-[var(--radius)] border border-dashed border-rule px-4 py-10 text-center text-sm text-text-secondary"
           data-testid="incomes-empty"
         >
           {{ t("incomes.empty") }}

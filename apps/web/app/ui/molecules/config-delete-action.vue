@@ -30,7 +30,7 @@ const confirming = ref(false);
   <button
     v-if="!confirming"
     type="button"
-    class="rounded p-1 text-text-2 transition-colors hover:bg-surface-2 hover:text-error"
+    class="rounded p-1 text-text-secondary transition-colors hover:bg-zone hover:text-error"
     :aria-label="deleteLabel"
     data-testid="config-delete"
     @click="confirming = true"

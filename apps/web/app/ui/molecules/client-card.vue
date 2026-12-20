@@ -28,7 +28,7 @@ const initials = computed(() => clientInitials(props.client.name));
 
 <template>
   <article
-    class="flex flex-col rounded-[var(--radius)] border border-border bg-surface p-5 transition-[border-color,transform] duration-150 ease-out hover:-translate-y-px hover:border-primary-hover"
+    class="flex flex-col rounded-[var(--radius)] border border-rule bg-surface p-5 transition-[border-color,transform] duration-150 ease-out hover:-translate-y-px hover:border-primary-hover"
     data-testid="client-card"
   >
     <div class="flex items-start justify-between gap-2">
@@ -41,10 +41,10 @@ const initials = computed(() => clientInitials(props.client.name));
           {{ initials }}
         </span>
         <div class="min-w-0">
-          <p class="truncate text-sm font-medium text-text">{{ client.name }}</p>
+          <p class="truncate text-sm font-medium text-text-primary">{{ client.name }}</p>
           <p
             v-if="client.phone"
-            class="mt-0.5 truncate text-xs text-text-2"
+            class="mt-0.5 truncate text-xs text-text-secondary"
             data-testid="client-phone"
           >
             {{ client.phone }}
@@ -54,7 +54,7 @@ const initials = computed(() => clientInitials(props.client.name));
       <div class="flex shrink-0 gap-1">
         <button
           type="button"
-          class="rounded p-1 text-text-2 transition-colors hover:bg-surface-2 hover:text-text"
+          class="rounded p-1 text-text-secondary transition-colors hover:bg-zone hover:text-text-primary"
           :aria-label="editLabel"
           data-testid="client-card-edit"
           @click="emit('edit')"
@@ -63,7 +63,7 @@ const initials = computed(() => clientInitials(props.client.name));
         </button>
         <button
           type="button"
-          class="rounded p-1 text-text-2 transition-colors hover:bg-surface-2 hover:text-error"
+          class="rounded p-1 text-text-secondary transition-colors hover:bg-zone hover:text-error"
           :aria-label="deleteLabel"
           data-testid="client-card-delete"
           @click="emit('remove')"
@@ -75,7 +75,7 @@ const initials = computed(() => clientInitials(props.client.name));
 
     <p
       v-if="client.email"
-      class="mt-3 flex items-center gap-1.5 truncate text-xs text-text-2"
+      class="mt-3 flex items-center gap-1.5 truncate text-xs text-text-secondary"
       data-testid="client-email"
     >
       <PhEnvelope :size="13" weight="regular" class="shrink-0" />

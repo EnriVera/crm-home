@@ -80,7 +80,7 @@ function onSubmit() {
       <div>
         <label
           for="category-name"
-          class="mb-1.5 block text-sm font-medium text-text"
+          class="mb-1.5 block text-sm font-medium text-text-primary"
         >
           {{ t("config.drawer.name") }}
         </label>
@@ -89,26 +89,26 @@ function onSubmit() {
           v-model="name"
           type="text"
           required
-          class="h-10 w-full rounded-[var(--radius-sm)] border border-border bg-surface px-3 text-sm text-text outline-none transition-colors placeholder:text-text-2 focus:border-accent"
+          class="h-10 w-full rounded-[var(--radius-sm)] border border-rule bg-surface px-3 text-sm text-text-primary outline-none transition-colors placeholder:text-text-secondary focus:border-primary"
           :placeholder="t('config.drawer.nameCategoryPlaceholder')"
         />
       </div>
 
       <div>
-        <label for="category-type" class="mb-1.5 block text-sm font-medium text-text">
+        <label for="category-type" class="mb-1.5 block text-sm font-medium text-text-primary">
           {{ t("config.drawer.type") }}
         </label>
         <select
           id="category-type"
           v-model="typeId"
-          class="h-10 w-full rounded-[var(--radius-sm)] border border-border bg-surface px-3 text-sm text-text outline-none transition-colors focus:border-accent"
+          class="h-10 w-full rounded-[var(--radius-sm)] border border-rule bg-surface px-3 text-sm text-text-primary outline-none transition-colors focus:border-primary"
           data-testid="category-type"
         >
           <option v-for="type in types" :key="type.id" :value="type.id">
             {{ type.name }}
           </option>
         </select>
-        <p v-if="types.length === 0" class="mt-1.5 text-xs text-text-2">
+        <p v-if="types.length === 0" class="mt-1.5 text-xs text-text-secondary">
           {{ t("config.drawer.noTypes") }}
         </p>
       </div>

@@ -106,21 +106,21 @@ function onStart() {
 <template>
   <div
     class="flex flex-wrap items-center gap-3 rounded-full border-2 bg-surface px-5 py-3 transition-colors"
-    :class="isRunning ? 'border-accent' : 'border-border'"
+    :class="isRunning ? 'border-primary' : 'border-rule'"
     data-testid="timer-bar"
   >
     <PhClock
       :size="20"
       weight="regular"
-      class="shrink-0 text-text-2"
+      class="shrink-0 text-text-secondary"
       aria-hidden="true"
     />
 
     <!-- Running: the title and its chips. -->
     <template v-if="isRunning">
-      <p class="min-w-0 flex-1 truncate text-sm font-medium text-text">
+      <p class="min-w-0 flex-1 truncate text-sm font-medium text-text-primary">
         {{ run?.title }}
-        <span v-if="clientName" class="text-text-2">· {{ clientName }}</span>
+        <span v-if="clientName" class="text-text-secondary">· {{ clientName }}</span>
       </p>
       <span
         v-if="typeName"
@@ -131,13 +131,13 @@ function onStart() {
       </span>
       <span
         v-if="categoryName"
-        class="shrink-0 rounded-full bg-surface-2 px-2.5 py-1 text-xs font-medium text-text-2"
+        class="shrink-0 rounded-full bg-zone px-2.5 py-1 text-xs font-medium text-text-secondary"
         data-testid="timer-category-chip"
       >
         {{ categoryName }}
       </span>
       <span
-        class="shrink-0 font-semibold tabular-nums text-accent"
+        class="shrink-0 font-semibold tabular-nums text-primary-text"
         data-testid="timer-clock"
       >
         {{ clock }}
@@ -145,7 +145,7 @@ function onStart() {
       <button
         type="button"
         :disabled="busy"
-        class="grid size-10 shrink-0 place-items-center rounded-full bg-accent text-accent-fg transition-transform duration-100 ease-out hover:opacity-90 active:scale-95 disabled:opacity-60"
+        class="grid size-10 shrink-0 place-items-center rounded-full bg-primary text-primary-foreground transition-transform duration-100 ease-out hover:opacity-90 active:scale-95 disabled:opacity-60"
         :aria-label="t('time.stop')"
         data-testid="timer-stop"
         @click="emit('stop')"
@@ -163,7 +163,7 @@ function onStart() {
           type="text"
           :list="taskListId"
           :placeholder="t('time.startPlaceholder')"
-          class="h-9 w-full rounded-full border border-border bg-surface px-4 text-sm text-text outline-none transition-colors placeholder:text-text-2 focus:border-accent"
+          class="h-9 w-full rounded-full border border-rule bg-surface px-4 text-sm text-text-primary outline-none transition-colors placeholder:text-text-secondary focus:border-primary"
           data-testid="timer-title-input"
           @keydown.enter.prevent="onStart"
         />
@@ -174,7 +174,7 @@ function onStart() {
       <button
         type="button"
         :disabled="busy || title.trim().length === 0"
-        class="grid size-10 shrink-0 place-items-center rounded-full bg-accent text-accent-fg transition-transform duration-100 ease-out hover:opacity-90 active:scale-95 disabled:opacity-60"
+        class="grid size-10 shrink-0 place-items-center rounded-full bg-primary text-primary-foreground transition-transform duration-100 ease-out hover:opacity-90 active:scale-95 disabled:opacity-60"
         :aria-label="t('time.start')"
         data-testid="timer-start"
         @click="onStart"

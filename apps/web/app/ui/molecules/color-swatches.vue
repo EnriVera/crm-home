@@ -44,7 +44,7 @@ function clear(): void {
 
 <template>
   <div>
-    <span class="mb-1.5 block text-sm font-medium text-text">
+    <span class="mb-1.5 block text-sm font-medium text-text-primary">
       {{ t("config.drawer.color") }}
     </span>
     <div class="flex flex-wrap items-center gap-2" role="group" :aria-label="t('config.drawer.color')">
@@ -52,8 +52,8 @@ function clear(): void {
         v-for="token in tokens"
         :key="token"
         type="button"
-        class="size-7 rounded-full border-2 transition-transform duration-150 ease-out hover:scale-110 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-        :class="isSelected(token) ? 'border-accent ring-2 ring-accent ring-offset-2' : 'border-transparent'"
+        class="size-7 rounded-full border-2 transition-transform duration-150 ease-out hover:scale-110 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+        :class="isSelected(token) ? 'border-primary ring-2 ring-primary ring-offset-2' : 'border-transparent'"
         :style="{ backgroundColor: dataColorVar(token) }"
         :aria-pressed="isSelected(token)"
         :aria-label="t('config.drawer.colorOption', { color: token })"
@@ -63,7 +63,7 @@ function clear(): void {
       <button
         v-if="nullable && modelValue"
         type="button"
-        class="rounded-full border border-border px-2 py-1 text-xs text-text-2 transition-colors hover:bg-surface-2 hover:text-text focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+        class="rounded-full border border-rule px-2 py-1 text-xs text-text-secondary transition-colors hover:bg-zone hover:text-text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
         data-testid="color-clear"
         @click="clear"
       >

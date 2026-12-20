@@ -30,10 +30,10 @@
    hand. */
 @custom-variant dark (&:where(.dark, .dark *));
 
-/* Tailwind v4 reads the design tokens, so `bg-surface`, `text-text-2` and
-   `border-border` resolve to the same variables as tokens.css (DESIGN.md §2).
-   The tokens live in an unlayered file, so the theme layer never overrides
-   them. */
+/* Tailwind v4 reads the design tokens, so `bg-surface`,
+   `text-text-secondary` and `border-rule` resolve to the same variables as
+   tokens.css (DESIGN.md §2). The tokens live in an unlayered file, so the
+   theme layer never overrides them. */
 @theme {
   /* --- The semantic set of DESIGN.md §2 ---------------------------------- */
   --color-background: var(--background);
@@ -56,19 +56,10 @@
   --color-error-foreground: var(--error-foreground);
   --color-warning: var(--warning);
   --color-rule: var(--rule);
-
-  /* --- Aliases of the tokens the app already used ------------------------
-     They keep the utilities of the current screens working while the
-     components move to the names of DESIGN.md §2 (T3, T4 and T5). */
-  --color-bg: var(--background);
-  --color-surface-2: var(--zone);
-  --color-border: var(--rule);
-  --color-text: var(--text-primary);
-  --color-text-2: var(--text-secondary);
-  --color-accent: var(--primary);
-  --color-accent-hover: var(--primary-hover);
-  --color-accent-fg: var(--primary-foreground);
-  --color-success: var(--primary-text);
+  /* No `success` token on purpose (T4): the accent is green (D1) and the
+     semantic source declares no success token, so the old alias painted a
+     success message with the accent and with the active state. The one call
+     site paints with `primary-text`, the same green the success toast uses. */
 
   /* --- Brand green ramp and data colours (they live in tokens.css) ------- */
   --color-primary-50: var(--color-primary-50);

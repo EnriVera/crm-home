@@ -259,16 +259,16 @@ function categoryColor(task: Task): string | null {
   <section class="mx-auto w-full max-w-6xl">
     <header class="flex flex-wrap items-start justify-between gap-4">
       <div>
-        <h1 class="text-2xl font-semibold tracking-tight text-text">
+        <h1 class="text-2xl font-semibold tracking-tight text-text-primary">
           {{ t("tasks.title") }}
         </h1>
-        <p class="mt-1 text-sm text-text-2">
+        <p class="mt-1 text-sm text-text-secondary">
           {{ t("tasks.subtitle", { count: taskCount }) }}
         </p>
       </div>
       <button
         type="button"
-        class="inline-flex items-center gap-2 rounded-full bg-accent px-4 py-2.5 text-sm font-semibold text-accent-fg transition-colors hover:bg-accent-hover"
+        class="inline-flex items-center gap-2 rounded-full bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary-hover"
         data-testid="tasks-new"
         @click="openCreate()"
       >
@@ -287,19 +287,19 @@ function categoryColor(task: Task): string | null {
         <span class="sr-only">{{ t("tasks.search") }}</span>
         <PhMagnifyingGlass
           :size="16"
-          class="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-text-2"
+          class="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-text-secondary"
         />
         <input
           v-model="search"
           type="search"
           :placeholder="t('tasks.search')"
-          class="h-10 w-full rounded-full border border-border bg-surface pl-9 pr-3 text-sm text-text outline-none transition-colors placeholder:text-text-2 focus:border-accent"
+          class="h-10 w-full rounded-full border border-rule bg-surface pl-9 pr-3 text-sm text-text-primary outline-none transition-colors placeholder:text-text-secondary focus:border-primary"
           data-testid="tasks-search"
         />
       </label>
 
       <div
-        class="flex gap-1 rounded-full bg-surface-2 p-1"
+        class="flex gap-1 rounded-full bg-zone p-1"
         role="group"
         :aria-label="t('baseview.switcher')"
       >
@@ -310,8 +310,8 @@ function categoryColor(task: Task): string | null {
           class="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sm transition-colors"
           :class="
             view === option.id
-              ? 'bg-surface font-medium text-accent shadow-sm'
-              : 'text-text-2 hover:text-text'
+              ? 'bg-surface font-medium text-primary-text shadow-sm'
+              : 'text-text-secondary hover:text-text-primary'
           "
           :aria-pressed="view === option.id"
           :data-testid="`tasks-view-${option.id}`"
@@ -338,7 +338,7 @@ function categoryColor(task: Task): string | null {
         :class="
           dueFilter === option.id
             ? 'border-primary-hover bg-primary-subtle font-medium text-primary-text'
-            : 'border-border text-text-2 hover:bg-surface-2 hover:text-text'
+            : 'border-rule text-text-secondary hover:bg-zone hover:text-text-primary'
         "
         :aria-pressed="dueFilter === option.id"
         :data-testid="`tasks-due-filter-${option.id}`"
@@ -362,7 +362,7 @@ function categoryColor(task: Task): string | null {
         <div
           v-for="n in 3"
           :key="n"
-          class="h-64 w-72 shrink-0 animate-pulse rounded-[var(--radius)] bg-surface-2 lg:w-auto lg:min-w-[14rem] lg:flex-1"
+          class="h-64 w-72 shrink-0 animate-pulse rounded-[var(--radius)] bg-zone lg:w-auto lg:min-w-[14rem] lg:flex-1"
         />
       </div>
       <KanbanBoard
@@ -402,7 +402,7 @@ function categoryColor(task: Task): string | null {
       </template>
       <template #list>
         <ul
-          class="divide-y divide-border rounded-[var(--radius)] border border-border bg-surface"
+          class="divide-y divide-rule rounded-[var(--radius)] border border-rule bg-surface"
         >
           <li
             v-for="task in visibleTasks"
@@ -410,8 +410,8 @@ function categoryColor(task: Task): string | null {
             class="flex items-center justify-between gap-3 px-4 py-3"
           >
             <div class="min-w-0">
-              <p class="truncate text-sm font-medium text-text">{{ task.title }}</p>
-              <p class="truncate text-xs text-text-2">
+              <p class="truncate text-sm font-medium text-text-primary">{{ task.title }}</p>
+              <p class="truncate text-xs text-text-secondary">
                 {{ clientName(task) ?? t("tasks.noClient") }}
               </p>
             </div>
@@ -427,7 +427,7 @@ function categoryColor(task: Task): string | null {
       <template #empty>
         <p
           v-if="visibleTasks.length === 0"
-          class="rounded-[var(--radius)] border border-dashed border-border px-4 py-10 text-center text-sm text-text-2"
+          class="rounded-[var(--radius)] border border-dashed border-rule px-4 py-10 text-center text-sm text-text-secondary"
           data-testid="tasks-empty"
         >
           {{ t("tasks.empty") }}

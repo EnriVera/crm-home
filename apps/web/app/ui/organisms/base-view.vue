@@ -122,20 +122,20 @@ const VIEW_META: { id: ViewMode; labelKey: string; icon: typeof PhList }[] = [
         <span class="sr-only">{{ searchPlaceholder }}</span>
         <PhMagnifyingGlass
           :size="16"
-          class="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-text-2"
+          class="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-text-secondary"
         />
         <input
           v-model="searchModel"
           type="search"
           :placeholder="searchPlaceholder"
-          class="h-10 w-full rounded-full border border-border bg-surface pl-9 pr-3 text-sm text-text outline-none transition-colors placeholder:text-text-2 focus:border-accent"
+          class="h-10 w-full rounded-full border border-rule bg-surface pl-9 pr-3 text-sm text-text-primary outline-none transition-colors placeholder:text-text-secondary focus:border-primary"
         />
       </label>
       <slot v-else name="toolbar-start" />
 
       <div
         v-if="views.length > 1 && !isControlled"
-        class="flex gap-1 rounded-full bg-surface-2 p-1"
+        class="flex gap-1 rounded-full bg-zone p-1"
         role="group"
         :aria-label="t('baseview.switcher')"
       >
@@ -148,8 +148,8 @@ const VIEW_META: { id: ViewMode; labelKey: string; icon: typeof PhList }[] = [
           class="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sm transition-colors"
           :class="
             activeView === meta.id
-              ? 'bg-surface font-medium text-accent shadow-sm'
-              : 'text-text-2 hover:text-text'
+              ? 'bg-surface font-medium text-primary-text shadow-sm'
+              : 'text-text-secondary hover:text-text-primary'
           "
           :aria-pressed="activeView === meta.id"
           :data-testid="`baseview-${meta.id}`"
@@ -172,7 +172,7 @@ const VIEW_META: { id: ViewMode; labelKey: string; icon: typeof PhList }[] = [
       <div
         v-for="n in 4"
         :key="n"
-        class="h-24 animate-pulse rounded-[var(--radius)] bg-surface-2"
+        class="h-24 animate-pulse rounded-[var(--radius)] bg-zone"
       />
     </div>
 

@@ -13,16 +13,16 @@ defineProps<{ title: string; body: string }>();
 <template>
   <section class="mx-auto w-full max-w-3xl">
     <header>
-      <h1 class="text-2xl font-semibold tracking-tight text-text">
+      <h1 class="text-2xl font-semibold tracking-tight text-text-primary">
         {{ title }}
       </h1>
     </header>
 
     <div
-      class="mt-6 rounded-[var(--radius)] border border-border bg-surface p-6"
+      class="mt-6 rounded-[var(--radius)] border border-rule bg-surface p-6"
       data-testid="legal-page"
     >
-      <p class="text-sm leading-relaxed text-text-2">{{ body }}</p>
+      <p class="text-sm leading-relaxed text-text-secondary">{{ body }}</p>
     </div>
   </section>
 </template>

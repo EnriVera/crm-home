@@ -16,7 +16,7 @@ import { formatAmount } from "~/domain/finance/entities";
  * en esta app (ver `time-donut.vue`), y un gráfico de barras son rectángulos
  * que se controlan enteros.
  *
- * Los colores son los tokens SEMÁNTICOS (`--color-accent` y
+ * Los colores son los tokens SEMÁNTICOS (`--color-primary` y
  * `--color-error`), no los de la paleta de datos: la paleta de datos es
  * para los colores de tipos/categorías/estados (PRD-v4 §11.3), y el verde
  * de datos (#22c55e) sólo da 2.28:1 sobre superficie clara, por debajo
@@ -110,14 +110,14 @@ function formatChange(value: number | null): string {
 <template>
   <div class="space-y-4" data-testid="finance-chart">
     <div class="flex flex-wrap items-center gap-x-5 gap-y-2">
-      <span class="flex items-center gap-2 text-sm text-text-2">
+      <span class="flex items-center gap-2 text-sm text-text-secondary">
         <span
-          class="size-2.5 rounded-full bg-[var(--color-accent)]"
+          class="size-2.5 rounded-full bg-[var(--color-primary)]"
           aria-hidden="true"
         />
         {{ t("dashboard.chart.income") }}
       </span>
-      <span class="flex items-center gap-2 text-sm text-text-2">
+      <span class="flex items-center gap-2 text-sm text-text-secondary">
         <span
           class="size-2.5 rounded-full bg-[var(--color-error)]"
           aria-hidden="true"
@@ -126,11 +126,11 @@ function formatChange(value: number | null): string {
       </span>
       <span
         v-if="incomeChange !== null"
-        class="ml-auto text-sm tabular-nums text-text-2"
+        class="ml-auto text-sm tabular-nums text-text-secondary"
         data-testid="finance-chart-change"
       >
         {{ t("dashboard.chart.vsPrevious") }}
-        <span class="font-medium text-text">
+        <span class="font-medium text-text-primary">
           {{ formatChange(incomeChange) }}
         </span>
       </span>
@@ -157,7 +157,7 @@ function formatChange(value: number | null): string {
           :x2="WIDTH - PADDING_RIGHT"
           :y1="line.y"
           :y2="line.y"
-          stroke="var(--color-border)"
+          stroke="var(--color-rule)"
           stroke-width="1"
         />
         <text
@@ -166,7 +166,7 @@ function formatChange(value: number | null): string {
           :x="PADDING_LEFT - 6"
           :y="line.y + 3"
           text-anchor="end"
-          class="fill-[var(--color-text-2)] text-[8px]"
+          class="fill-[var(--color-text-secondary)] text-[8px]"
         >
           {{ line.label }}
         </text>
@@ -181,7 +181,7 @@ function formatChange(value: number | null): string {
             :height="month.income.height"
             :width="month.width"
             rx="2"
-            fill="var(--color-accent)"
+            fill="var(--color-primary)"
             data-testid="finance-bar-income"
           >
             <title>
@@ -207,7 +207,7 @@ function formatChange(value: number | null): string {
             :x="month.income.x + month.width"
             :y="HEIGHT - 8"
             text-anchor="middle"
-            class="fill-[var(--color-text-2)] text-[8px]"
+            class="fill-[var(--color-text-secondary)] text-[8px]"
           >
             {{ month.label }}
           </text>

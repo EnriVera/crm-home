@@ -39,7 +39,7 @@ const emit = defineEmits<{
 
 <template>
   <article
-    class="flex flex-col rounded-[var(--radius)] border border-border bg-surface p-5 transition-[border-color,transform] duration-150 ease-out hover:-translate-y-px hover:border-primary-hover"
+    class="flex flex-col rounded-[var(--radius)] border border-rule bg-surface p-5 transition-[border-color,transform] duration-150 ease-out hover:-translate-y-px hover:border-primary-hover"
     data-testid="config-card"
   >
     <div class="flex items-start justify-between gap-2">
@@ -52,15 +52,15 @@ const emit = defineEmits<{
           aria-hidden="true"
         />
         <div class="min-w-0">
-          <p class="truncate text-sm font-medium text-text">{{ name }}</p>
-          <p class="mt-1 truncate text-xs text-text-2">{{ subtitle }}</p>
+          <p class="truncate text-sm font-medium text-text-primary">{{ name }}</p>
+          <p class="mt-1 truncate text-xs text-text-secondary">{{ subtitle }}</p>
         </div>
       </div>
       <div v-if="editLabel || deleteLabels" class="flex shrink-0 gap-1">
         <button
           v-if="editLabel"
           type="button"
-          class="rounded p-1 text-text-2 transition-colors hover:bg-surface-2 hover:text-text"
+          class="rounded p-1 text-text-secondary transition-colors hover:bg-zone hover:text-text-primary"
           :aria-label="editLabel"
           data-testid="config-card-edit"
           @click="emit('edit')"

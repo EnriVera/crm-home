@@ -95,16 +95,16 @@ async function removeClient(id: string) {
   <section class="mx-auto w-full max-w-5xl">
     <header class="flex flex-wrap items-start justify-between gap-4">
       <div>
-        <h1 class="text-2xl font-semibold tracking-tight text-text">
+        <h1 class="text-2xl font-semibold tracking-tight text-text-primary">
           {{ t("clients.title") }}
         </h1>
-        <p class="mt-1 text-sm text-text-2">
+        <p class="mt-1 text-sm text-text-secondary">
           {{ t("clients.subtitle", { count: clients.length }) }}
         </p>
       </div>
       <button
         type="button"
-        class="inline-flex items-center gap-2 rounded-full bg-accent px-4 py-2.5 text-sm font-semibold text-accent-fg transition-colors hover:bg-accent-hover"
+        class="inline-flex items-center gap-2 rounded-full bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary-hover"
         data-testid="clients-new"
         @click="openCreate"
       >
@@ -137,7 +137,7 @@ async function removeClient(id: string) {
           />
           <button
             type="button"
-            class="flex min-h-24 flex-col items-center justify-center gap-1 rounded-[var(--radius)] border border-dashed border-border p-5 text-text-2 transition-colors hover:border-primary-hover hover:text-text"
+            class="flex min-h-24 flex-col items-center justify-center gap-1 rounded-[var(--radius)] border border-dashed border-rule p-5 text-text-secondary transition-colors hover:border-primary-hover hover:text-text-primary"
             data-testid="clients-add"
             @click="openCreate"
           >
@@ -149,7 +149,7 @@ async function removeClient(id: string) {
 
       <template #list>
         <ul
-          class="divide-y divide-border rounded-[var(--radius)] border border-border bg-surface"
+          class="divide-y divide-rule rounded-[var(--radius)] border border-rule bg-surface"
         >
           <li
             v-for="client in visibleClients"
@@ -164,12 +164,12 @@ async function removeClient(id: string) {
                 {{ client.name.slice(0, 2).toUpperCase() }}
               </span>
               <div class="min-w-0">
-                <p class="truncate text-sm font-medium text-text">
+                <p class="truncate text-sm font-medium text-text-primary">
                   {{ client.name }}
                 </p>
                 <p
                   v-if="client.email ?? client.phone"
-                  class="truncate text-xs text-text-2"
+                  class="truncate text-xs text-text-secondary"
                 >
                   {{ client.email ?? client.phone }}
                 </p>
@@ -178,7 +178,7 @@ async function removeClient(id: string) {
             <div class="flex shrink-0 gap-1">
               <button
                 type="button"
-                class="rounded p-1 text-text-2 transition-colors hover:bg-surface-2 hover:text-text"
+                class="rounded p-1 text-text-secondary transition-colors hover:bg-zone hover:text-text-primary"
                 :aria-label="t('clients.drawer.editTitle')"
                 @click="openEdit(client.id)"
               >
@@ -186,7 +186,7 @@ async function removeClient(id: string) {
               </button>
               <button
                 type="button"
-                class="rounded p-1 text-text-2 transition-colors hover:bg-surface-2 hover:text-error"
+                class="rounded p-1 text-text-secondary transition-colors hover:bg-zone hover:text-error"
                 :aria-label="t('clients.drawer.delete')"
                 @click="openDelete(client.id)"
               >
@@ -200,7 +200,7 @@ async function removeClient(id: string) {
       <template #empty>
         <p
           v-if="visibleClients.length === 0"
-          class="rounded-[var(--radius)] border border-dashed border-border px-4 py-10 text-center text-sm text-text-2"
+          class="rounded-[var(--radius)] border border-dashed border-rule px-4 py-10 text-center text-sm text-text-secondary"
           data-testid="clients-empty"
         >
           {{ t("clients.empty") }}

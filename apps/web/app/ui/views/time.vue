@@ -260,10 +260,10 @@ async function startRun(item: TimerRun, context: StartContext) {
 <template>
   <section class="mx-auto w-full max-w-5xl">
     <header>
-      <h1 class="text-2xl font-semibold tracking-tight text-text">
+      <h1 class="text-2xl font-semibold tracking-tight text-text-primary">
         {{ t("time.title") }}
       </h1>
-      <p class="mt-1 text-sm text-text-2">{{ t("time.subtitle") }}</p>
+      <p class="mt-1 text-sm text-text-secondary">{{ t("time.subtitle") }}</p>
     </header>
 
     <p v-if="shownError" class="mt-4 text-sm text-error" data-testid="time-error">
@@ -286,47 +286,47 @@ async function startRun(item: TimerRun, context: StartContext) {
 
     <!-- Stat cards (PRD-v4 §8.5). -->
     <div class="mt-5 grid gap-4 sm:grid-cols-3">
-      <article class="rounded-[var(--radius)] border border-border bg-surface p-5">
-        <p class="text-xs font-medium uppercase tracking-wide text-text-2">
+      <article class="rounded-[var(--radius)] border border-rule bg-surface p-5">
+        <p class="text-xs font-medium uppercase tracking-wide text-text-secondary">
           {{ t("time.stats.today") }}
         </p>
-        <p class="mt-2 text-2xl font-semibold tabular-nums text-text">
+        <p class="mt-2 text-2xl font-semibold tabular-nums text-text-primary">
           {{ formatDuration(todaySeconds) }}
         </p>
-        <p class="mt-1 text-xs text-text-2">
-          <span v-if="isRunning" class="text-accent">
+        <p class="mt-1 text-xs text-text-secondary">
+          <span v-if="isRunning" class="text-primary-text">
             {{ t("time.stats.runningNow") }}
           </span>
           <span v-else>{{ t("time.stats.todayHint") }}</span>
         </p>
       </article>
 
-      <article class="rounded-[var(--radius)] border border-border bg-surface p-5">
-        <p class="text-xs font-medium uppercase tracking-wide text-text-2">
+      <article class="rounded-[var(--radius)] border border-rule bg-surface p-5">
+        <p class="text-xs font-medium uppercase tracking-wide text-text-secondary">
           {{ t("time.stats.week") }}
         </p>
-        <p class="mt-2 text-2xl font-semibold tabular-nums text-text">
+        <p class="mt-2 text-2xl font-semibold tabular-nums text-text-primary">
           {{ formatDuration(weekSeconds) }}
         </p>
-        <p class="mt-1 text-xs text-text-2">{{ t("time.stats.weekHint") }}</p>
+        <p class="mt-1 text-xs text-text-secondary">{{ t("time.stats.weekHint") }}</p>
       </article>
 
-      <article class="rounded-[var(--radius)] border border-border bg-surface p-5">
-        <p class="text-xs font-medium uppercase tracking-wide text-text-2">
+      <article class="rounded-[var(--radius)] border border-rule bg-surface p-5">
+        <p class="text-xs font-medium uppercase tracking-wide text-text-secondary">
           {{ t("time.stats.longest") }}
         </p>
-        <p class="mt-2 text-2xl font-semibold tabular-nums text-text">
+        <p class="mt-2 text-2xl font-semibold tabular-nums text-text-primary">
           {{ formatDuration(longest?.durationSeconds ?? 0) }}
         </p>
-        <p class="mt-1 truncate text-xs text-text-2">
+        <p class="mt-1 truncate text-xs text-text-secondary">
           {{ longest?.title ?? t("time.stats.noRuns") }}
         </p>
       </article>
     </div>
 
     <!-- Chart: the time of the range by type (PRD-v4 §8.5). -->
-    <article class="mt-5 rounded-[var(--radius)] border border-border bg-surface p-6">
-      <h2 class="text-base font-semibold text-text">
+    <article class="mt-5 rounded-[var(--radius)] border border-rule bg-surface p-6">
+      <h2 class="text-base font-semibold text-text-primary">
         {{ t("time.chart.title") }}
       </h2>
       <div class="mt-4">
@@ -336,9 +336,9 @@ async function startRun(item: TimerRun, context: StartContext) {
 
     <!-- Detail by day (PRD-v2 §8.4.3): search + filters by type,
          category and task. -->
-    <article class="mt-5 rounded-[var(--radius)] border border-border bg-surface p-6">
+    <article class="mt-5 rounded-[var(--radius)] border border-rule bg-surface p-6">
       <div class="flex flex-wrap items-center justify-between gap-3">
-        <h2 class="text-base font-semibold text-text">
+        <h2 class="text-base font-semibold text-text-primary">
           {{ t("time.detail.title") }}
         </h2>
         <div class="flex flex-wrap items-center gap-2">
@@ -347,12 +347,12 @@ async function startRun(item: TimerRun, context: StartContext) {
             type="search"
             :placeholder="t('time.detail.search')"
             :aria-label="t('time.detail.search')"
-            class="h-9 w-full max-w-48 rounded-full border border-border bg-surface px-3 text-sm text-text outline-none transition-colors placeholder:text-text-2 focus:border-accent"
+            class="h-9 w-full max-w-48 rounded-full border border-rule bg-surface px-3 text-sm text-text-primary outline-none transition-colors placeholder:text-text-secondary focus:border-primary"
             data-testid="detail-search"
           />
           <select
             v-model="detailTypeId"
-            class="h-9 rounded-full border border-border bg-surface px-3 text-sm text-text outline-none transition-colors focus:border-accent"
+            class="h-9 rounded-full border border-rule bg-surface px-3 text-sm text-text-primary outline-none transition-colors focus:border-primary"
             :aria-label="t('time.detail.allTypes')"
             data-testid="detail-type-filter"
           >
@@ -363,7 +363,7 @@ async function startRun(item: TimerRun, context: StartContext) {
           </select>
           <select
             v-model="detailCategoryId"
-            class="h-9 rounded-full border border-border bg-surface px-3 text-sm text-text outline-none transition-colors focus:border-accent"
+            class="h-9 rounded-full border border-rule bg-surface px-3 text-sm text-text-primary outline-none transition-colors focus:border-primary"
             :aria-label="t('time.detail.allCategories')"
             data-testid="detail-category-filter"
           >
@@ -376,7 +376,7 @@ async function startRun(item: TimerRun, context: StartContext) {
           </select>
           <select
             v-model="detailTaskId"
-            class="h-9 rounded-full border border-border bg-surface px-3 text-sm text-text outline-none transition-colors focus:border-accent"
+            class="h-9 rounded-full border border-rule bg-surface px-3 text-sm text-text-primary outline-none transition-colors focus:border-primary"
             :aria-label="t('time.detail.allTasks')"
             data-testid="detail-task-filter"
           >
@@ -390,7 +390,7 @@ async function startRun(item: TimerRun, context: StartContext) {
 
       <p
         v-if="detailGroups.length === 0"
-        class="mt-4 rounded-[var(--radius)] border border-dashed border-border px-4 py-10 text-center text-sm text-text-2"
+        class="mt-4 rounded-[var(--radius)] border border-dashed border-rule px-4 py-10 text-center text-sm text-text-secondary"
         data-testid="detail-empty"
       >
         {{ t("time.detail.empty") }}
@@ -402,21 +402,21 @@ async function startRun(item: TimerRun, context: StartContext) {
           :key="group.day"
           data-testid="detail-day"
         >
-          <h3 class="text-sm font-semibold text-text">
+          <h3 class="text-sm font-semibold text-text-primary">
             {{ formatDay(group.date) }}
           </h3>
-          <ul class="mt-2 divide-y divide-border rounded-[var(--radius)] border border-border">
+          <ul class="mt-2 divide-y divide-rule rounded-[var(--radius)] border border-rule">
             <li
               v-for="item in group.runs"
               :key="item.id"
               class="flex flex-wrap items-center gap-3 px-4 py-3"
             >
               <div class="min-w-0 flex-1">
-                <p class="truncate text-sm font-medium text-text">{{ item.title }}</p>
-                <p class="truncate text-xs text-text-2">{{ runSubtitle(item) }}</p>
+                <p class="truncate text-sm font-medium text-text-primary">{{ item.title }}</p>
+                <p class="truncate text-xs text-text-secondary">{{ runSubtitle(item) }}</p>
               </div>
               <span
-                class="shrink-0 rounded-full bg-surface-2 px-2 py-0.5 text-xs text-text-2"
+                class="shrink-0 rounded-full bg-zone px-2 py-0.5 text-xs text-text-secondary"
                 data-testid="detail-origin"
               >
                 {{
@@ -425,10 +425,10 @@ async function startRun(item: TimerRun, context: StartContext) {
                     : t("time.origin.manual")
                 }}
               </span>
-              <span class="shrink-0 text-sm tabular-nums text-text-2">
+              <span class="shrink-0 text-sm tabular-nums text-text-secondary">
                 {{ formatTimeRange(item) }}
               </span>
-              <span class="shrink-0 text-sm font-medium tabular-nums text-text">
+              <span class="shrink-0 text-sm font-medium tabular-nums text-text-primary">
                 {{ formatDuration(item.durationSeconds ?? 0) }}
               </span>
             </li>
@@ -438,13 +438,13 @@ async function startRun(item: TimerRun, context: StartContext) {
     </article>
 
     <!-- History (PRD-v4 §8.5). -->
-    <article class="mt-5 rounded-[var(--radius)] border border-border bg-surface p-6">
+    <article class="mt-5 rounded-[var(--radius)] border border-rule bg-surface p-6">
       <div class="flex flex-wrap items-center justify-between gap-3">
-        <h2 class="text-base font-semibold text-text">
+        <h2 class="text-base font-semibold text-text-primary">
           {{ range === "hoy" ? t("time.history.today") : t("time.history.week") }}
         </h2>
         <div
-          class="flex gap-1 rounded-full bg-surface-2 p-1"
+          class="flex gap-1 rounded-full bg-zone p-1"
           role="group"
           :aria-label="t('time.history.range')"
         >
@@ -455,8 +455,8 @@ async function startRun(item: TimerRun, context: StartContext) {
             class="rounded-full px-3 py-1 text-xs transition-colors"
             :class="
               range === option
-                ? 'bg-surface font-medium text-accent shadow-sm'
-                : 'text-text-2 hover:text-text'
+                ? 'bg-surface font-medium text-primary-text shadow-sm'
+                : 'text-text-secondary hover:text-text-primary'
             "
             :aria-pressed="range === option"
             :data-testid="`time-range-${option}`"
@@ -469,7 +469,7 @@ async function startRun(item: TimerRun, context: StartContext) {
 
       <p
         v-if="isLoading"
-        class="mt-4 text-sm text-text-2"
+        class="mt-4 text-sm text-text-secondary"
         data-testid="time-loading"
       >
         {{ t("common.loading") }}
@@ -477,13 +477,13 @@ async function startRun(item: TimerRun, context: StartContext) {
 
       <p
         v-else-if="visibleRuns.length === 0"
-        class="mt-4 rounded-[var(--radius)] border border-dashed border-border px-4 py-10 text-center text-sm text-text-2"
+        class="mt-4 rounded-[var(--radius)] border border-dashed border-rule px-4 py-10 text-center text-sm text-text-secondary"
         data-testid="time-empty"
       >
         {{ t("time.history.empty") }}
       </p>
 
-      <ul v-else class="mt-4 divide-y divide-border">
+      <ul v-else class="mt-4 divide-y divide-rule">
         <li
           v-for="item in visibleRuns"
           :key="item.id"
@@ -491,19 +491,19 @@ async function startRun(item: TimerRun, context: StartContext) {
           data-testid="time-row"
         >
           <div class="min-w-0 flex-1">
-            <p class="truncate text-sm font-medium text-text">{{ item.title }}</p>
-            <p class="truncate text-xs text-text-2">{{ runSubtitle(item) }}</p>
+            <p class="truncate text-sm font-medium text-text-primary">{{ item.title }}</p>
+            <p class="truncate text-xs text-text-secondary">{{ runSubtitle(item) }}</p>
           </div>
-          <span class="shrink-0 text-sm tabular-nums text-text-2">
+          <span class="shrink-0 text-sm tabular-nums text-text-secondary">
             {{ formatTimeRange(item) }}
           </span>
-          <span class="shrink-0 text-sm font-medium tabular-nums text-text">
+          <span class="shrink-0 text-sm font-medium tabular-nums text-text-primary">
             {{ formatDuration(item.durationSeconds ?? 0) }}
           </span>
           <button
             type="button"
             :disabled="busy"
-            class="grid size-8 shrink-0 place-items-center rounded-full text-text-2 transition-colors hover:bg-surface-2 hover:text-text disabled:opacity-60"
+            class="grid size-8 shrink-0 place-items-center rounded-full text-text-secondary transition-colors hover:bg-zone hover:text-text-primary disabled:opacity-60"
             :aria-label="t('time.history.restart')"
             :data-testid="`time-restart-${item.id}`"
             @click="onRestart(item)"
@@ -525,7 +525,7 @@ async function startRun(item: TimerRun, context: StartContext) {
 
       <p
         v-if="visibleRuns.length > 0"
-        class="mt-4 text-right text-sm font-medium text-accent"
+        class="mt-4 text-right text-sm font-medium text-primary-text"
         data-testid="time-total"
       >
         {{ t("time.history.total", { time: formatDuration(rangeTotalSeconds) }) }}

@@ -140,7 +140,7 @@ function onRadioKeydown(event: KeyboardEvent) {
   >
     <div class="flex items-start justify-between gap-4">
       <div>
-        <h2 class="text-base font-semibold text-text">
+        <h2 class="text-base font-semibold text-text-primary">
           {{ t("config.appearance.title") }}
         </h2>
         <p class="mt-1 text-sm text-text-secondary">
@@ -160,7 +160,7 @@ function onRadioKeydown(event: KeyboardEvent) {
 
     <!-- The theme: three options, the one applied is the marked one. -->
     <div class="mt-5">
-      <p class="text-sm font-medium text-text" id="appearance-theme-label">
+      <p class="text-sm font-medium text-text-primary" id="appearance-theme-label">
         {{ t("config.appearance.themeLabel") }}
       </p>
       <div
@@ -179,8 +179,8 @@ function onRadioKeydown(event: KeyboardEvent) {
           class="flex items-center justify-center gap-2 rounded-[var(--radius-md)] px-3 py-2 text-sm transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
           :class="
             theme === option
-              ? 'bg-selected font-medium text-text'
-              : 'text-text-secondary hover:bg-hover hover:text-text'
+              ? 'bg-selected font-medium text-text-primary'
+              : 'text-text-secondary hover:bg-hover hover:text-text-primary'
           "
           :data-testid="`config-theme-${option}`"
           @click="pickTheme(option)"
@@ -203,7 +203,7 @@ function onRadioKeydown(event: KeyboardEvent) {
 
     <!-- The palettes: each one shows its own colours, not a name. -->
     <div class="mt-6">
-      <p class="text-sm font-medium text-text" id="appearance-palette-label">
+      <p class="text-sm font-medium text-text-primary" id="appearance-palette-label">
         {{ t("config.appearance.paletteLabel") }}
       </p>
       <div

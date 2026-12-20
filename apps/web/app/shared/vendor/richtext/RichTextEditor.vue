@@ -51,7 +51,7 @@ const editor = useEditor({
   editorProps: {
     attributes: {
       class:
-        "min-h-28 w-full rounded-b-[var(--radius-sm)] border border-t-0 border-border bg-surface px-3 py-2 text-sm text-text outline-none focus:border-accent [&_a]:text-accent [&_a]:underline",
+        "min-h-28 w-full rounded-b-[var(--radius-sm)] border border-t-0 border-rule bg-surface px-3 py-2 text-sm text-text-primary outline-none focus:border-primary [&_a]:text-primary-text [&_a]:underline",
       "data-testid": "richtext-input",
     },
   },
@@ -94,7 +94,7 @@ function setLink() {
 <template>
   <div>
     <div
-      class="flex gap-1 rounded-t-[var(--radius-sm)] border border-b-0 border-border bg-surface-2 px-2 py-1.5"
+      class="flex gap-1 rounded-t-[var(--radius-sm)] border border-b-0 border-rule bg-zone px-2 py-1.5"
       role="toolbar"
       :aria-label="t('tasks.drawer.description')"
     >
