@@ -80,9 +80,15 @@ function maybeReExec() {
   // without a TTY) authenticate via `sudo -A` instead of a password prompt.
   if (process.env.SUDO_ASKPASS) sudoArgs.push("-A");
   const script = fileURLToPath(import.meta.url);
+  // The sudoers rule names a concrete node path, and sudo resolves `node`
+  // through its secure_path (/usr/bin/node). Under a version manager
+  // (mise here) process.execPath is that manager's node instead, which the
+  // rule does not match and sudo falls back to asking for a password.
+  // Prefer the interpreter the rule was written for when it exists.
+  const nodeForSudo = existsSync("/usr/bin/node") ? "/usr/bin/node" : process.execPath;
   const res = spawnSync(
     "sudo",
-    [...sudoArgs, process.execPath, script, ...process.argv.slice(2)],
+    [...sudoArgs, nodeForSudo, script, ...process.argv.slice(2)],
     {
       stdio: "inherit",
       env: process.env,
