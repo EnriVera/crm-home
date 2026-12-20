@@ -77,6 +77,22 @@ the Store to a user-owned directory on 1.x; do not spend time trying.
   agent shell with no TTY until it expires. Check it first with `sudo -n -v`
   (exit 0 = ticket alive). If it is dead, stop and ask the human to run `sudo -v`
   — do **not** burn password attempts (`faillock` is `deny=10`).
+- **A NOPASSWD rule for the wrapper must carry `SETENV:`**, because the wrapper
+  re-execs with `sudo -E` so the `LAYERFS_*` values from `lf.env` reach the CLI:
+
+  ```
+  enri ALL=(root) NOPASSWD: SETENV: /usr/bin/node <repo>/tools/layerfs/lf.mjs *
+  enri ALL=(root) NOPASSWD: SETENV: /usr/bin/node <checkout>/api/cli/src/layerfs.js *
+  ```
+
+  Without the tag sudo answers `sorry, you are not allowed to preserve the
+  environment` and **every passthrough command fails** (`fs read`, `fs write`,
+  `branch merge`) while the helpers (`status`, `run`, `land`) appear to work —
+  they kept working only because a live credential ticket covered them, and they
+  break the moment it expires. That asymmetry is the tell: if helpers work and
+  `fs` does not, check the tag before suspecting the commands. sudo resolves
+  `node` through its `secure_path` (`/usr/bin/node`), which is the path the rule
+  must name.
 - In a shell with neither a TTY nor a live ticket, authenticate with askpass:
 
 ```bash
