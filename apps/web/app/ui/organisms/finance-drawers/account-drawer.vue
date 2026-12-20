@@ -118,7 +118,7 @@ function onSubmit() {
             v-for="kind in ACCOUNT_ICONS"
             :key="kind"
             type="button"
-            class="flex flex-1 items-center justify-center gap-2 rounded-[var(--radius-sm)] border px-3 py-2.5 text-sm transition-colors"
+            class="flex flex-1 items-center justify-center gap-2 rounded-[var(--radius-sm)] border px-3 py-2.5 text-sm transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
             :class="
               icon === kind
                 ? 'border-primary text-text-primary'
@@ -173,7 +173,7 @@ function onSubmit() {
             v-for="swatch in ACCOUNT_COLORS"
             :key="swatch"
             type="button"
-            class="size-7 rounded-full transition-transform"
+            class="size-7 rounded-full transition-transform focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
             :class="color === swatch ? 'ring-2 ring-primary ring-offset-2' : ''"
             :style="{ backgroundColor: accountColorVar(swatch) }"
             :aria-label="t('accounts.drawer.color')"

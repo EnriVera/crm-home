@@ -26,6 +26,19 @@ const FOCUS_OUTLINE = [
   "focus-visible:outline-focus",
 ] as const;
 
+/**
+ * The four finance drawers. They hold the whole finance form, and they were
+ * the ones left out of the rule below: the hero amount input of three of them
+ * carried `outline-none`, and a control with no outline utility at all is
+ * invisible to the chunk check, so they get an assertion of their own.
+ */
+const FINANCE_DRAWERS = [
+  "app/ui/organisms/finance-drawers/account-drawer.vue",
+  "app/ui/organisms/finance-drawers/expense-drawer.vue",
+  "app/ui/organisms/finance-drawers/income-drawer.vue",
+  "app/ui/organisms/finance-drawers/transfer-drawer.vue",
+];
+
 /** The surfaces of this task, relative to `apps/web`. */
 const OWNED_SOURCES = [
   "app/ui/organisms/base-view.vue",
@@ -39,6 +52,7 @@ const OWNED_SOURCES = [
   "app/ui/views/config.vue",
   "app/ui/views/time.vue",
   "app/shared/vendor/richtext/RichTextEditor.vue",
+  ...FINANCE_DRAWERS,
 ];
 
 const MESSAGES: Record<string, string> = {
@@ -106,6 +120,31 @@ describe("the focus outline of the text inputs (F43)", () => {
       for (const chunk of chunks) {
         for (const token of FOCUS_OUTLINE) {
           expect(chunk, `${file}: ${chunk.trim()}`).toContain(token);
+        }
+      }
+    });
+  }
+});
+
+/**
+ * A native focusable element and the attributes it carries. A quoted
+ * attribute is matched as a whole, because its value can hold a `>`
+ * (`v-if="accounts.length > 0"`).
+ */
+const FOCUSABLE =
+  /<(input|select|textarea|button)\b((?:"[^"]*"|'[^']*'|[^>"'])*)>/g;
+
+describe("the focus ring of the finance drawers (F43)", () => {
+  for (const file of FINANCE_DRAWERS) {
+    const source = readFileSync(resolve(process.cwd(), file), "utf8");
+
+    it(`${file} gives every focusable control the focus pattern`, () => {
+      const controls = [...source.matchAll(FOCUSABLE)];
+      expect(controls.length).toBeGreaterThan(0);
+
+      for (const [, tag, attributes] of controls) {
+        for (const token of FOCUS_OUTLINE) {
+          expect(attributes, `${file}: <${tag}> ${token}`).toContain(token);
         }
       }
     });

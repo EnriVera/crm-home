@@ -153,7 +153,7 @@ function onSubmit() {
             type="text"
             inputmode="decimal"
             :placeholder="'0'"
-            class="w-full bg-transparent text-2xl font-semibold tabular-nums text-text-primary outline-none placeholder:text-text-secondary"
+            class="w-full bg-transparent text-2xl font-semibold tabular-nums text-text-primary placeholder:text-text-secondary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
             data-testid="expense-amount"
           />
           <span class="text-sm text-text-secondary">{{ currencySymbol }}</span>
@@ -214,7 +214,7 @@ function onSubmit() {
           <p class="text-sm text-text-secondary">{{ t("expenses.drawer.noAccounts") }}</p>
           <button
             type="button"
-            class="rounded-[var(--radius)] bg-primary px-3 py-1.5 text-xs font-semibold text-primary-foreground transition-colors hover:bg-primary-hover"
+            class="rounded-[var(--radius)] bg-primary px-3 py-1.5 text-xs font-semibold text-primary-foreground transition-colors hover:bg-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
             data-testid="expense-create-account"
             @click="emit('create-account')"
           >
