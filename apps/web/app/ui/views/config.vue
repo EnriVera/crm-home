@@ -409,7 +409,9 @@ function onTabKeydown(event: KeyboardEvent, id: Tab["id"]) {
       <p class="mt-1 text-sm text-text-secondary">{{ activeTabMeta.subtitle }}</p>
     </header>
 
-    <!-- Tab bar: full-width pill segmented, active in green tint (PRD §8.8). -->
+    <!-- Tab bar: full-width pill segmented, active in green tint (PRD §8.8).
+         The buttons of the bar carry the ring of the repo (F43): a keyboard
+         user has to see the tab it is on. -->
     <nav
       class="mt-5 flex gap-1 overflow-x-auto rounded-full bg-zone p-1 sm:flex-wrap"
       :aria-label="t('config.tabs.ariaLabel')"
@@ -420,7 +422,7 @@ function onTabKeydown(event: KeyboardEvent, id: Tab["id"]) {
         :key="tab.id"
         type="button"
         role="tab"
-        class="flex-none whitespace-nowrap rounded-full px-3 py-2 text-sm transition-colors sm:flex-1"
+        class="flex-none whitespace-nowrap rounded-full px-3 py-2 text-sm transition-colors sm:flex-1 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
         :class="
           activeTab === tab.id
             ? 'bg-primary-subtle font-medium text-primary-text'
@@ -609,7 +611,7 @@ function onTabKeydown(event: KeyboardEvent, id: Tab["id"]) {
             />
             <button
               type="button"
-              class="flex min-h-24 flex-col items-center justify-center gap-1 rounded-[var(--radius)] border border-dashed border-rule p-5 text-text-secondary transition-colors hover:border-primary-hover hover:text-text-primary"
+              class="flex min-h-24 flex-col items-center justify-center gap-1 rounded-[var(--radius)] border border-dashed border-rule p-5 text-text-secondary transition-colors hover:border-primary-hover hover:text-text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
               data-testid="config-add-type"
               @click="openCreate('tipos')"
             >
@@ -690,7 +692,7 @@ function onTabKeydown(event: KeyboardEvent, id: Tab["id"]) {
             />
             <button
               type="button"
-              class="flex min-h-24 flex-col items-center justify-center gap-1 rounded-[var(--radius)] border border-dashed border-rule p-5 text-text-secondary transition-colors hover:border-primary-hover hover:text-text-primary"
+              class="flex min-h-24 flex-col items-center justify-center gap-1 rounded-[var(--radius)] border border-dashed border-rule p-5 text-text-secondary transition-colors hover:border-primary-hover hover:text-text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
               data-testid="config-add-state"
               @click="openCreate('estados')"
             >
@@ -774,7 +776,7 @@ function onTabKeydown(event: KeyboardEvent, id: Tab["id"]) {
             />
             <button
               type="button"
-              class="flex min-h-24 flex-col items-center justify-center gap-1 rounded-[var(--radius)] border border-dashed border-rule p-5 text-text-secondary transition-colors hover:border-primary-hover hover:text-text-primary"
+              class="flex min-h-24 flex-col items-center justify-center gap-1 rounded-[var(--radius)] border border-dashed border-rule p-5 text-text-secondary transition-colors hover:border-primary-hover hover:text-text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
               data-testid="config-add-category"
               @click="openCreate('categorias')"
             >
@@ -877,7 +879,7 @@ function onTabKeydown(event: KeyboardEvent, id: Tab["id"]) {
             />
             <button
               type="button"
-              class="flex min-h-24 flex-col items-center justify-center gap-1 rounded-[var(--radius)] border border-dashed border-rule p-5 text-text-secondary transition-colors hover:border-primary-hover hover:text-text-primary"
+              class="flex min-h-24 flex-col items-center justify-center gap-1 rounded-[var(--radius)] border border-dashed border-rule p-5 text-text-secondary transition-colors hover:border-primary-hover hover:text-text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
               data-testid="config-add-currency"
               @click="openCreate('monedas')"
             >

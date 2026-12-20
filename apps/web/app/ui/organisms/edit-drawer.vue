@@ -219,9 +219,11 @@ function startResize(event: PointerEvent) {
           <h2 class="text-lg font-semibold tracking-tight text-text-primary">
             {{ title }}
           </h2>
+          <!-- The buttons of the drawer carry the ring of the repo (F43): a
+               keyboard user has to see the button it is on. -->
           <button
             type="button"
-            class="rounded-full p-1.5 text-text-secondary transition-colors hover:bg-zone hover:text-text-primary"
+            class="rounded-full p-1.5 text-text-secondary transition-colors hover:bg-zone hover:text-text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
             :aria-label="title"
             data-testid="drawer-close"
             @click="close"
@@ -252,7 +254,7 @@ function startResize(event: PointerEvent) {
             <slot name="footer" :submitting="submitting">
               <button
                 type="button"
-                class="rounded-[var(--radius)] border border-rule px-4 py-2 text-sm font-medium text-text-primary transition-colors hover:bg-zone"
+                class="rounded-[var(--radius)] border border-rule px-4 py-2 text-sm font-medium text-text-primary transition-colors hover:bg-zone focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
                 data-testid="drawer-cancel"
                 @click="close"
               >
@@ -261,7 +263,7 @@ function startResize(event: PointerEvent) {
               <button
                 type="submit"
                 :disabled="submitting || saveDisabled"
-                class="rounded-[var(--radius)] bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary-hover disabled:opacity-60"
+                class="rounded-[var(--radius)] bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary-hover disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
                 data-testid="drawer-save"
               >
                 {{

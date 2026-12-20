@@ -98,9 +98,11 @@ function setLink() {
       role="toolbar"
       :aria-label="t('tasks.drawer.description')"
     >
+      <!-- The buttons of the toolbar carry the ring of the repo (F43): a
+           keyboard user has to see the button it is on. -->
       <button
         type="button"
-        class="rounded p-1 transition-colors hover:bg-surface"
+        class="rounded p-1 transition-colors hover:bg-surface focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
         :class="{ 'bg-surface text-primary-text': editor?.isActive('bold') }"
         :aria-label="t('tasks.drawer.bold')"
         data-testid="richtext-bold"
@@ -110,7 +112,7 @@ function setLink() {
       </button>
       <button
         type="button"
-        class="rounded p-1 transition-colors hover:bg-surface"
+        class="rounded p-1 transition-colors hover:bg-surface focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
         :class="{ 'bg-surface text-primary-text': editor?.isActive('italic') }"
         :aria-label="t('tasks.drawer.italic')"
         @click="editor?.chain().focus().toggleItalic().run()"
@@ -119,7 +121,7 @@ function setLink() {
       </button>
       <button
         type="button"
-        class="rounded p-1 transition-colors hover:bg-surface"
+        class="rounded p-1 transition-colors hover:bg-surface focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
         :class="{ 'bg-surface text-primary-text': editor?.isActive('bulletList') }"
         :aria-label="t('tasks.drawer.list')"
         data-testid="richtext-list"
@@ -129,7 +131,7 @@ function setLink() {
       </button>
       <button
         type="button"
-        class="rounded p-1 transition-colors hover:bg-surface"
+        class="rounded p-1 transition-colors hover:bg-surface focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
         :class="{ 'bg-surface text-primary-text': editor?.isActive('link') }"
         :aria-label="t('tasks.drawer.link')"
         data-testid="richtext-link"

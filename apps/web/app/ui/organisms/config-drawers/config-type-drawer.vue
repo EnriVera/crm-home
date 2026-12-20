@@ -92,11 +92,13 @@ function onSubmit() {
           {{ t("config.drawer.modules") }}
         </legend>
         <div class="flex flex-wrap gap-2">
+          <!-- The modules are buttons: they carry the ring of the repo
+               (F43), so a keyboard user sees the module it is on. -->
           <button
             v-for="module in TYPE_MODULES"
             :key="module"
             type="button"
-            class="rounded-full border px-3 py-1 text-xs transition-colors"
+            class="rounded-full border px-3 py-1 text-xs transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
             :class="
               modules.includes(module)
                 ? 'border-primary bg-primary-subtle text-primary-text'

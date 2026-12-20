@@ -155,3 +155,101 @@ describe("the focus ring of the finance drawers (F43)", () => {
     });
   }
 });
+
+/**
+ * The template of a source, without the comments it holds.
+ *
+ * The controls of a component live in its template, and a tag that only a
+ * comment mentions is not a control: `button.vue` writes about the
+ * `<button>` it replaced, and the guard has to read the markup and not the
+ * prose around it.
+ */
+function templateOf(source: string): string {
+  const start = source.indexOf("<template>");
+  const end = source.lastIndexOf("</template>");
+  const template =
+    start === -1 || end === -1 ? source : source.slice(start, end);
+
+  return template.replace(/<!--[\s\S]*?-->/g, "");
+}
+
+/**
+ * The controls the keyboard cannot reach.
+ *
+ * A control with the `disabled` attribute is never in the tab order, a
+ * hidden input is not a control at all, and a control that is hidden from
+ * the assistive tech is a decoration. None of them has to show the ring.
+ *
+ * A bound `:disabled` is not one of them: the control comes back when the
+ * state that disabled it passes, so it still has to carry the ring.
+ */
+const OUT_OF_REACH =
+  /(?:\s|^)disabled(?=[\s=/>])|type\s*=\s*"hidden"|aria-hidden\s*=\s*"true"/;
+
+interface Control {
+  tag: string;
+  attributes: string;
+}
+
+/** Every native control of the template of a source. */
+function controlsOf(source: string): Control[] {
+  return [...templateOf(source).matchAll(FOCUSABLE)].map(
+    ([, tag, attributes]) => ({ tag: tag!, attributes: attributes! }),
+  );
+}
+
+/** The native controls of a source that the keyboard can reach. */
+function reachableControls(source: string): Control[] {
+  return controlsOf(source).filter(
+    (control) => !OUT_OF_REACH.test(control.attributes),
+  );
+}
+
+describe("the focus ring of the owned files (F43)", () => {
+  for (const file of OWNED_SOURCES) {
+    const source = readFileSync(resolve(process.cwd(), file), "utf8");
+
+    it(`${file} gives every control the keyboard can reach the focus pattern`, () => {
+      const controls = reachableControls(source);
+      expect(controls.length).toBeGreaterThan(0);
+
+      for (const { tag, attributes } of controls) {
+        for (const token of FOCUS_OUTLINE) {
+          expect(attributes, `${file}: <${tag}> ${token}`).toContain(token);
+        }
+      }
+    });
+  }
+});
+
+describe("the controls the guard reads (F43)", () => {
+  const source = [
+    "<template>",
+    "  <!-- a <button> that only the prose mentions -->",
+    '  <button class="rounded">a</button>',
+    '  <button disabled class="rounded">b</button>',
+    '  <button :disabled="busy" class="rounded">c</button>',
+    '  <input type="hidden" />',
+    '  <button aria-hidden="true" class="rounded">d</button>',
+    "</template>",
+  ].join("\n");
+
+  it("reads the markup and not the prose around it", () => {
+    expect(controlsOf(source).map((control) => control.tag)).toEqual([
+      "button",
+      "button",
+      "button",
+      "input",
+      "button",
+    ]);
+  });
+
+  it("skips the controls the keyboard cannot reach", () => {
+    expect(
+      reachableControls(source).map((control) => control.attributes),
+    ).toEqual([
+      ' class="rounded"',
+      ' :disabled="busy" class="rounded"',
+    ]);
+  });
+});

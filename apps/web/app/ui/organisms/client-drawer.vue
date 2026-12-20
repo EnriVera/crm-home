@@ -298,12 +298,14 @@ function confirmDelete() {
       </section>
     </div>
 
+    <!-- The buttons of the footer carry the ring of the repo (F43): a
+         keyboard user has to see the button it is on. -->
     <template v-if="initial" #footer="{ submitting: saving }">
       <!-- Delete confirmation footer. -->
       <template v-if="mode === 'confirm'">
         <button
           type="button"
-          class="mr-auto rounded-[var(--radius)] border border-rule px-4 py-2 text-sm font-medium text-text-primary transition-colors hover:bg-zone"
+          class="mr-auto rounded-[var(--radius)] border border-rule px-4 py-2 text-sm font-medium text-text-primary transition-colors hover:bg-zone focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
           data-testid="client-delete-cancel"
           @click="mode = 'form'"
         >
@@ -312,7 +314,7 @@ function confirmDelete() {
         <button
           type="button"
           :disabled="saving || loadingDependencies || dependenciesError"
-          class="rounded-[var(--radius)] bg-error px-4 py-2 text-sm font-semibold text-error-foreground transition-opacity hover:opacity-90 disabled:opacity-60"
+          class="rounded-[var(--radius)] bg-error px-4 py-2 text-sm font-semibold text-error-foreground transition-opacity hover:opacity-90 disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
           data-testid="client-delete-confirm-button"
           @click="confirmDelete"
         >
@@ -324,7 +326,7 @@ function confirmDelete() {
       <template v-else>
         <button
           type="button"
-          class="mr-auto rounded-[var(--radius)] border border-rule px-4 py-2 text-sm font-medium text-error transition-colors hover:bg-zone"
+          class="mr-auto rounded-[var(--radius)] border border-rule px-4 py-2 text-sm font-medium text-error transition-colors hover:bg-zone focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
           data-testid="client-delete"
           @click="requestDelete"
         >
@@ -332,7 +334,7 @@ function confirmDelete() {
         </button>
         <button
           type="button"
-          class="rounded-[var(--radius)] border border-rule px-4 py-2 text-sm font-medium text-text-primary transition-colors hover:bg-zone"
+          class="rounded-[var(--radius)] border border-rule px-4 py-2 text-sm font-medium text-text-primary transition-colors hover:bg-zone focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
           @click="emit('close')"
         >
           {{ t("config.drawer.cancel") }}
@@ -340,7 +342,7 @@ function confirmDelete() {
         <button
           type="submit"
           :disabled="saving || !canSubmit"
-          class="rounded-[var(--radius)] bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary-hover disabled:opacity-60"
+          class="rounded-[var(--radius)] bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary-hover disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
           data-testid="drawer-save"
         >
           {{ saving ? t("config.drawer.saving") : t("config.drawer.save") }}

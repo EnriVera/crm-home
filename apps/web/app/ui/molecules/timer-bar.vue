@@ -152,10 +152,12 @@ function onStart() {
       >
         {{ clock }}
       </span>
+      <!-- The buttons of the bar carry the ring of the repo (F43): a
+           keyboard user has to see the button it is on. -->
       <button
         type="button"
         :disabled="busy"
-        class="grid size-10 shrink-0 place-items-center rounded-full bg-primary text-primary-foreground transition-transform duration-100 ease-out hover:opacity-90 active:scale-95 disabled:opacity-60"
+        class="grid size-10 shrink-0 place-items-center rounded-full bg-primary text-primary-foreground transition-transform duration-100 ease-out hover:opacity-90 active:scale-95 disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
         :aria-label="t('time.stop')"
         data-testid="timer-stop"
         @click="emit('stop')"
@@ -185,7 +187,7 @@ function onStart() {
       <button
         type="button"
         :disabled="busy || title.trim().length === 0"
-        class="grid size-10 shrink-0 place-items-center rounded-full bg-primary text-primary-foreground transition-transform duration-100 ease-out hover:opacity-90 active:scale-95 disabled:opacity-60"
+        class="grid size-10 shrink-0 place-items-center rounded-full bg-primary text-primary-foreground transition-transform duration-100 ease-out hover:opacity-90 active:scale-95 disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
         :aria-label="t('time.start')"
         data-testid="timer-start"
         @click="onStart"
