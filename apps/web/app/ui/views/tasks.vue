@@ -94,6 +94,16 @@ function selectDueFilter(next: DueFilter) {
 }
 
 /**
+ * The next action of a list the search or the filter emptied: clear both.
+ * The tasks exist, so asking for a new one would be the wrong advice.
+ */
+function clearFilters() {
+  search.value = "";
+  filterOpen.value = false;
+  void set({ due: "todas" });
+}
+
+/**
  * A click outside the popover closes it.
  *
  * The listener lives only while the popover is open: a listener that is
@@ -166,6 +176,20 @@ const visibleBoard = computed(() =>
 );
 
 const taskCount = computed(() => tasks.value.length);
+
+/** The screen has no task at all, whatever the search and the filter say. */
+const hasNoTasks = computed(() => tasks.value.length === 0);
+
+/**
+ * The empty state of the screen (F59, T15, S2).
+ *
+ * A screen that says there is nothing and stops there is a dead screen:
+ * this one names the next action and carries it. It stays out while the
+ * tasks load, so a slow response never looks like an empty account.
+ */
+const showEmptyState = computed(
+  () => !isLoading.value && visibleTasks.value.length === 0,
+);
 
 const editingTask = computed(
   () => tasks.value.find((task) => task.id === params.value.edit) ?? null,
@@ -509,6 +533,41 @@ function categoryColor(task: Task): string | null {
       </div>
     </div>
 
+    <!--
+      The empty state of the screen (F59, T15): it names the next action and
+      carries it. With no task at all the action is the creation; with a
+      list emptied by the search or the filter it is clearing them.
+    -->
+    <div
+      v-if="showEmptyState"
+      class="mt-5 rounded-[var(--radius)] border border-dashed border-rule px-4 py-10 text-center"
+      data-testid="tasks-empty"
+    >
+      <template v-if="hasNoTasks">
+        <p class="text-sm text-text-secondary">{{ t("tasks.emptyTitle") }}</p>
+        <button
+          type="button"
+          class="mt-3 inline-flex items-center gap-2 rounded-full bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
+          data-testid="tasks-empty-create"
+          @click="openCreate()"
+        >
+          <PhPlus :size="16" weight="bold" />
+          {{ t("tasks.emptyAction") }}
+        </button>
+      </template>
+      <template v-else>
+        <p class="text-sm text-text-secondary">{{ t("tasks.emptyFiltered") }}</p>
+        <button
+          type="button"
+          class="mt-3 inline-flex items-center gap-2 rounded-full border border-rule px-4 py-2 text-sm text-text-secondary transition-colors hover:bg-zone hover:text-text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
+          data-testid="tasks-empty-clear"
+          @click="clearFilters"
+        >
+          {{ t("tasks.emptyFilteredAction") }}
+        </button>
+      </template>
+    </div>
+
     <!-- Kanban (default view of the catalogue). -->
     <div v-if="view === 'kanban'" class="mt-5">
       <div
@@ -581,15 +640,6 @@ function categoryColor(task: Task): string | null {
             </span>
           </li>
         </ul>
-      </template>
-      <template #empty>
-        <p
-          v-if="visibleTasks.length === 0"
-          class="rounded-[var(--radius)] border border-dashed border-rule px-4 py-10 text-center text-sm text-text-secondary"
-          data-testid="tasks-empty"
-        >
-          {{ t("tasks.empty") }}
-        </p>
       </template>
     </BaseView>
 

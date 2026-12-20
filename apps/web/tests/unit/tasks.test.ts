@@ -516,3 +516,61 @@ describe("el popover Filtrar de /tasks", () => {
     );
   });
 });
+
+/**
+ * The empty state of /tasks (F59, T15, S2).
+ *
+ * A screen with no tasks said so and stopped there: it named the action in
+ * words and offered no way to take it. The empty state now names the next
+ * action and carries it, and a list emptied by the search or the filter
+ * says what to clear instead of asking for a task that already exists.
+ */
+describe("el empty state de /tasks", () => {
+  it("nombra la próxima acción cuando no hay ninguna tarea", () => {
+    state.tasks.value = [];
+    state.columns.value = [];
+    state.params.value = { view: "lista" };
+
+    render(TasksView);
+
+    expect(screen.getByTestId("tasks-empty").textContent).toContain(
+      "tasks.emptyTitle",
+    );
+    expect(screen.getByTestId("tasks-empty-create").textContent).toContain(
+      "tasks.emptyAction",
+    );
+  });
+
+  it("crea la primera tarea desde el empty state", async () => {
+    state.tasks.value = [];
+    state.columns.value = [];
+    state.params.value = { view: "lista" };
+    render(TasksView);
+
+    await fireEvent.click(screen.getByTestId("tasks-empty-create"));
+
+    expect(setMock).toHaveBeenCalledWith({ drawer: "new", edit: "" });
+  });
+
+  it("nombra limpiar el filtro cuando el filtro esconde todas las tareas", () => {
+    state.tasks.value = [TASK];
+    state.params.value = { view: "lista", due: "vencidas" };
+
+    render(TasksView);
+
+    expect(screen.getByTestId("tasks-empty").textContent).toContain(
+      "tasks.emptyFiltered",
+    );
+    expect(screen.getByTestId("tasks-empty-clear")).toBeDefined();
+  });
+
+  it("limpia la búsqueda y el filtro desde el empty state", async () => {
+    state.tasks.value = [TASK];
+    state.params.value = { view: "lista", due: "vencidas" };
+    render(TasksView);
+
+    await fireEvent.click(screen.getByTestId("tasks-empty-clear"));
+
+    expect(setMock).toHaveBeenCalledWith({ due: "todas" });
+  });
+});

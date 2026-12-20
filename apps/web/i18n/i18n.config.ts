@@ -402,7 +402,13 @@ export default defineI18nConfig(() => ({
         subtitle: "Tablero por estado · {count} tareas en total",
         new: "Nueva tarea",
         search: "Buscar por título…",
-        empty: "Todavía no tenés tareas. Creá la primera.",
+        // The empty state of the screen (F59, T15): it names the next
+        // action and carries it, so a screen with nothing in it still
+        // says what to do.
+        emptyTitle: "Todavía no tenés tareas.",
+        emptyAction: "Creá la primera tarea",
+        emptyFiltered: "Ninguna tarea coincide con la búsqueda o el filtro.",
+        emptyFilteredAction: "Limpiar la búsqueda y el filtro",
         emptyColumn: "Arrastrá una tarea acá",
         addInColumn: "Agregar tarea en {name}",
         noClient: "Sin cliente",
@@ -655,6 +661,17 @@ export default defineI18nConfig(() => ({
           down: "Bajar la tarjeta dentro de la columna",
           left: "Mover la tarjeta a la columna de la izquierda",
           right: "Mover la tarjeta a la columna de la derecha",
+        },
+      },
+      // The first-run coachmarks (F59, T15): the words of the hints that
+      // teach a control the screen does not explain by itself. A hint is
+      // shown once and stays dismissed.
+      coachmark: {
+        timer: {
+          title: "Acá corre tu timer",
+          body: "Escribí qué estás haciendo y elegí una de tus tareas: el timer queda ligado a esa tarea, con su cliente, su tipo y su categoría.",
+          dismiss: "Entendido",
+          dismissed: "Ayuda del timer cerrada",
         },
       },
       common: {

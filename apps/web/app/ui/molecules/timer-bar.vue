@@ -3,6 +3,7 @@ import { computed, ref, useId, watch } from "vue";
 import type { TimerRun } from "~/domain/time/entities";
 import { formatDuration } from "~/domain/time/entities";
 import { PhClock, PhPlay, PhSquare } from "~/shared/vendor/icons";
+import TimerCoachmark from "~/ui/molecules/timer-coachmark.vue";
 
 /**
  * The timer bar (PRD-v4 §8.5).
@@ -54,8 +55,17 @@ const emit = defineEmits<{
 const { t } = useI18n();
 
 const title = ref("");
+const titleInput = ref<HTMLInputElement | null>(null);
 /** The datalist id is per instance: two bars would collide on a static one. */
 const taskListId = useId();
+
+/**
+ * The coachmark explains the field; dismissing it must not drop the focus
+ * on the body, so the caret goes back to the field it talks about.
+ */
+function focusTitle() {
+  titleInput.value?.focus();
+}
 
 watch(
   () => props.run?.id,
@@ -159,6 +169,7 @@ function onStart() {
       <label class="min-w-0 flex-1">
         <span class="sr-only">{{ t("time.start") }}</span>
         <input
+          ref="titleInput"
           v-model="title"
           type="text"
           :list="taskListId"
@@ -183,4 +194,11 @@ function onStart() {
       </button>
     </template>
   </div>
+
+  <!--
+    The first-run hint of the bar (F59, T15). It only makes sense where the
+    tasks are offered (the datalist of /time): a bar without them cannot
+    bind a run, so teaching the binding there would teach something false.
+  -->
+  <TimerCoachmark v-if="!isRunning && tasks" @dismiss="focusTitle" />
 </template>
