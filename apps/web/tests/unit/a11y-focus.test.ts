@@ -55,6 +55,7 @@ const OWNED_SOURCES = [
   "app/ui/organisms/config-drawers/config-state-drawer.vue",
   "app/ui/organisms/config-drawers/config-type-drawer.vue",
   "app/ui/views/config.vue",
+  "app/ui/views/tasks.vue",
   "app/ui/views/time.vue",
   "app/shared/vendor/richtext/RichTextEditor.vue",
   ...FINANCE_DRAWERS,

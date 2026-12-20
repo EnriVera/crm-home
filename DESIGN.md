@@ -456,30 +456,27 @@ los runs del timer que apuntan a ella.
 - **`outline-none` está prohibido.** En Tailwind v4 escribe `--tw-outline-style: none`, y
   `focus-visible:outline-2` solo lee esa propiedad, así que el par no pinta nada: el
   anillo de los dos inputs de `config.vue` que llevaban ambos era invisible.
-- Lo sostiene `tests/unit/a11y-focus.test.ts` sobre quince archivos: `base-view.vue`,
-  `timer-bar.vue`, `client-drawer.vue`, `edit-drawer.vue`, los cuatro drawers de
-  configuración, `config.vue`, `time.vue`, `RichTextEditor.vue` y los cuatro drawers de
-  `app/ui/organisms/finance-drawers/`. En esos cuatro el test exige además que **todo**
-  control focusable lleve el patrón, que es lo que encontró los seis botones sin anillo
-  que no tenían ninguna utilidad de outline.
-- **Fuera de esa lista:** `tasks.vue:448` sigue con `outline-none` y sin anillo, y en los
-  otros once archivos quedan botones sin el patrón (`config.vue` 10, `client-drawer.vue`
-  5, `RichTextEditor.vue` 4, `edit-drawer.vue` 3, `timer-bar.vue` 2, `base-view.vue` 1,
-  `config-type-drawer.vue` 1). La regla todavía no es de toda la app.
-- Los campos agregan además `focus:border-primary` (27 usos), que es el cuarto uso del
-  verde del §1.
+- Lo sostiene `tests/unit/a11y-focus.test.ts` sobre dieciocho archivos:
+  `search-input.vue`, `view-switcher.vue`, `button.vue`, `timer-bar.vue`,
+  `client-drawer.vue`, `edit-drawer.vue`, los cuatro drawers de configuración,
+  `config.vue`, `tasks.vue`, `time.vue`, `RichTextEditor.vue` y los cuatro drawers de
+  `app/ui/organisms/finance-drawers/`. El test exige que **todo** control alcanzable con
+  teclado lleve el patrón, que es lo que encontró los botones sin anillo que no tenían
+  ninguna utilidad de outline. Un `:disabled` reactivo no exime: el control vuelve cuando
+  el estado cambia.
+- **Lo que la guarda no mira:** controles custom (`role="button"`, `tabindex="0"`,
+  `a[href]`). Hoy no existe ninguno en los archivos cubiertos, pero uno agregado mañana
+  se escaparía. Y el scrim de `edit-drawer.vue` es un fondo con `@click`, no un target de
+  teclado: el drawer ya tiene su botón de cerrar, y darle un tab stop sería una parada más
+  para una capa decorativa.
 
 ## 12. Lo que este documento todavía no cubre
 
 Esto no es una regla: es la lista de lo que el código todavía no hace, para que nadie lo
 lea como si existiera.
 
-- **El vocabulario de filas no llega a las grillas**: `client-card.vue` y
-  `config-card.vue` siguen con sus botones de editar y borrar escritos a mano.
-- **La densidad**: los filtros de `/time` siguen en línea y no en popovers, `/tasks`
-  conserva su toolbar de dos filas y el drawer no llega a ras.
-- **La regla de foco todavía no es de toda la app**: `tasks.vue:448` y los botones de los
-  once archivos de §11 que siguen sin el patrón.
+- **La regla de foco todavía no es de toda la app**: la guarda no ve controles custom
+  (§11), y fuera de los dieciocho archivos cubiertos quedan vistas sin auditar.
 - **"Ningún color fuera de `tokens.css`"** no tiene regla de lint. El scrim del drawer
   ya es un token (`--scrim`) y no quedan excepciones conocidas.
 - **El acento de `PRODUCT.md`**: ese archivo sigue nombrando `#16a34a` como referencia
