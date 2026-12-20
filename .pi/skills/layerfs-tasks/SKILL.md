@@ -263,6 +263,40 @@ run, so re-landing is idempotent and safe to retry.
 This is the part that turns the loop above into "launch the tasks, come back with
 the work merged". Measured end to end on a 7-task batch (2026-12-20).
 
+### 0. Choose the batch — the parent decides, never the human
+
+When the human hands over several tasks (a backlog, a task table, "the rest"), the
+parent partitions them into **waves** and launches each wave. Do not ask the human
+which tasks go together: the partition follows from the declared edit surfaces and
+from what each task's result is used by. State the partition and the reason in one
+line each, then launch.
+
+Four rules, applied in order to the set of candidate tasks:
+
+1. **Dependency goes to a later wave.** If task B only makes sense once task A has
+   created a structure (B reads the new component, filters the new rail, documents
+   the new screen), B is not in A's wave — even when they share no file. File
+   overlap is a conflict; a dependency is an order.
+2. **Restructure before additive.** A task that reshapes a file (renames across it,
+   moves a component, replaces a pattern everywhere) goes in an earlier wave than
+   one that only adds to the same file. If they must share a wave, the additive one
+   is told in its prompt to keep the change additive and small.
+3. **Two writers per shared file, maximum.** Count how many tasks in the wave
+   declare the same path. Above two, move the surplus to the next wave: a two-way
+   conflict is a few hunks to compose, a four-way one is a rewrite.
+4. **Test files are never shared.** Two writers may not declare the same test file
+   (the runtime refuses it, and it would be a conflict in the most annoying place).
+   The second task extends the file after the first lands.
+
+Everything else runs in parallel. **Overlap is not a reason to serialize** — the
+resolver below is the safety net, and a conflict at `land` is cheaper than an idle
+wave. A task that touches only documentation depends on nothing and can ride in any
+wave. When a task's own text already names an ordering (its spec says it comes
+after another), that is rule 1 and needs no judgement.
+
+A batch of ~7 writers is comfortable on this machine; past that, land in groups so
+the repo folder is checked between them.
+
 ### 1. Prepare: look, then sync
 
 ```bash
