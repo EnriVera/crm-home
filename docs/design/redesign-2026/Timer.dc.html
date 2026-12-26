@@ -1,0 +1,209 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Timer</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#f1f1f3}
+a{color:#18181b}a:hover{color:#4747c2}
+:focus-visible{outline:2px solid #5b5bd6;outline-offset:2px}
+::selection{background:#dcdcfa}
+.mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:14px;color:#62626b;font-variant-numeric:tabular-nums}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.t{width:100%;border-collapse:separate;border-spacing:0;overflow:clip;font-size:16px;table-layout:fixed}
+.t thead th{height:0;padding:0;border:0;font-size:0;line-height:0;overflow:hidden}
+.t td{height:56px;padding:0 10px;border-bottom:1px solid #ebebee;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.t td:first-child{padding-left:16px}
+.t tbody tr:hover td{background:#f4f4f6}
+.t tbody tr.sel td{background:#efeff2}
+.t .ttl a{color:#18181b;text-decoration:none}
+.grp{display:flex;align-items:center;gap:12px;width:100%;height:46px;padding:0 16px;border:1px solid #ebebee;border-radius:5px;background:#f7f7f8;font:inherit;font-size:16px;font-weight:500;color:#18181b;cursor:pointer}
+.grp:hover{background:#f4f4f6}
+.tab{display:inline-flex;align-items:center;gap:10px;height:48px;border:0;background:none;font:inherit;font-size:17px;color:#62626b;cursor:pointer;white-space:nowrap}
+.tab:hover{color:#18181b}.tab.on{color:#18181b;font-weight:500;box-shadow:inset 0 -2px 0 #18181b}
+.pill{display:inline-flex;align-items:center;gap:10px;height:40px;padding:0 14px;border:1px solid #e2e2e6;border-radius:5px;background:#ffffff;font:inherit;font-size:16px;font-weight:500;color:#18181b;cursor:pointer}
+.pill:hover{background:#f4f4f6}
+.ghost{display:inline-flex;align-items:center;gap:12px;height:44px;padding:0 16px;border:0;border-radius:5px;background:none;font:inherit;font-size:16px;color:#62626b;cursor:pointer}
+.ghost:hover{background:#f4f4f6;color:#18181b}
+.nav{display:flex;align-items:center;gap:12px;width:100%;height:36px;padding:0 10px;box-sizing:border-box;border:0;border-radius:5px;background:none;font:inherit;font-size:14px;color:#62626b;text-decoration:none;cursor:pointer}
+.nav:hover{background:#e7e7ea;color:#18181b}.nav.on{background:#e4e4e8;color:#18181b;font-weight:500}
+.proj{display:flex;align-items:center;gap:10px;width:100%;padding:8px;border:1px solid #ebebee;border-radius:5px;background:#ffffff;font:inherit;color:#18181b;cursor:pointer}
+.proj:hover{border-color:#e2e2e6}
+.opt{display:flex;align-items:center;gap:10px;width:100%;height:36px;padding:0 8px;border:0;border-radius:5px;background:none;font:inherit;font-size:14px;color:#18181b;cursor:pointer}
+.opt:hover{background:#f4f4f6}.dot{width:8px;height:8px;border-radius:9999px;flex:none}
+.ib{width:36px;height:36px;display:inline-flex;align-items:center;justify-content:center;border:0;background:none;border-radius:5px;color:#62626b;cursor:pointer}
+.ib:hover{background:#f4f4f6;color:#18181b}
+.prop{display:grid;grid-template-columns:142px minmax(0,1fr);align-items:center;min-height:40px}
+.val{display:inline-flex;align-items:center;gap:10px;padding:5px 8px;margin-left:-8px;border:0;border-radius:5px;background:none;font:inherit;color:#18181b;cursor:pointer}
+.val:hover{background:#f4f4f6}
+.h3{margin:0;font-size:17px;font-weight:600}
+.sub{display:flex;align-items:center;gap:14px;min-height:46px;padding:0 10px;border-bottom:1px solid #ebebee}
+.sub input{width:20px;height:20px;margin:0;accent-color:#18181b}
+@media (max-width:900px){.side{display:none}.panel{width:100%!important;border-radius:0!important}}
+.search{display:flex;align-items:center;gap:10px;width:100%;max-width:560px;height:40px;padding:0 8px 0 14px;box-sizing:border-box;border:1px solid #e2e2e6;border-radius:5px;background:#ffffff;color:#71717a}
+.search:focus-within{border-color:#5b5bd6}
+.search input{flex:1;min-width:0;border:0;outline:0;background:none;font:inherit;font-size:15px;color:#18181b}
+.search input::placeholder,.field::placeholder{color:#71717a}
+kbd{font-family:inherit;font-size:12px;color:#62626b;border:1px solid #e2e2e6;border-radius:5px;padding:2px 6px;background:#f7f7f8}
+.card{position:relative;overflow:hidden;background:#ffffff;border:1px solid #ebebee;border-bottom:0;border-radius:16px 16px 0 0}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:40px;padding:0 16px;border:0;border-radius:5px;background:#18181b;color:#fff;font:inherit;font-size:15px;font-weight:500;cursor:pointer}
+.btn:hover{background:#2e2e33}.btn.sec{background:#ffffff;color:#18181b;border:1px solid #e2e2e6}.btn.sec:hover{background:#f4f4f6}
+.field{width:100%;box-sizing:border-box;height:42px;padding:0 12px;border:1px solid #e2e2e6;border-radius:5px;background:#ffffff;font:inherit;font-size:15px;color:#18181b}
+.field:focus{outline:0;border-color:#5b5bd6;box-shadow:0 0 0 3px rgb(91 91 214 / 15%)}.field[readonly]{background:#f7f7f8;color:#62626b}
+.lbl{display:block;font-size:14px;font-weight:500;margin-bottom:8px}.hint{margin:8px 0 0;font-size:13px;color:#62626b}
+.snav{display:flex;align-items:center;gap:10px;width:100%;height:38px;padding:0 10px;border:0;border-radius:5px;background:none;font:inherit;font-size:15px;color:#62626b;cursor:pointer;text-align:left}
+.snav:hover{background:#f4f4f6;color:#18181b}.snav.on{background:#efeff2;color:#18181b;font-weight:500}
+.seg{display:inline-flex;padding:3px;border-radius:5px;background:#f4f4f6;border:1px solid #ebebee}
+.seg button{display:inline-flex;align-items:center;gap:8px;height:34px;padding:0 14px;border:0;border-radius:3px;background:none;font:inherit;font-size:14px;color:#62626b;cursor:pointer}
+.seg button[aria-pressed="true"]{background:#ffffff;color:#18181b;font-weight:500;box-shadow:0 1px 2px rgb(0 0 0 / 8%)}
+.row{display:flex;align-items:center;gap:14px;min-height:56px;padding:0 16px;border-bottom:1px solid #ebebee}
+.row:last-child{border-bottom:0}.row:hover{background:#f4f4f6}
+.box{border:1px solid #ebebee;border-radius:12px;overflow:hidden}
+.sec-h{margin:0;font-size:17px;font-weight:600}.sec-p{margin:4px 0 0;font-size:14px;color:#62626b}
+.tnum{font-variant-numeric:tabular-nums}
+</style>
+</helmet>
+<div style="display: flex; flex-wrap: wrap; min-height: 1052px; font-family: 'Inter', ui-sans-serif, system-ui, sans-serif; color: #18181b; background: #f1f1f3">
+<nav class="side" aria-label="Main navigation" style="flex: 0 0 248px; padding: 16px 12px; box-sizing: border-box; display: flex; flex-direction: column; gap: 2px">
+<div style="position: relative; margin-bottom: 14px">
+<button class="proj" aria-haspopup="listbox" aria-expanded="{{projOpen}}" onClick="{{toggleProj}}">
+<span aria-hidden="true" style="width: 28px; height: 28px; flex: none; border-radius: 7px; background: #ececfb; border: 1px solid #dcdcf5; color: #4b4b8f; display: inline-flex; align-items: center; justify-content: center"><svg width="15" height="15" viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 3L3 19C3 20.1046 3.8954 21 5 21L21 21M7 7L16 7M7 12L13 12M7 17L19 17"/></svg></span>
+<span style="flex: 1; min-width: 0; text-align: left"><span style="display: block; font-size: 14px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">Q4 data platform</span><span style="display: block; font-size: 12px; color: #62626b">Switch project</span></span>
+<span style="color: #62626b; display: inline-flex"><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 9L12 4L17 9M7 15L12 20L17 15"/></svg></span>
+</button>
+<sc-if value="{{projOpen}}" hint-placeholder-val="{{ false }}">
+<div role="listbox" aria-label="Projects" style="position: absolute; z-index: 5; top: calc(100% + 6px); left: 0; right: 0; background: #ffffff; border: 1px solid #ebebee; border-radius: 12px; box-shadow: 0 8px 28px rgb(0 0 0 / 12%); padding: 6px">
+<div style="padding: 6px 8px 8px"><input aria-label="Find a project" placeholder="Find a project" style="width: 100%; box-sizing: border-box; height: 32px; border: 1px solid #e2e2e6; border-radius: 5px; padding: 0 10px; font: inherit; font-size: 13px"></div>
+<button role="option" aria-selected="true" class="opt"><span class="dot" style="background: #5b5bd6"></span>Q4 data platform<span style="margin-left: auto; color: #18181b; display: inline-flex"><svg width="15" height="15" viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 12L9.66667 17L19 7"/></svg></span></button>
+<button role="option" aria-selected="false" class="opt"><span class="dot" style="background: #e8772e"></span>Mobile SDK v3</button>
+<button role="option" aria-selected="false" class="opt"><span class="dot" style="background: #3db56b"></span>Billing migration</button>
+<div style="height: 1px; background: #ebebee; margin: 6px 0"></div>
+<button class="opt" style="color: #62626b"><svg width="15" height="15" viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 12H19M11.995 19.005V5.005"/></svg>New project</button>
+</div>
+</sc-if>
+</div>
+<a class="nav" href="Dashboard.dc.html" style=""><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 3H9C9.55228 3 10 3.44772 10 4V11C10 11.55228 9.55228 12 9 12H4C3.44772 12 3 11.55228 3 11V4C3 3.44772 3.44772 3 4 3ZM4 16H9C9.55228 16 10 16.44772 10 17V20C10 20.55228 9.55228 21 9 21H4C3.44772 21 3 20.55228 3 20V17C3 16.44772 3.44772 16 4 16ZM15 3H20C20.55228 3 21 3.44772 21 4V7C21 7.55228 20.55228 8 20 8H15C14.44772 8 14 7.55228 14 7V4C14 3.44772 14.44772 3 15 3ZM15 12H20C20.55228 12 21 12.44772 21 13V20C21 20.55228 20.55228 21 20 21H15C14.44772 21 14 20.55228 14 20V13C14 12.44772 14.44772 12 15 12Z"/></svg>Dashboard</a>
+<a class="nav" href="Main.dc.html" style=""><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"><path d="M6 3H18C19.6569 3 21 4.34315 21 6V18C21 19.6569 19.6569 21 18 21H6C4.34315 21 3 19.6569 3 18V6C3 4.34315 4.34315 3 6 3Z"/><path d="M8 12L10.6667 15L16 9"/></g></svg>Tasks</a>
+<a class="nav on" href="Timer.dc.html" aria-current="page" style=""><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6C16.4183 6 20 9.5817 20 14C20 18.4183 16.4183 22 12 22C7.5817 22 4 18.4183 4 14C4 9.5817 7.5817 6 12 6ZM9 2L15 2M12 2L12 6M12 14L12 10M17.6569 8.3431L19 7"/></svg>Timer</a>
+<a class="nav" href="#" style=""><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 13H10C13.3137 13 16 15.6863 16 19V20C16 20.5523 15.5523 21 15 21H3C2.44772 21 2 20.5523 2 20V19C2 15.6863 4.68629 13 8 13ZM9 3C10.6569 3 12 4.34315 12 6C12 7.65685 10.6569 9 9 9C7.34315 9 6 7.65685 6 6C6 4.34315 7.34315 3 9 3ZM16 3C17.6569 3 19 4.34315 19 6C19 7.65685 17.6569 9 16 9M18.3333 13.4713C20.554 14.409 22 16.589 22 19V20C22 20.5523 21.5523 21 21 21"/></svg>Clients</a>
+<button class="nav" aria-expanded="{{finOpen}}" onClick="{{toggleFin}}" style="margin-top: 2px"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 3L15 3C16.6569 3 18 4.3431 18 6L18 7C19.6569 7 21 8.3431 21 10L21 18C21 19.6569 19.6569 21 18 21L6 21C4.3431 21 3 19.6569 3 18L3 5C3 3.8954 3.8954 3 5 3ZM3 5C3 6.1046 3.8954 7 5 7L18 7M21 12L18 12C16.8954 12 16 12.8954 16 14C16 15.1046 16.8954 16 18 16L21 16"/></svg><span style="flex: 1; text-align: left">Finance</span><span style="display: inline-flex; color: #71717a; transform: {{finRotate}}; transition: transform 150ms cubic-bezier(0.23, 1, 0.32, 1)"><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 9L12 15L18 9"/></svg></span></button>
+<sc-if value="{{finOpen}}" hint-placeholder-val="{{ true }}">
+<div style="display: flex; flex-direction: column; gap: 2px">
+<a class="nav" href="Incomes.dc.html" style="padding-left: 40px">Incomes</a>
+<a class="nav" href="#" style="padding-left: 40px">Expenses</a>
+<a class="nav" href="#" style="padding-left: 40px">Transfers</a>
+</div>
+</sc-if>
+<div style="flex: 1"></div>
+<a class="nav" href="Settings.dc.html" style=""><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.8826 3.31L9.6447 5.26C9.5876 5.73 9.3203 6.14 8.9222 6.37L8.7712 6.46C8.3732 6.7 7.8905 6.73 7.467 6.55L5.6993 5.78C5.0174 5.49 4.228 5.76 3.8579 6.41L3.1967 7.59C2.8267 8.24 2.9918 9.07 3.5819 9.53L5.1117 10.71C5.4781 11 5.6935 11.44 5.6935 11.91V12.09C5.6935 12.56 5.4781 13 5.1117 13.29L3.5819 14.47C2.9918 14.93 2.8267 15.76 3.1967 16.41L3.8579 17.59C4.228 18.24 5.0174 18.51 5.6993 18.22L7.467 17.45C7.8905 17.27 8.3732 17.3 8.7712 17.54L8.9222 17.63C9.3203 17.86 9.5876 18.27 9.6447 18.74L9.8826 20.69C9.9744 21.44 10.5987 22 11.3388 22H12.6612C13.4013 22 14.0256 21.44 14.1173 20.69L14.3554 18.74C14.4124 18.27 14.6798 17.86 15.0778 17.63L15.2287 17.54C15.6268 17.3 16.1095 17.27 16.5329 17.45L18.3007 18.22C18.9826 18.51 19.772 18.24 20.1421 17.59L20.8033 16.41C21.1733 15.76 21.0082 14.93 20.4181 14.47L18.8883 13.29C18.5219 13 18.3066 12.56 18.3066 12.09V11.91C18.3066 11.44 18.5219 11 18.8883 10.71L20.4181 9.53C21.0082 9.07 21.1733 8.24 20.8033 7.59L20.1421 6.41C19.772 5.76 18.9826 5.49 18.3007 5.78L16.5329 6.55C16.1095 6.73 15.6268 6.7 15.2287 6.46L15.0778 6.37C14.6798 6.14 14.4124 5.73 14.3554 5.26L14.1173 3.31C14.0256 2.56 13.4013 2 12.6612 2H11.3388C10.5987 2 9.9744 2.56 9.8826 3.31ZM12 9.5C13.3807 9.5 14.5 10.6193 14.5 12C14.5 13.3807 13.3807 14.5 12 14.5C10.6193 14.5 9.5 13.3807 9.5 12C9.5 10.6193 10.6193 9.5 12 9.5Z"/></svg>Settings</a>
+</nav>
+<div style="flex: 999 1 560px; min-width: 0; display: flex; flex-direction: column; padding: 0 16px 0 0">
+<header style="display: flex; align-items: center; justify-content: center; padding: 8px">
+<label class="search"><span style="display: inline-flex"><svg width="17" height="17" viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 10C17 13.866 13.866 17 10 17C6.13401 17 3 13.866 3 10C3 6.13401 6.13401 3 10 3C13.866 3 17 6.13401 17 10ZM15 15L21 21"/></svg></span><span class="sr">Search</span><input type="search" placeholder="Search tasks, clients and projects"><kbd>Ctrl K</kbd></label>
+</header>
+<main class="card" style="flex: 1">
+<div style="padding: 0 40px 48px">
+<h1 style="margin: 32px 0 0; font-size: 30px; font-weight: 600; letter-spacing: -0.02em">Timer</h1>
+<p style="margin: 8px 0 0; font-size: 17px; color: #62626b">Track your time and link it to a task.</p>
+
+<section aria-label="Running timer" style="margin-top: 28px; display: flex; align-items: center; gap: 16px; flex-wrap: wrap; padding: 16px 16px 16px 20px; border: 1px solid #ebebee; border-radius: 12px; background: #ffffff">
+<span aria-hidden="true" style="width: 10px; height: 10px; border-radius: 9999px; background: #5b5bd6; box-shadow: 0 0 0 4px rgb(91 91 214 / 16%)"></span>
+<div style="flex: 1 1 280px; min-width: 0">
+<label class="sr" for="doing">What are you working on?</label>
+<input id="doing" value="Replay events in daily batches" style="width: 100%; border: 0; outline: 0; font: inherit; font-size: 18px; font-weight: 500; color: #18181b; background: none; padding: 0">
+<div style="margin-top: 6px; display: flex; gap: 10px; align-items: center; font-size: 14px; color: #62626b"><span class="mono">DAT-145</span>Backfill Snowflake events for Q3<span aria-hidden="true">·</span><span style="display: inline-flex; align-items: center; gap: 6px"><span class="dot" style="background: #5b5bd6"></span>Development</span></div>
+</div>
+<span class="tnum" style="font-size: 30px; font-weight: 600; letter-spacing: -0.01em">1:12:40</span>
+<button class="btn"><svg width="15" height="15" viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 3H18C19.6569 3 21 4.34315 21 6V18C21 19.6569 19.6569 21 18 21H6C4.34315 21 3 19.6569 3 18V6C3 4.34315 4.34315 3 6 3Z"/></svg>Stop timer</button>
+</section>
+
+<dl style="margin: 20px 0 0; display: flex; flex-wrap: wrap; border: 1px solid #ebebee; border-radius: 12px">
+<div style="flex: 1 1 200px; padding: 16px 20px"><dt style="font-size: 14px; color: #62626b">Today</dt><dd class="tnum" style="margin: 6px 0 0; font-size: 22px; font-weight: 600">5 h 07 min</dd></div>
+<div style="flex: 1 1 200px; padding: 16px 20px; border-left: 1px solid #ebebee"><dt style="font-size: 14px; color: #62626b">This week</dt><dd class="tnum" style="margin: 6px 0 0; font-size: 22px; font-weight: 600">26 h 45 min</dd></div>
+<div style="flex: 2 1 320px; padding: 16px 20px; border-left: 1px solid #ebebee"><dt style="font-size: 14px; color: #62626b">Task with the most hours</dt><dd style="margin: 6px 0 0; font-size: 16px; font-weight: 500; display: flex; gap: 10px; align-items: baseline"><span class="mono">DAT-145</span>Backfill Snowflake events for Q3<span class="tnum" style="margin-left: auto; color: #62626b; font-weight: 400">9 h 10</span></dd></div>
+</dl>
+
+<section style="margin-top: 36px">
+<div style="display: flex; align-items: center; gap: 12px">
+<h2 class="sec-h">Your day</h2>
+<div style="margin-left: auto; display: flex; align-items: center; gap: 4px" role="group" aria-label="Change the day">
+<button class="ib" aria-label="Previous day"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 6L9 12L15 18"/></svg></button>
+<button class="btn sec" style="height: 34px; padding: 0 12px; font-size: 14px">Today</button>
+<button class="ib" aria-label="Next day" disabled style="opacity: .4; cursor: default"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 6L15 12L9 18"/></svg></button>
+</div>
+</div>
+<div role="img" aria-label="Timeline of the day, 8:00 to 20:00, five sessions" style="margin-top: 14px; position: relative; height: 60px; border: 1px solid #ebebee; border-radius: 10px; background: repeating-linear-gradient(90deg, transparent 0, transparent calc(100% / 12 - 1px), #ebebee calc(100% / 12 - 1px), #ebebee calc(100% / 12))">
+<span title="Replay events in daily batches, 14:05 to now" style="position: absolute; top: 10px; bottom: 10px; left: 50.69%; width: 10.14%; border-radius: 6px; background: #5b5bd6"></span><span title="BigQuery cost alert over $2k a day, 12:30 to 13:40" style="position: absolute; top: 10px; bottom: 10px; left: 37.50%; width: 9.72%; border-radius: 6px; background: #3db56bd9"></span><span title="Weekly sync with finance, 11:00 to 11:45" style="position: absolute; top: 10px; bottom: 10px; left: 25.00%; width: 6.25%; border-radius: 6px; background: #e3a008d9"></span><span title="Replay events in daily batches, 09:20 to 10:50" style="position: absolute; top: 10px; bottom: 10px; left: 11.11%; width: 12.50%; border-radius: 6px; background: #5b5bd6d9"></span><span title="Invoices and email, 08:40 to 09:10" style="position: absolute; top: 10px; bottom: 10px; left: 5.56%; width: 4.17%; border-radius: 6px; background: #a1a1aad9"></span>
+<span aria-hidden="true" style="position: absolute; top: -4px; bottom: -4px; left: 60.83%; width: 2px; background: #18181b; border-radius: 2px"></span>
+</div>
+<div style="position: relative; height: 18px; margin-top: 8px"><span style="position: absolute; left: 0.00%; transform: translateX(0); font-size: 12px; color: #71717a" class="tnum">08:00</span><span style="position: absolute; left: 16.67%; transform: translateX(-50%); font-size: 12px; color: #71717a" class="tnum">10:00</span><span style="position: absolute; left: 33.33%; transform: translateX(-50%); font-size: 12px; color: #71717a" class="tnum">12:00</span><span style="position: absolute; left: 50.00%; transform: translateX(-50%); font-size: 12px; color: #71717a" class="tnum">14:00</span><span style="position: absolute; left: 66.67%; transform: translateX(-50%); font-size: 12px; color: #71717a" class="tnum">16:00</span><span style="position: absolute; left: 83.33%; transform: translateX(-50%); font-size: 12px; color: #71717a" class="tnum">18:00</span><span style="position: absolute; left: 100.00%; transform: translateX(-100%); font-size: 12px; color: #71717a" class="tnum">20:00</span></div>
+</section>
+
+<div style="display: flex; flex-wrap: wrap; gap: 32px; margin-top: 36px; align-items: flex-start">
+<section style="flex: 999 1 560px; min-width: 0">
+<div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap">
+<h2 class="sec-h" style="margin-right: auto">Sessions of the day</h2>
+<label class="search" style="max-width: 260px; height: 36px"><span style="display: inline-flex"><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 10C17 13.866 13.866 17 10 17C6.13401 17 3 13.866 3 10C3 6.13401 6.13401 3 10 3C13.866 3 17 6.13401 17 10ZM15 15L21 21"/></svg></span><span class="sr">Search a run</span><input type="search" placeholder="Search a run" style="font-size: 14px"></label>
+<button class="pill" style="height: 36px; font-size: 14px"><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2 6L22 6M6 12L18 12M10 18L14 18"/></svg>Filter</button>
+</div>
+<table class="t" style="margin-top: 12px; font-size: 15px">
+<thead><tr><th scope="col" style="width: 17%">Time</th><th scope="col" style="width: 43%">Task</th><th scope="col" style="width: 15%">Type</th><th scope="col" style="width: 10%">Origin</th><th scope="col" style="width: 9%">Duration</th><th scope="col" style="width: 6%">Resume</th></tr></thead>
+<tbody>
+<tr class="sel"><td class="tnum" style="color: #62626b">14:05 – now</td><td class="ttl"><span class="mono" style="margin-right: 10px">DAT-145</span><span>Replay events in daily batches</span></td><td><span style="display: inline-flex; align-items: center; gap: 8px; font-size: 14px; color: #62626b"><span class="dot" style="background: #5b5bd6"></span>Development</span></td><td style="font-size: 14px; color: #62626b">Resumed</td><td class="tnum" style="text-align: right; font-weight: 600; color: #4747c2">1:12:40</td><td style="text-align: right"></td></tr>
+<tr><td class="tnum" style="color: #62626b">12:30 – 13:40</td><td class="ttl"><span class="mono" style="margin-right: 10px">DAT-140</span><span>BigQuery cost alert over $2k a day</span></td><td><span style="display: inline-flex; align-items: center; gap: 8px; font-size: 14px; color: #62626b"><span class="dot" style="background: #3db56b"></span>Analysis</span></td><td style="font-size: 14px; color: #62626b">Manual</td><td class="tnum" style="text-align: right; font-weight: 400; color: #18181b">1 h 10</td><td style="text-align: right"><button class="ib" aria-label="Resume BigQuery cost alert over $2k a day"><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 6C6 5.2291 6.4431 4.5268 7.1389 4.1949C7.8347 3.8629 8.6593 3.9605 9.2585 4.4456L17.6292 11.2228C17.8638 11.4127 18 11.6983 18 12C18 12.3017 17.8638 12.5873 17.6292 12.7772L9.2585 19.5544C8.6593 20.0395 7.8347 20.1371 7.1389 19.8051C6.4431 19.4732 6 18.7709 6 18Z"/></svg></button></td></tr>
+<tr><td class="tnum" style="color: #62626b">11:00 – 11:45</td><td class="ttl"><span>Weekly sync with finance</span></td><td><span style="display: inline-flex; align-items: center; gap: 8px; font-size: 14px; color: #62626b"><span class="dot" style="background: #e3a008"></span>Meetings</span></td><td style="font-size: 14px; color: #62626b">Manual</td><td class="tnum" style="text-align: right; font-weight: 400; color: #18181b">45 min</td><td style="text-align: right"><button class="ib" aria-label="Resume Weekly sync with finance"><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 6C6 5.2291 6.4431 4.5268 7.1389 4.1949C7.8347 3.8629 8.6593 3.9605 9.2585 4.4456L17.6292 11.2228C17.8638 11.4127 18 11.6983 18 12C18 12.3017 17.8638 12.5873 17.6292 12.7772L9.2585 19.5544C8.6593 20.0395 7.8347 20.1371 7.1389 19.8051C6.4431 19.4732 6 18.7709 6 18Z"/></svg></button></td></tr>
+<tr><td class="tnum" style="color: #62626b">09:20 – 10:50</td><td class="ttl"><span class="mono" style="margin-right: 10px">DAT-145</span><span>Replay events in daily batches</span></td><td><span style="display: inline-flex; align-items: center; gap: 8px; font-size: 14px; color: #62626b"><span class="dot" style="background: #5b5bd6"></span>Development</span></td><td style="font-size: 14px; color: #62626b">Manual</td><td class="tnum" style="text-align: right; font-weight: 400; color: #18181b">1 h 30</td><td style="text-align: right"><button class="ib" aria-label="Resume Replay events in daily batches"><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 6C6 5.2291 6.4431 4.5268 7.1389 4.1949C7.8347 3.8629 8.6593 3.9605 9.2585 4.4456L17.6292 11.2228C17.8638 11.4127 18 11.6983 18 12C18 12.3017 17.8638 12.5873 17.6292 12.7772L9.2585 19.5544C8.6593 20.0395 7.8347 20.1371 7.1389 19.8051C6.4431 19.4732 6 18.7709 6 18Z"/></svg></button></td></tr>
+<tr><td class="tnum" style="color: #62626b">08:40 – 09:10</td><td class="ttl"><span>Invoices and email</span></td><td><span style="display: inline-flex; align-items: center; gap: 8px; font-size: 14px; color: #62626b"><span class="dot" style="background: #a1a1aa"></span>Admin</span></td><td style="font-size: 14px; color: #62626b">Manual</td><td class="tnum" style="text-align: right; font-weight: 400; color: #18181b">30 min</td><td style="text-align: right"><button class="ib" aria-label="Resume Invoices and email"><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 6C6 5.2291 6.4431 4.5268 7.1389 4.1949C7.8347 3.8629 8.6593 3.9605 9.2585 4.4456L17.6292 11.2228C17.8638 11.4127 18 11.6983 18 12C18 12.3017 17.8638 12.5873 17.6292 12.7772L9.2585 19.5544C8.6593 20.0395 7.8347 20.1371 7.1389 19.8051C6.4431 19.4732 6 18.7709 6 18Z"/></svg></button></td></tr>
+</tbody></table>
+<p style="margin: 14px 0 0 16px; font-size: 14px; color: #62626b" class="tnum">Total logged: 5 h 07 min</p>
+</section>
+<section style="flex: 1 1 280px; min-width: 0">
+<h2 class="sec-h">Time by type</h2>
+<p class="sec-p">Today</p>
+<ul style="list-style: none; margin: 18px 0 0; padding: 0; display: flex; flex-direction: column; gap: 18px">
+<li><div style="display: flex; align-items: center; gap: 8px; font-size: 15px"><span class="dot" style="background: #5b5bd6"></span>Development<span class="tnum" style="margin-left: auto; color: #62626b">2 h 42</span></div><div aria-hidden="true" style="margin-top: 8px; height: 6px; border-radius: 9999px; background: #ececef; overflow: hidden"><span style="display: block; width: 51%; height: 100%; background: #5b5bd6"></span></div></li>
+<li><div style="display: flex; align-items: center; gap: 8px; font-size: 15px"><span class="dot" style="background: #3db56b"></span>Analysis<span class="tnum" style="margin-left: auto; color: #62626b">1 h 10</span></div><div aria-hidden="true" style="margin-top: 8px; height: 6px; border-radius: 9999px; background: #ececef; overflow: hidden"><span style="display: block; width: 22%; height: 100%; background: #3db56b"></span></div></li>
+<li><div style="display: flex; align-items: center; gap: 8px; font-size: 15px"><span class="dot" style="background: #e3a008"></span>Meetings<span class="tnum" style="margin-left: auto; color: #62626b">45 min</span></div><div aria-hidden="true" style="margin-top: 8px; height: 6px; border-radius: 9999px; background: #ececef; overflow: hidden"><span style="display: block; width: 14%; height: 100%; background: #e3a008"></span></div></li>
+<li><div style="display: flex; align-items: center; gap: 8px; font-size: 15px"><span class="dot" style="background: #a1a1aa"></span>Admin<span class="tnum" style="margin-left: auto; color: #62626b">30 min</span></div><div aria-hidden="true" style="margin-top: 8px; height: 6px; border-radius: 9999px; background: #ececef; overflow: hidden"><span style="display: block; width: 9%; height: 100%; background: #a1a1aa"></span></div></li>
+</ul>
+</section>
+</div>
+</div>
+</main>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1052}}'>
+class Component extends DCLogic {
+constructor(props) { super(props); this.state = { finOpen: true, projOpen: false, tab: 'profile', theme: 'light' }; }
+renderVals() {
+const s = this.state;
+const v = {
+finOpen: s.finOpen, projOpen: s.projOpen,
+finRotate: s.finOpen ? 'rotate(0deg)' : 'rotate(-90deg)',
+toggleFin: () => this.setState({ finOpen: !s.finOpen }),
+toggleProj: () => this.setState({ projOpen: !s.projOpen }),
+};
+["profile","appearance","states","types","categories","apps","currencies"].forEach((t) => {
+v['is_' + t] = s.tab === t;
+v['cls_' + t] = s.tab === t ? 'snav on' : 'snav';
+v['cur_' + t] = s.tab === t ? 'page' : 'false';
+v['pick_' + t] = () => this.setState({ tab: t });
+});
+['light', 'dark', 'system'].forEach((t) => {
+v['th_' + t] = s.theme === t ? 'true' : 'false';
+v['setTh_' + t] = () => this.setState({ theme: t });
+});
+return v;
+}
+}
+</script>
+</body>
+</html>

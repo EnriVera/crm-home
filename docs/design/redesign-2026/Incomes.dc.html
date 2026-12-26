@@ -1,0 +1,184 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Incomes</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#f1f1f3}
+a{color:#18181b}a:hover{color:#4747c2}
+:focus-visible{outline:2px solid #5b5bd6;outline-offset:2px}
+::selection{background:#dcdcfa}
+.mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:14px;color:#62626b;font-variant-numeric:tabular-nums}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.t{width:100%;border-collapse:separate;border-spacing:0;overflow:clip;font-size:16px;table-layout:fixed}
+.t thead th{height:0;padding:0;border:0;font-size:0;line-height:0;overflow:hidden}
+.t td{height:56px;padding:0 10px;border-bottom:1px solid #ebebee;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.t td:first-child{padding-left:16px}
+.t tbody tr:hover td{background:#f4f4f6}
+.t tbody tr.sel td{background:#efeff2}
+.t .ttl a{color:#18181b;text-decoration:none}
+.grp{display:flex;align-items:center;gap:12px;width:100%;height:46px;padding:0 16px;border:1px solid #ebebee;border-radius:5px;background:#f7f7f8;font:inherit;font-size:16px;font-weight:500;color:#18181b;cursor:pointer}
+.grp:hover{background:#f4f4f6}
+.tab{display:inline-flex;align-items:center;gap:10px;height:48px;border:0;background:none;font:inherit;font-size:17px;color:#62626b;cursor:pointer;white-space:nowrap}
+.tab:hover{color:#18181b}.tab.on{color:#18181b;font-weight:500;box-shadow:inset 0 -2px 0 #18181b}
+.pill{display:inline-flex;align-items:center;gap:10px;height:40px;padding:0 14px;border:1px solid #e2e2e6;border-radius:5px;background:#ffffff;font:inherit;font-size:16px;font-weight:500;color:#18181b;cursor:pointer}
+.pill:hover{background:#f4f4f6}
+.ghost{display:inline-flex;align-items:center;gap:12px;height:44px;padding:0 16px;border:0;border-radius:5px;background:none;font:inherit;font-size:16px;color:#62626b;cursor:pointer}
+.ghost:hover{background:#f4f4f6;color:#18181b}
+.nav{display:flex;align-items:center;gap:12px;width:100%;height:36px;padding:0 10px;box-sizing:border-box;border:0;border-radius:5px;background:none;font:inherit;font-size:14px;color:#62626b;text-decoration:none;cursor:pointer}
+.nav:hover{background:#e7e7ea;color:#18181b}.nav.on{background:#e4e4e8;color:#18181b;font-weight:500}
+.proj{display:flex;align-items:center;gap:10px;width:100%;padding:8px;border:1px solid #ebebee;border-radius:5px;background:#ffffff;font:inherit;color:#18181b;cursor:pointer}
+.proj:hover{border-color:#e2e2e6}
+.opt{display:flex;align-items:center;gap:10px;width:100%;height:36px;padding:0 8px;border:0;border-radius:5px;background:none;font:inherit;font-size:14px;color:#18181b;cursor:pointer}
+.opt:hover{background:#f4f4f6}.dot{width:8px;height:8px;border-radius:9999px;flex:none}
+.ib{width:36px;height:36px;display:inline-flex;align-items:center;justify-content:center;border:0;background:none;border-radius:5px;color:#62626b;cursor:pointer}
+.ib:hover{background:#f4f4f6;color:#18181b}
+.prop{display:grid;grid-template-columns:142px minmax(0,1fr);align-items:center;min-height:40px}
+.val{display:inline-flex;align-items:center;gap:10px;padding:5px 8px;margin-left:-8px;border:0;border-radius:5px;background:none;font:inherit;color:#18181b;cursor:pointer}
+.val:hover{background:#f4f4f6}
+.h3{margin:0;font-size:17px;font-weight:600}
+.sub{display:flex;align-items:center;gap:14px;min-height:46px;padding:0 10px;border-bottom:1px solid #ebebee}
+.sub input{width:20px;height:20px;margin:0;accent-color:#18181b}
+@media (max-width:900px){.side{display:none}.panel{width:100%!important;border-radius:0!important}}
+.search{display:flex;align-items:center;gap:10px;width:100%;max-width:560px;height:40px;padding:0 8px 0 14px;box-sizing:border-box;border:1px solid #e2e2e6;border-radius:5px;background:#ffffff;color:#71717a}
+.search:focus-within{border-color:#5b5bd6}
+.search input{flex:1;min-width:0;border:0;outline:0;background:none;font:inherit;font-size:15px;color:#18181b}
+.search input::placeholder,.field::placeholder{color:#71717a}
+kbd{font-family:inherit;font-size:12px;color:#62626b;border:1px solid #e2e2e6;border-radius:5px;padding:2px 6px;background:#f7f7f8}
+.card{position:relative;overflow:hidden;background:#ffffff;border:1px solid #ebebee;border-bottom:0;border-radius:16px 16px 0 0}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:40px;padding:0 16px;border:0;border-radius:5px;background:#18181b;color:#fff;font:inherit;font-size:15px;font-weight:500;cursor:pointer}
+.btn:hover{background:#2e2e33}.btn.sec{background:#ffffff;color:#18181b;border:1px solid #e2e2e6}.btn.sec:hover{background:#f4f4f6}
+.field{width:100%;box-sizing:border-box;height:42px;padding:0 12px;border:1px solid #e2e2e6;border-radius:5px;background:#ffffff;font:inherit;font-size:15px;color:#18181b}
+.field:focus{outline:0;border-color:#5b5bd6;box-shadow:0 0 0 3px rgb(91 91 214 / 15%)}.field[readonly]{background:#f7f7f8;color:#62626b}
+.lbl{display:block;font-size:14px;font-weight:500;margin-bottom:8px}.hint{margin:8px 0 0;font-size:13px;color:#62626b}
+.snav{display:flex;align-items:center;gap:10px;width:100%;height:38px;padding:0 10px;border:0;border-radius:5px;background:none;font:inherit;font-size:15px;color:#62626b;cursor:pointer;text-align:left}
+.snav:hover{background:#f4f4f6;color:#18181b}.snav.on{background:#efeff2;color:#18181b;font-weight:500}
+.seg{display:inline-flex;padding:3px;border-radius:5px;background:#f4f4f6;border:1px solid #ebebee}
+.seg button{display:inline-flex;align-items:center;gap:8px;height:34px;padding:0 14px;border:0;border-radius:3px;background:none;font:inherit;font-size:14px;color:#62626b;cursor:pointer}
+.seg button[aria-pressed="true"]{background:#ffffff;color:#18181b;font-weight:500;box-shadow:0 1px 2px rgb(0 0 0 / 8%)}
+.row{display:flex;align-items:center;gap:14px;min-height:56px;padding:0 16px;border-bottom:1px solid #ebebee}
+.row:last-child{border-bottom:0}.row:hover{background:#f4f4f6}
+.box{border:1px solid #ebebee;border-radius:12px;overflow:hidden}
+.sec-h{margin:0;font-size:17px;font-weight:600}.sec-p{margin:4px 0 0;font-size:14px;color:#62626b}
+.tnum{font-variant-numeric:tabular-nums}
+.bar{position:relative;display:block;border-radius:4px 4px 0 0;cursor:default}
+.bar::before{content:"";position:absolute;inset:-6px -4px 0}
+.bar:hover::after{content:attr(data-tip);position:absolute;bottom:calc(100% + 8px);left:50%;transform:translateX(-50%);white-space:nowrap;background:#18181b;color:#fff;font-size:12px;font-weight:500;padding:5px 8px;border-radius:5px;z-index:3;pointer-events:none}
+.bar:hover{filter:brightness(.92)}
+.legend{display:flex;gap:16px;font-size:13px;color:#62626b}.legend span{display:inline-flex;align-items:center;gap:6px}
+.sw{width:10px;height:10px;border-radius:3px;display:inline-block}
+</style>
+</helmet>
+<div style="display: flex; flex-wrap: wrap; min-height: 1340px; font-family: 'Inter', ui-sans-serif, system-ui, sans-serif; color: #18181b; background: #f1f1f3">
+<nav class="side" aria-label="Main navigation" style="flex: 0 0 248px; padding: 16px 12px; box-sizing: border-box; display: flex; flex-direction: column; gap: 2px">
+<div style="position: relative; margin-bottom: 14px">
+<button class="proj" aria-haspopup="listbox" aria-expanded="{{projOpen}}" onClick="{{toggleProj}}">
+<span aria-hidden="true" style="width: 28px; height: 28px; flex: none; border-radius: 7px; background: #ececfb; border: 1px solid #dcdcf5; color: #4b4b8f; display: inline-flex; align-items: center; justify-content: center"><svg width="15" height="15" viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 3L3 19C3 20.1046 3.8954 21 5 21L21 21M7 7L16 7M7 12L13 12M7 17L19 17"/></svg></span>
+<span style="flex: 1; min-width: 0; text-align: left"><span style="display: block; font-size: 14px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">Q4 data platform</span><span style="display: block; font-size: 12px; color: #62626b">Switch project</span></span>
+<span style="color: #62626b; display: inline-flex"><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 9L12 4L17 9M7 15L12 20L17 15"/></svg></span>
+</button>
+<sc-if value="{{projOpen}}" hint-placeholder-val="{{ false }}">
+<div role="listbox" aria-label="Projects" style="position: absolute; z-index: 5; top: calc(100% + 6px); left: 0; right: 0; background: #ffffff; border: 1px solid #ebebee; border-radius: 12px; box-shadow: 0 8px 28px rgb(0 0 0 / 12%); padding: 6px">
+<div style="padding: 6px 8px 8px"><input aria-label="Find a project" placeholder="Find a project" style="width: 100%; box-sizing: border-box; height: 32px; border: 1px solid #e2e2e6; border-radius: 5px; padding: 0 10px; font: inherit; font-size: 13px"></div>
+<button role="option" aria-selected="true" class="opt"><span class="dot" style="background: #5b5bd6"></span>Q4 data platform<span style="margin-left: auto; color: #18181b; display: inline-flex"><svg width="15" height="15" viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 12L9.66667 17L19 7"/></svg></span></button>
+<button role="option" aria-selected="false" class="opt"><span class="dot" style="background: #e8772e"></span>Mobile SDK v3</button>
+<button role="option" aria-selected="false" class="opt"><span class="dot" style="background: #3db56b"></span>Billing migration</button>
+<div style="height: 1px; background: #ebebee; margin: 6px 0"></div>
+<button class="opt" style="color: #62626b"><svg width="15" height="15" viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 12H19M11.995 19.005V5.005"/></svg>New project</button>
+</div>
+</sc-if>
+</div>
+<a class="nav" href="Dashboard.dc.html" style=""><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 3H9C9.55228 3 10 3.44772 10 4V11C10 11.55228 9.55228 12 9 12H4C3.44772 12 3 11.55228 3 11V4C3 3.44772 3.44772 3 4 3ZM4 16H9C9.55228 16 10 16.44772 10 17V20C10 20.55228 9.55228 21 9 21H4C3.44772 21 3 20.55228 3 20V17C3 16.44772 3.44772 16 4 16ZM15 3H20C20.55228 3 21 3.44772 21 4V7C21 7.55228 20.55228 8 20 8H15C14.44772 8 14 7.55228 14 7V4C14 3.44772 14.44772 3 15 3ZM15 12H20C20.55228 12 21 12.44772 21 13V20C21 20.55228 20.55228 21 20 21H15C14.44772 21 14 20.55228 14 20V13C14 12.44772 14.44772 12 15 12Z"/></svg>Dashboard</a>
+<a class="nav" href="Main.dc.html" style=""><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"><path d="M6 3H18C19.6569 3 21 4.34315 21 6V18C21 19.6569 19.6569 21 18 21H6C4.34315 21 3 19.6569 3 18V6C3 4.34315 4.34315 3 6 3Z"/><path d="M8 12L10.6667 15L16 9"/></g></svg>Tasks</a>
+<a class="nav" href="Timer.dc.html" style=""><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6C16.4183 6 20 9.5817 20 14C20 18.4183 16.4183 22 12 22C7.5817 22 4 18.4183 4 14C4 9.5817 7.5817 6 12 6ZM9 2L15 2M12 2L12 6M12 14L12 10M17.6569 8.3431L19 7"/></svg>Timer</a>
+<a class="nav" href="#" style=""><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 13H10C13.3137 13 16 15.6863 16 19V20C16 20.5523 15.5523 21 15 21H3C2.44772 21 2 20.5523 2 20V19C2 15.6863 4.68629 13 8 13ZM9 3C10.6569 3 12 4.34315 12 6C12 7.65685 10.6569 9 9 9C7.34315 9 6 7.65685 6 6C6 4.34315 7.34315 3 9 3ZM16 3C17.6569 3 19 4.34315 19 6C19 7.65685 17.6569 9 16 9M18.3333 13.4713C20.554 14.409 22 16.589 22 19V20C22 20.5523 21.5523 21 21 21"/></svg>Clients</a>
+<button class="nav" aria-expanded="{{finOpen}}" onClick="{{toggleFin}}" style="margin-top: 2px"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 3L15 3C16.6569 3 18 4.3431 18 6L18 7C19.6569 7 21 8.3431 21 10L21 18C21 19.6569 19.6569 21 18 21L6 21C4.3431 21 3 19.6569 3 18L3 5C3 3.8954 3.8954 3 5 3ZM3 5C3 6.1046 3.8954 7 5 7L18 7M21 12L18 12C16.8954 12 16 12.8954 16 14C16 15.1046 16.8954 16 18 16L21 16"/></svg><span style="flex: 1; text-align: left">Finance</span><span style="display: inline-flex; color: #71717a; transform: {{finRotate}}; transition: transform 150ms cubic-bezier(0.23, 1, 0.32, 1)"><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 9L12 15L18 9"/></svg></span></button>
+<sc-if value="{{finOpen}}" hint-placeholder-val="{{ true }}">
+<div style="display: flex; flex-direction: column; gap: 2px">
+<a class="nav on" href="Incomes.dc.html" aria-current="page" style="padding-left: 40px">Incomes</a>
+<a class="nav" href="#" style="padding-left: 40px">Expenses</a>
+<a class="nav" href="#" style="padding-left: 40px">Transfers</a>
+</div>
+</sc-if>
+<div style="flex: 1"></div>
+<a class="nav" href="Settings.dc.html" style=""><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.8826 3.31L9.6447 5.26C9.5876 5.73 9.3203 6.14 8.9222 6.37L8.7712 6.46C8.3732 6.7 7.8905 6.73 7.467 6.55L5.6993 5.78C5.0174 5.49 4.228 5.76 3.8579 6.41L3.1967 7.59C2.8267 8.24 2.9918 9.07 3.5819 9.53L5.1117 10.71C5.4781 11 5.6935 11.44 5.6935 11.91V12.09C5.6935 12.56 5.4781 13 5.1117 13.29L3.5819 14.47C2.9918 14.93 2.8267 15.76 3.1967 16.41L3.8579 17.59C4.228 18.24 5.0174 18.51 5.6993 18.22L7.467 17.45C7.8905 17.27 8.3732 17.3 8.7712 17.54L8.9222 17.63C9.3203 17.86 9.5876 18.27 9.6447 18.74L9.8826 20.69C9.9744 21.44 10.5987 22 11.3388 22H12.6612C13.4013 22 14.0256 21.44 14.1173 20.69L14.3554 18.74C14.4124 18.27 14.6798 17.86 15.0778 17.63L15.2287 17.54C15.6268 17.3 16.1095 17.27 16.5329 17.45L18.3007 18.22C18.9826 18.51 19.772 18.24 20.1421 17.59L20.8033 16.41C21.1733 15.76 21.0082 14.93 20.4181 14.47L18.8883 13.29C18.5219 13 18.3066 12.56 18.3066 12.09V11.91C18.3066 11.44 18.5219 11 18.8883 10.71L20.4181 9.53C21.0082 9.07 21.1733 8.24 20.8033 7.59L20.1421 6.41C19.772 5.76 18.9826 5.49 18.3007 5.78L16.5329 6.55C16.1095 6.73 15.6268 6.7 15.2287 6.46L15.0778 6.37C14.6798 6.14 14.4124 5.73 14.3554 5.26L14.1173 3.31C14.0256 2.56 13.4013 2 12.6612 2H11.3388C10.5987 2 9.9744 2.56 9.8826 3.31ZM12 9.5C13.3807 9.5 14.5 10.6193 14.5 12C14.5 13.3807 13.3807 14.5 12 14.5C10.6193 14.5 9.5 13.3807 9.5 12C9.5 10.6193 10.6193 9.5 12 9.5Z"/></svg>Settings</a>
+</nav>
+<div style="flex: 999 1 560px; min-width: 0; display: flex; flex-direction: column; padding: 0 16px 0 0">
+<header style="display: flex; align-items: center; justify-content: center; padding: 8px">
+<label class="search"><span style="display: inline-flex"><svg width="17" height="17" viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 10C17 13.866 13.866 17 10 17C6.13401 17 3 13.866 3 10C3 6.13401 6.13401 3 10 3C13.866 3 17 6.13401 17 10ZM15 15L21 21"/></svg></span><span class="sr">Search</span><input type="search" placeholder="Search tasks, clients and projects"><kbd>Ctrl K</kbd></label>
+</header>
+<main class="card" style="flex: 1">
+<div style="padding: 0 40px 48px">
+<div style="display: flex; align-items: flex-end; gap: 16px; flex-wrap: wrap; margin-top: 32px"><div style="flex: 1; min-width: 240px"><h1 style="margin: 0; font-size: 30px; font-weight: 600; letter-spacing: -0.02em">Incomes</h1><p style="margin: 8px 0 0; font-size: 17px; color: #62626b">Payments and billing of your studio.</p></div><button class="btn"><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 12H19M11.995 19.005V5.005"/></svg>New income</button></div>
+<dl style="margin: 24px 0 0; display: flex; flex-wrap: wrap; border: 1px solid #ebebee; border-radius: 12px"><div style="flex: 1 1 200px; padding: 16px 20px;"><dt style="font-size: 14px; color: #62626b">Income this month</dt><dd class="tnum" style="margin: 6px 0 0; font-size: 22px; font-weight: 600">$5,600</dd><dd style="margin: 4px 0 0; font-size: 13px; color: #62626b">2 entries</dd></div><div style="flex: 1 1 200px; padding: 16px 20px; border-left: 1px solid #ebebee"><dt style="font-size: 14px; color: #62626b">Average ticket</dt><dd class="tnum" style="margin: 6px 0 0; font-size: 22px; font-weight: 600">$2,267</dd><dd style="margin: 4px 0 0; font-size: 13px; color: #62626b">Across your last 9 incomes</dd></div><div style="flex: 1 1 200px; padding: 16px 20px; border-left: 1px solid #ebebee"><dt style="font-size: 14px; color: #62626b">Last income</dt><dd class="tnum" style="margin: 6px 0 0; font-size: 22px; font-weight: 600">$3,200</dd><dd style="margin: 4px 0 0; font-size: 13px; color: #62626b">Nov 2 · Northwind Data</dd></div></dl>
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 360px), 1fr)); gap: 20px; margin-top: 20px">
+<section class="box" style="padding: 20px 24px 22px; min-width: 0">
+<div style="display: flex; align-items: flex-start; gap: 12px; flex-wrap: wrap"><div style="flex: 1; min-width: 180px"><h2 class="sec-h">Income by month</h2><p class="sec-p">Last six months, USD. November so far.</p></div></div>
+<div style="position: relative; margin: 18px 0 0 30px"><div aria-hidden="true" style="position: absolute; left: 0; right: 0; top: 0; height: 150px"><div style="position: absolute; left: 0; right: 0; bottom: 0%; border-top: 1px solid #e2e2e6"><span class="tnum" style="position: absolute; left: 0; top: -9px; transform: translateX(-100%); padding-right: 8px; font-size: 12px; color: #71717a">0</span></div><div style="position: absolute; left: 0; right: 0; bottom: 33.33333333333333%; border-top: 1px dashed #ebebee"><span class="tnum" style="position: absolute; left: 0; top: -9px; transform: translateX(-100%); padding-right: 8px; font-size: 12px; color: #71717a">5k</span></div><div style="position: absolute; left: 0; right: 0; bottom: 66.66666666666666%; border-top: 1px dashed #ebebee"><span class="tnum" style="position: absolute; left: 0; top: -9px; transform: translateX(-100%); padding-right: 8px; font-size: 12px; color: #71717a">10k</span></div><div style="position: absolute; left: 0; right: 0; bottom: 100%; border-top: 1px dashed #ebebee"><span class="tnum" style="position: absolute; left: 0; top: -9px; transform: translateX(-100%); padding-right: 8px; font-size: 12px; color: #71717a">15k</span></div></div><div style="position: relative; display: flex"><div style="flex: 1; display: flex; flex-direction: column; align-items: center"><div style="height: 150px; display: flex; align-items: flex-end"><span class="bar" data-tip="Jun: $11,200" style="width: 22px; height: 112px; background: #257de0"></span></div><span style="margin-top: 8px; font-size: 13px; color: #62626b">Jun</span></div><div style="flex: 1; display: flex; flex-direction: column; align-items: center"><div style="height: 150px; display: flex; align-items: flex-end"><span class="bar" data-tip="Jul: $12,900" style="width: 22px; height: 129px; background: #257de0"></span></div><span style="margin-top: 8px; font-size: 13px; color: #62626b">Jul</span></div><div style="flex: 1; display: flex; flex-direction: column; align-items: center"><div style="height: 150px; display: flex; align-items: flex-end"><span class="bar" data-tip="Aug: $9,800" style="width: 22px; height: 98px; background: #257de0"></span></div><span style="margin-top: 8px; font-size: 13px; color: #62626b">Aug</span></div><div style="flex: 1; display: flex; flex-direction: column; align-items: center"><div style="height: 150px; display: flex; align-items: flex-end"><span class="bar" data-tip="Sep: $13,600" style="width: 22px; height: 136px; background: #257de0"></span></div><span style="margin-top: 8px; font-size: 13px; color: #62626b">Sep</span></div><div style="flex: 1; display: flex; flex-direction: column; align-items: center"><div style="height: 150px; display: flex; align-items: flex-end"><span class="bar" data-tip="Oct: $14,800" style="width: 22px; height: 148px; background: #257de0"></span></div><span style="margin-top: 8px; font-size: 13px; color: #62626b">Oct</span></div><div style="flex: 1; display: flex; flex-direction: column; align-items: center"><div style="height: 150px; display: flex; align-items: flex-end"><span class="bar" data-tip="Nov: $5,600" style="width: 22px; height: 56px; background: #257de0"></span></div><span style="margin-top: 8px; font-size: 13px; color: #18181b">Nov</span></div></div></div>
+</section>
+<section class="box" style="padding: 20px 24px 22px; min-width: 0">
+<div style="display: flex; align-items: flex-start; gap: 12px; flex-wrap: wrap"><div style="flex: 1; min-width: 180px"><h2 class="sec-h">By client</h2><p class="sec-p">October, USD.</p></div></div>
+<ul style="list-style: none; margin: 16px 0 0; padding: 0; display: flex; flex-direction: column; gap: 14px"><li><div style="display: flex; font-size: 15px"><span>Northwind Data</span><span class="tnum" style="margin-left: auto; color: #62626b">$8,000</span></div><div aria-hidden="true" style="margin-top: 6px; height: 6px; border-radius: 9999px; background: #ececef; overflow: hidden"><span style="display: block; width: 100%; height: 100%; background: #257de0"></span></div></li><li><div style="display: flex; font-size: 15px"><span>Atlas Retail</span><span class="tnum" style="margin-left: auto; color: #62626b">$3,600</span></div><div aria-hidden="true" style="margin-top: 6px; height: 6px; border-radius: 9999px; background: #ececef; overflow: hidden"><span style="display: block; width: 45%; height: 100%; background: #257de0"></span></div></li><li><div style="display: flex; font-size: 15px"><span>Kite Labs</span><span class="tnum" style="margin-left: auto; color: #62626b">$1,820</span></div><div aria-hidden="true" style="margin-top: 6px; height: 6px; border-radius: 9999px; background: #ececef; overflow: hidden"><span style="display: block; width: 22.75%; height: 100%; background: #257de0"></span></div></li><li><div style="display: flex; font-size: 15px"><span>Lumen Health</span><span class="tnum" style="margin-left: auto; color: #62626b">$1,200</span></div><div aria-hidden="true" style="margin-top: 6px; height: 6px; border-radius: 9999px; background: #ececef; overflow: hidden"><span style="display: block; width: 15%; height: 100%; background: #257de0"></span></div></li><li><div style="display: flex; font-size: 15px"><span>No client</span><span class="tnum" style="margin-left: auto; color: #62626b">$180</span></div><div aria-hidden="true" style="margin-top: 6px; height: 6px; border-radius: 9999px; background: #ececef; overflow: hidden"><span style="display: block; width: 2.25%; height: 100%; background: #257de0"></span></div></li></ul>
+</section>
+</div>
+<div style="display: flex; gap: 10px; flex-wrap: wrap; margin-top: 32px; align-items: center">
+<label class="search" style="max-width: 320px; height: 38px"><span style="display: inline-flex"><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 10C17 13.866 13.866 17 10 17C6.13401 17 3 13.866 3 10C3 6.13401 6.13401 3 10 3C13.866 3 17 6.13401 17 10ZM15 15L21 21"/></svg></span><span class="sr">Search incomes</span><input type="search" placeholder="Search incomes" style="font-size: 14px"></label>
+<button class="pill" style="height: 38px; font-size: 14px"><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 12H19M11.995 19.005V5.005"/></svg>Client</button>
+<button class="pill" style="height: 38px; font-size: 14px"><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 12H19M11.995 19.005V5.005"/></svg>Account</button>
+<button class="pill" style="height: 38px; font-size: 14px"><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 12H19M11.995 19.005V5.005"/></svg>Category</button>
+<button class="pill" style="height: 38px; font-size: 14px; margin-left: auto"><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 5H18C19.6569 5 21 6.34315 21 8V18C21 19.6569 19.6569 21 18 21H6C4.34315 21 3 19.6569 3 18V8C3 6.34315 4.34315 5 6 5ZM7 11H17M8 3V7M16 3V7"/></svg>Last 30 days</button>
+</div>
+<table class="t" style="margin-top: 12px; font-size: 15px">
+<thead><tr><th scope="col" style="width: 10%">Date</th><th scope="col" style="width: 36%">Concept</th><th scope="col" style="width: 17%">Client</th><th scope="col" style="width: 12%">Category</th><th scope="col" style="width: 13%">Account</th><th scope="col" style="width: 12%">Amount</th></tr></thead>
+<tbody>
+<tr><td style="color: #62626b">Nov 2</td><td style="font-weight: 500">Invoice #1046 · Data platform retainer</td><td style="color: #18181b">Northwind Data</td><td><span style="display: inline-flex; align-items: center; height: 24px; padding: 0 9px; border-radius: 5px; border: 1px solid #e2e2e6; font-size: 13px; font-weight: 500">Retainer</span></td><td><span style="display: inline-flex; align-items: center; gap: 8px; font-size: 14px; color: #62626b"><span class="dot" style="background: #257de0"></span>Mercury</span></td><td class="tnum" style="text-align: right; font-weight: 500">$3,200</td></tr>
+<tr><td style="color: #62626b">Nov 1</td><td style="font-weight: 500">Invoice #1045 · Churn dashboard v2</td><td style="color: #18181b">Lumen Health</td><td><span style="display: inline-flex; align-items: center; height: 24px; padding: 0 9px; border-radius: 5px; border: 1px solid #e2e2e6; font-size: 13px; font-weight: 500">Project</span></td><td><span style="display: inline-flex; align-items: center; gap: 8px; font-size: 14px; color: #62626b"><span class="dot" style="background: #257de0"></span>Mercury</span></td><td class="tnum" style="text-align: right; font-weight: 500">$2,400</td></tr>
+<tr><td style="color: #62626b">Oct 30</td><td style="font-weight: 500">Invoice #1044 · Metrics layer, phase 1</td><td style="color: #18181b">Northwind Data</td><td><span style="display: inline-flex; align-items: center; height: 24px; padding: 0 9px; border-radius: 5px; border: 1px solid #e2e2e6; font-size: 13px; font-weight: 500">Project</span></td><td><span style="display: inline-flex; align-items: center; gap: 8px; font-size: 14px; color: #62626b"><span class="dot" style="background: #257de0"></span>Mercury</span></td><td class="tnum" style="text-align: right; font-weight: 500">$4,800</td></tr>
+<tr><td style="color: #62626b">Oct 28</td><td style="font-weight: 500">Workshop: dbt for analysts</td><td style="color: #18181b">Atlas Retail</td><td><span style="display: inline-flex; align-items: center; height: 24px; padding: 0 9px; border-radius: 5px; border: 1px solid #e2e2e6; font-size: 13px; font-weight: 500">Training</span></td><td><span style="display: inline-flex; align-items: center; gap: 8px; font-size: 14px; color: #62626b"><span class="dot" style="background: #00b894"></span>Wise</span></td><td class="tnum" style="text-align: right; font-weight: 500">$1,500</td></tr>
+<tr><td style="color: #62626b">Oct 25</td><td style="font-weight: 500">Invoice #1043 · Monthly support</td><td style="color: #18181b">Lumen Health</td><td><span style="display: inline-flex; align-items: center; height: 24px; padding: 0 9px; border-radius: 5px; border: 1px solid #e2e2e6; font-size: 13px; font-weight: 500">Retainer</span></td><td><span style="display: inline-flex; align-items: center; gap: 8px; font-size: 14px; color: #62626b"><span class="dot" style="background: #257de0"></span>Mercury</span></td><td class="tnum" style="text-align: right; font-weight: 500">$1,200</td></tr>
+<tr><td style="color: #62626b">Oct 21</td><td style="font-weight: 500">Invoice #1042 · BigQuery cost audit</td><td style="color: #18181b">Atlas Retail</td><td><span style="display: inline-flex; align-items: center; height: 24px; padding: 0 9px; border-radius: 5px; border: 1px solid #e2e2e6; font-size: 13px; font-weight: 500">Project</span></td><td><span style="display: inline-flex; align-items: center; gap: 8px; font-size: 14px; color: #62626b"><span class="dot" style="background: #257de0"></span>Mercury</span></td><td class="tnum" style="text-align: right; font-weight: 500">$2,100</td></tr>
+<tr><td style="color: #62626b">Oct 15</td><td style="font-weight: 500">Software license refund</td><td style="color: #71717a">No client</td><td><span style="display: inline-flex; align-items: center; height: 24px; padding: 0 9px; border-radius: 5px; border: 1px solid #e2e2e6; font-size: 13px; font-weight: 500">Other</span></td><td><span style="display: inline-flex; align-items: center; gap: 8px; font-size: 14px; color: #62626b"><span class="dot" style="background: #00b894"></span>Wise</span></td><td class="tnum" style="text-align: right; font-weight: 500">$180</td></tr>
+<tr><td style="color: #62626b">Oct 12</td><td style="font-weight: 500">Invoice #1041 · Data platform retainer</td><td style="color: #18181b">Northwind Data</td><td><span style="display: inline-flex; align-items: center; height: 24px; padding: 0 9px; border-radius: 5px; border: 1px solid #e2e2e6; font-size: 13px; font-weight: 500">Retainer</span></td><td><span style="display: inline-flex; align-items: center; gap: 8px; font-size: 14px; color: #62626b"><span class="dot" style="background: #257de0"></span>Mercury</span></td><td class="tnum" style="text-align: right; font-weight: 500">$3,200</td></tr>
+<tr><td style="color: #62626b">Oct 5</td><td style="font-weight: 500">Invoice #1040 · Exec digest automation</td><td style="color: #18181b">Kite Labs</td><td><span style="display: inline-flex; align-items: center; height: 24px; padding: 0 9px; border-radius: 5px; border: 1px solid #e2e2e6; font-size: 13px; font-weight: 500">Project</span></td><td><span style="display: inline-flex; align-items: center; gap: 8px; font-size: 14px; color: #62626b"><span class="dot" style="background: #00b894"></span>Wise</span></td><td class="tnum" style="text-align: right; font-weight: 500">$1,820</td></tr>
+</tbody>
+<tfoot><tr><td style="font-weight: 600; border-bottom: 0">Total</td><td style="color: #62626b; border-bottom: 0">9 incomes</td><td style="border-bottom: 0"><br></td><td style="border-bottom: 0"><br></td><td style="border-bottom: 0"><br></td><td class="tnum" style="text-align: right; font-weight: 600; border-bottom: 0">$20,400</td></tr></tfoot>
+</table>
+</div>
+</main>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1340}}'>
+class Component extends DCLogic {
+constructor(props) { super(props); this.state = { finOpen: true, projOpen: false, tab: 'profile', theme: 'light' }; }
+renderVals() {
+const s = this.state;
+const v = {
+finOpen: s.finOpen, projOpen: s.projOpen,
+finRotate: s.finOpen ? 'rotate(0deg)' : 'rotate(-90deg)',
+toggleFin: () => this.setState({ finOpen: !s.finOpen }),
+toggleProj: () => this.setState({ projOpen: !s.projOpen }),
+};
+["profile","appearance","states","types","categories","apps","currencies"].forEach((t) => {
+v['is_' + t] = s.tab === t;
+v['cls_' + t] = s.tab === t ? 'snav on' : 'snav';
+v['cur_' + t] = s.tab === t ? 'page' : 'false';
+v['pick_' + t] = () => this.setState({ tab: t });
+});
+['light', 'dark', 'system'].forEach((t) => {
+v['th_' + t] = s.theme === t ? 'true' : 'false';
+v['setTh_' + t] = () => this.setState({ theme: t });
+});
+return v;
+}
+}
+</script>
+</body>
+</html>
