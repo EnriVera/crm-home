@@ -700,7 +700,7 @@ const authCss = `.auth-card{width:100%;max-width:400px;box-sizing:border-box;pad
 .btn.block{width:100%;height:42px}
 .otp{display:flex;gap:8px;justify-content:space-between}
 .otp input{width:48px;height:56px;box-sizing:border-box;border:1px solid ${C.lineStrong};border-radius:5px;background:${C.surface};text-align:center;font:inherit;font-size:22px;font-weight:500;color:${C.text};font-variant-numeric:tabular-nums}
-.otp input:focus{outline:0;border-color:${C.indigo};box-shadow:0 0 0 3px rgb(91 91 214 / 15%)}
+.otp input:focus{outline:0;border-color:${C.brand};box-shadow:0 0 0 3px rgb(79 70 229 / 15%)}
 .otp .gap{width:12px;flex:none;align-self:center;height:1px;background:${C.lineStrong}}
 .link{border:0;background:none;padding:0;font:inherit;font-size:14px;font-weight:500;color:${C.text};text-decoration:underline;text-decoration-color:${C.lineStrong};text-underline-offset:3px;cursor:pointer}
 .link:hover{text-decoration-color:${C.text}}
@@ -833,7 +833,7 @@ const otpBody = () => {
 };
 
 const setupBody = () => `<main class="auth-card wide" style="padding: 0; overflow: hidden">
-<div style="padding: 28px 40px 24px; background: linear-gradient(180deg, ${C.brandSoft}, ${C.surface})">
+<div style="padding: 28px 40px 24px; background: ${C.brandSoft}; border-bottom: 1px solid ${C.brandLine}">
 ${mark}
 <h1 class="auth-h">Set up your workspace</h1>
 <p class="auth-p">A few details to get started. You can change all of them later in Settings.</p>

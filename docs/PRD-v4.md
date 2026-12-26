@@ -86,6 +86,8 @@ Una sola aplicación web donde las tareas, el tiempo trackeado y los movimientos
 - Colaboración entre usuarios (compartir tareas, workspaces).
 - Notificaciones push.
 
+> **Nota (2026-12-22):** dos decisiones posteriores dejan sin efecto partes de este PRD. La colaboración entre usuarios deja de ser no-goal y pasa a ser capacidad planificada, con el workspace como límite de datos (la decisión 1 de §6 queda reemplazada en ese punto), y el idioma deja de ser "español único" (§11.1): la app tendrá dos locales, `en` y `es`, con el default por definir. Ver `PRODUCT.md`.
+
 ## 6. Decisiones de producto globales (inherited from PRD-v2 §6, unchanged)
 
 1. **Multi-user con aislamiento total:** toda tabla de negocio lleva `<prefix>_user_id`. Toda query filtra por el usuario autenticado.
@@ -100,6 +102,8 @@ Una sola aplicación web donde las tareas, el tiempo trackeado y los movimientos
 10. **Flujo git:** `main` + `develop`; Conventional Commits enforced por husky + commitlint.
 
 ## 7. Navegación y rutas
+
+> **Nota (2026-12-25):** el contrato visual de §7–§9 y §11.3 (catálogo de 23 imágenes y tokens) queda reemplazado por `DESIGN.md` y las maquetas de `docs/design/redesign-2026/` (Tasks, Dashboard, Incomes, Timer, Settings, Login, Code, Setup y el shell), aprobadas el 2026-12-22 y ampliadas el 2026-12-25 (marca índigo, pantallas de acceso y primer uso, micro-interacciones obligatorias). Las reglas de producto, las rutas y los criterios funcionales de estas secciones siguen vigentes; el primer uso (Setup) suma un paso entre el código y `/dashboard`. Esta sección no se reescribe.
 
 ### 7.1 Árbol de navegación (sidebar)
 
@@ -317,6 +321,8 @@ Un import de cualquiera de estas librerías fuera de `app/shared/vendor/` es un 
 Monolito-monorepo (turborepo). Backend clean architecture + ports & adapters; frontend atomic design + DDD layering. Backend: **unchanged except the one-line dev CORS origin for web-v3** (§15.1) (nitro, h3, orpc, kysely, PostgreSQL, bun, effect, xstate, shiki, OpenTelemetry, Makefile; husky + commitlint).
 
 ### 11.1 Stack frontend (web-v3, locked)
+
+> **Nota (2026-12-25):** decisiones posteriores cambian esta tabla sin reescribirla. Se suman **PrimeUI Pro for Vue** (DataGrid, Scheduler, Gantt, Task Board y Text Editor, obligatorio para esas familias; reemplaza a tiptap y a vue-draggable-plus en su alcance) y **TanStack DB**, **TanStack Store** y **TanStack Charts** (todo gráfico; reemplaza a unovis). **Pinia queda reemplazado por TanStack Store** para el estado de cliente. TanStack Query sobre orpc y XState siguen. i18n pasa a `en` + `es` (2026-12-22). Detalle, madurez y licencia en `docs/frontend-stack.md`.
 
 | Concern | Choice | Notes |
 | --- | --- | --- |
