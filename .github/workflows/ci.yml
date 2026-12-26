@@ -1,0 +1,378 @@
+name: CI
+
+# PRD-v4 §18: el repo no tenía CI. Este workflow corre la línea de base del
+# proyecto: typecheck + lint + tests de los paquetes vivos, la suite de
+# integración de la API contra Postgres, y un smoke e2e de la web.
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+    branches: [main, develop]
+  workflow_dispatch:
+
+# Cancela la corrida anterior del mismo ref: no hace falta esperar la cola.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+# El CI sólo lee el repo: no publica releases, no abre PRs. Permisos mínimos.
+permissions:
+  contents: read
+
+env:
+  BUN_VERSION: "1.4.0"
+  # Node no lo usa bun para correr los scripts, pero nitro y nuxt lo usan por
+  # debajo (preset `node-server`). 22 LTS es lo que ya usa el otro workflow
+  # del repo (`.github/workflows/openwiki-update.yml`).
+  NODE_VERSION: "22"
+
+jobs:
+  # El filtro de turbo es explícito por paquete para que quede claro qué
+  # se verifica. Desde la consolidación de frontends los paquetes vivos son
+  # @crm/api, @crm/web, @crm/contract y @crm/email: las apps legacy
+  # (octane y el SPA Vue) ya no están en el repo.
+  verify:
+    name: verify (typecheck + lint + test)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      - name: Install node
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+
+      - name: Install bun
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
+        with:
+          bun-version: ${{ env.BUN_VERSION }}
+
+      - name: Cache de bun
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: ~/.bun/install/cache
+          key: ${{ runner.os }}-bun-${{ hashFiles('bun.lock') }}
+          restore-keys: ${{ runner.os }}-bun-
+
+      - name: Install dependencias
+        run: bun install --frozen-lockfile
+
+      # `apps/web` typechequea contra `.nuxt/tsconfig.json`, que genera
+      # `nuxt prepare`. El `postinstall` del workspace lo corre `bun install`
+      # sólo cuando los paquetes cambian; el paso explícito deja el typecheck
+      # igual de reproducible en un runner con el caché de bun ya tibio.
+      - name: Preparar los tipos de Nuxt
+        working-directory: apps/web
+        run: bun run postinstall
+
+      # El typecheck + lint + test de `@crm/email` dependen de su `dist/`:
+      # `@crm/email` se publica como `dist/` (ver su `package.json`), ese
+      # `dist/` está en `.gitignore` y `bun install` NO lo construye. Sin
+      # este build, `tsc` no resuelve `@crm/email` y `@crm/api` tampoco
+      # (importa el paquete).
+      #
+      # Además este paso es la puerta de compilación del CI: una app que
+      # typecheckea pero no BUILDA (nitro/nuxt) es un pipeline verde que no
+      # prueba nada. Verificado en local: `@crm/api` (nitro build) y
+      # `@crm/web` (nuxt build) compilan en ~8 s y ~6 s.
+      - name: Build
+        run: |
+          bun run build --filter=@crm/email --filter=@crm/contract --filter=@crm/api --filter=@crm/web
+
+      - name: Typecheck
+        run: |
+          bun run typecheck --filter=@crm/contract --filter=@crm/email --filter=@crm/api --filter=@crm/web
+
+      - name: Lint
+        run: |
+          bun run lint --filter=@crm/contract --filter=@crm/api --filter=@crm/web
+
+      - name: Test (unitarios)
+        run: |
+          bun run test --filter=@crm/contract --filter=@crm/email --filter=@crm/web
+
+      # `@crm/api` NO entra en el filtro de `test` de arriba a propósito: su
+      # script `test` es `bun test` a secas, corre TODOS los archivos y las
+      # suites de integración abortan (no se saltean) si `TEST_DATABASE_URL`
+      # no está seteada. Los unitarios de la API se corren acá, sin base.
+      #
+      # `--path-ignore-patterns` deja afuera los `*.integration.test.ts`:
+      # esos corren en el job `integration`, contra Postgres real.
+      # El probe de consistencia del workspace vive en `tools/`, fuera de todo
+      # paquete: lee el manifest raíz, este workflow y el Makefile, y falla si
+      # un `--filter` o un `working-directory` nombra algo que no existe. Es la
+      # red contra la clase de bug que dejó la consolidación de frontends:
+      # un filtro apuntando a un paquete borrado se ve verde hasta que turbo
+      # no tiene nada que correr.
+      - name: Test (consistencia del workspace)
+        run: bun run test:workspace
+
+      - name: Test (unitarios de la API)
+        working-directory: apps/api
+        run: bun test --path-ignore-patterns="**/*.integration.test.ts"
+
+      # El typecheck de la app no ve `tests/e2e` (el tsconfig de Nuxt solo
+      # incluye `tests/nuxt`): el smoke e2e necesita su propio chequeo.
+      - name: Typecheck (e2e)
+        working-directory: apps/web
+        run: bun run typecheck:e2e
+
+  # La suite de integración de `apps/api` necesita un Postgres real: usa
+  # `TEST_DATABASE_URL` y su guardarraíl (`src/infrastructure/kysely/test-db.ts`)
+  # aborta si la base no termina en `_test` o si la conexión real no es la de
+  # test. Los tests BORRAN tablas, así que la base de desarrollo nunca puede
+  # ser el destino: acá se crea `crm_home_test` aparte.
+  integration:
+    name: integration (api + postgres)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: crm
+          POSTGRES_PASSWORD: crm
+          POSTGRES_DB: crm_home
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U crm -d crm_home"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+      # Mailpit: el test de integración del sender SMTP necesita un SMTP
+      # local (SMTP_URL=smtp://localhost:1025).
+      mailpit:
+        image: axllent/mailpit:v1.24
+        ports:
+          - 1025:1025
+          - 8025:8025
+        options: >-
+          --health-cmd "wget --spider -q http://localhost:8025/"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      # La base de TEST de la API. El sufijo `_test` es obligatorio: el
+      # guardarraíl aborta la suite si no lo tiene.
+      TEST_DATABASE_URL: postgres://crm:crm@localhost:5432/crm_home_test
+      # Vacía a propósito: durante los tests `DATABASE_URL` se apunta a la
+      # base de test en runtime. Si quedara con la URL de desarrollo, código
+      # que la lea por fuera de los tests tocaría `crm_home`.
+      DATABASE_URL: ""
+      SMTP_URL: smtp://localhost:1025
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      - name: Install node
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+
+      - name: Install bun
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
+        with:
+          bun-version: ${{ env.BUN_VERSION }}
+
+      - name: Cache de bun
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: ~/.bun/install/cache
+          key: ${{ runner.os }}-bun-${{ hashFiles('bun.lock') }}
+          restore-keys: ${{ runner.os }}-bun-
+
+      - name: Install dependencias
+        run: bun install --frozen-lockfile
+
+      # `@crm/api` importa `@crm/email`, que se publica como `dist/`. Ese
+      # `dist/` está en `.gitignore` y `bun install` NO lo construye: sin
+      # este paso la suite falla con "Cannot find module '@crm/email'".
+      - name: Build de @crm/email
+        run: bun run build --filter=@crm/email
+
+      # `apps/api/.env.test` está en `.gitignore` (sólo existe el
+      # `.example`). `bun run test:db` lo pasa con `--env-file`, así que se
+      # copia el ejemplo: el sufijo `_test` de la URL y el `DATABASE_URL`
+      # vacío son los que el guardarraíl exige.
+      #
+      # OJO: bun NO falla si el `--env-file` no existe (verificado), así que
+      # este `cp` es lo que garantiza que el archivo exista.
+      - name: Preparar apps/api/.env.test
+        run: cp apps/api/.env.test.example apps/api/.env.test
+
+      # La base de test la crea el propio bootstrap de la suite
+      # (`ensureTestSchema`), que además aplica las migraciones pendientes.
+      - name: Test de integración (api)
+        working-directory: apps/api
+        run: bun run test:db
+
+      # El log de la suite es lo único que sobrevive a una corrida fallida:
+      # sin esto, un error de integración se lee sólo como "1 fail".
+      - name: Subir el log de la suite de integración
+        if: failure()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: integration-logs
+          path: |
+            apps/api/*.log
+            /tmp/api-dev.log
+          retention-days: 7
+          if-no-files-found: ignore
+
+  # Smoke e2e del camino de login contra la app real: la API y el Nuxt de
+  # `apps/web` levantados, con Postgres y Mailpit detrás.
+  e2e:
+    name: e2e (web)
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: crm
+          POSTGRES_PASSWORD: crm
+          POSTGRES_DB: crm_home
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U crm -d crm_home"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+      mailpit:
+        image: axllent/mailpit:v1.24
+        ports:
+          - 1025:1025
+          - 8025:8025
+        options: >-
+          --health-cmd "wget --spider -q http://localhost:8025/"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      DATABASE_URL: postgres://crm:crm@localhost:5432/crm_home
+      SMTP_URL: smtp://localhost:1025
+      # La cookie de sesión va `secure` salvo que se lo diga lo contrario;
+      # en CI el browser habla http://localhost, así que tiene que bajar.
+      SESSION_COOKIE_SECURE: "false"
+      WEB_ORIGINS: http://localhost:5175
+      # La cola `email_sending` la drena la API cada 60 s por defecto: el
+      # código de acceso tardaría más de lo que espera el test. Con 2 s el
+      # correo llega antes del timeout.
+      EMAIL_DRAIN_INTERVAL_MS: "2000"
+      MAILPIT_URL: http://localhost:8025
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      - name: Install node
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+
+      - name: Install bun
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
+        with:
+          bun-version: ${{ env.BUN_VERSION }}
+
+      - name: Cache de bun
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: ~/.bun/install/cache
+          key: ${{ runner.os }}-bun-${{ hashFiles('bun.lock') }}
+          restore-keys: ${{ runner.os }}-bun-
+
+      - name: Install dependencias
+        run: bun install --frozen-lockfile
+
+      - name: Build de @crm/email
+        run: bun run build --filter=@crm/email
+
+      # El typecheck de la app lee `.nuxt/tsconfig.json`, que `nuxt prepare`
+      # genera. El `postinstall` del workspace lo corre `bun install` sólo
+      # cuando los paquetes cambian; el paso explícito lo deja igual de
+      # reproducible en un runner con el caché de bun ya tibio.
+      - name: Preparar los tipos de Nuxt
+        working-directory: apps/web
+        run: bun run postinstall
+
+      - name: Preparar la base
+        working-directory: apps/api
+        run: bun run db:migrate
+
+      - name: Install browsers de Playwright
+        working-directory: apps/web
+        run: bunx playwright install --with-deps chromium
+
+      # Espera activa sin dependencias: `npx wait-on` traía npm al CI (el
+      # repo es bun) y una versión flotante. Con `curl` (ya presente en el
+      # runner) alcanza: si el server no levanta, el paso falla con un
+      # `::error::` que dice cuál de los dos no respondió.
+      - name: Levantar la API
+        working-directory: apps/api
+        run: |
+          bun run dev > /tmp/api-dev.log 2>&1 &
+          for i in $(seq 1 60); do
+            if curl -fsS -o /dev/null --max-time 3 http://localhost:3000/health; then
+              echo "API lista (intento $i)"
+              break
+            fi
+            if [ "$i" -eq 60 ]; then
+              echo "::error::la API no respondió en 180 s"
+              tail -50 /tmp/api-dev.log
+              exit 1
+            fi
+            sleep 3
+          done
+          tail -20 /tmp/api-dev.log
+
+      - name: Levantar la web
+        working-directory: apps/web
+        run: |
+          bun run dev > /tmp/web-dev.log 2>&1 &
+          for i in $(seq 1 60); do
+            if curl -fsS -o /dev/null --max-time 3 http://localhost:5175/; then
+              echo "web lista (intento $i)"
+              break
+            fi
+            if [ "$i" -eq 60 ]; then
+              echo "::error::la web no respondió en 180 s"
+              tail -50 /tmp/web-dev.log
+              exit 1
+            fi
+            sleep 3
+          done
+          tail -20 /tmp/web-dev.log
+
+      - name: E2E
+        working-directory: apps/web
+        run: bunx playwright test
+
+      # El reporte de Playwright es lo único que sobrevive a la corrida:
+      # sin esto, un fallo deja sólo el log de la consola.
+      - name: Subir el reporte de Playwright
+        if: failure()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: playwright-report
+          path: |
+            apps/web/playwright-report
+            apps/web/test-results
+          retention-days: 7
+          if-no-files-found: ignore
+
+      # Los logs de los dos dev servers: sin ellos, un fallo de arranque se
+      # lee como "el server no respondió" sin decir por qué.
+      - name: Subir los logs de los dev servers
+        if: failure()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: e2e-dev-logs
+          path: |
+            /tmp/api-dev.log
+            /tmp/web-dev.log
+          retention-days: 7
+          if-no-files-found: ignore

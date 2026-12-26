@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Sign in</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#f1f1f3}
+a{color:#18181b}a:hover{color:#4747c2}
+:focus-visible{outline:2px solid #5b5bd6;outline-offset:2px}
+::selection{background:#dcdcfa}
+.mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:14px;color:#62626b;font-variant-numeric:tabular-nums}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.t{width:100%;border-collapse:separate;border-spacing:0;overflow:clip;font-size:16px;table-layout:fixed}
+.t thead th{height:0;padding:0;border:0;font-size:0;line-height:0;overflow:hidden}
+.t td{height:56px;padding:0 10px;border-bottom:1px solid #ebebee;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.t td:first-child{padding-left:16px}
+.t tbody tr:hover td{background:#f4f4f6}
+.t tbody tr.sel td{background:#efeff2}
+.t .ttl a{color:#18181b;text-decoration:none}
+.grp{display:flex;align-items:center;gap:12px;width:100%;height:46px;padding:0 16px;border:1px solid #ebebee;border-radius:5px;background:#f7f7f8;font:inherit;font-size:16px;font-weight:500;color:#18181b;cursor:pointer}
+.grp:hover{background:#f4f4f6}
+.tab{display:inline-flex;align-items:center;gap:10px;height:48px;border:0;background:none;font:inherit;font-size:17px;color:#62626b;cursor:pointer;white-space:nowrap}
+.tab:hover{color:#18181b}.tab.on{color:#4338ca;font-weight:500;box-shadow:inset 0 -2px 0 #4f46e5}
+.pill{display:inline-flex;align-items:center;gap:10px;height:40px;padding:0 14px;border:1px solid #e2e2e6;border-radius:5px;background:#ffffff;font:inherit;font-size:16px;font-weight:500;color:#18181b;cursor:pointer}
+.pill:hover{background:#f4f4f6}
+.ghost{display:inline-flex;align-items:center;gap:12px;height:44px;padding:0 16px;border:0;border-radius:5px;background:none;font:inherit;font-size:16px;color:#62626b;cursor:pointer}
+.ghost:hover{background:#f4f4f6;color:#18181b}
+.nav{display:flex;align-items:center;gap:12px;width:100%;height:36px;padding:0 10px;box-sizing:border-box;border:0;border-radius:5px;background:none;font:inherit;font-size:14px;color:#62626b;text-decoration:none;cursor:pointer}
+.nav:hover{background:#e7e7ea;color:#18181b}.nav.on{background:#ffffff;color:#4338ca;font-weight:500;box-shadow:0 1px 2px rgb(0 0 0 / 6%),0 0 0 1px #ebebee}
+.proj{display:flex;align-items:center;gap:10px;width:100%;padding:8px;border:1px solid #ebebee;border-radius:5px;background:#ffffff;font:inherit;color:#18181b;cursor:pointer}
+.proj:hover{border-color:#e2e2e6}
+.opt{display:flex;align-items:center;gap:10px;width:100%;height:36px;padding:0 8px;border:0;border-radius:5px;background:none;font:inherit;font-size:14px;color:#18181b;cursor:pointer}
+.opt:hover{background:#f4f4f6}.dot{width:8px;height:8px;border-radius:9999px;flex:none}
+.ib{width:36px;height:36px;display:inline-flex;align-items:center;justify-content:center;border:0;background:none;border-radius:5px;color:#62626b;cursor:pointer}
+.ib:hover{background:#f4f4f6;color:#18181b}
+.prop{display:grid;grid-template-columns:142px minmax(0,1fr);align-items:center;min-height:40px}
+.val{display:inline-flex;align-items:center;gap:10px;padding:5px 8px;margin-left:-8px;border:0;border-radius:5px;background:none;font:inherit;color:#18181b;cursor:pointer}
+.val:hover{background:#f4f4f6}
+.h3{margin:0;font-size:17px;font-weight:600}
+.sub{display:flex;align-items:center;gap:14px;min-height:46px;padding:0 10px;border-bottom:1px solid #ebebee}
+.sub input{width:20px;height:20px;margin:0;accent-color:#4f46e5}
+@media (max-width:900px){.side{display:none}.panel{width:100%!important;border-radius:0!important}}
+.search{display:flex;align-items:center;gap:10px;width:100%;max-width:560px;height:40px;padding:0 8px 0 14px;box-sizing:border-box;border:1px solid #e2e2e6;border-radius:5px;background:#ffffff;color:#71717a}
+.search:focus-within{border-color:#4f46e5;box-shadow:0 0 0 3px rgb(79 70 229 / 12%)}
+.search input{flex:1;min-width:0;border:0;outline:0;background:none;font:inherit;font-size:15px;color:#18181b}
+.search input::placeholder,.field::placeholder{color:#71717a}
+kbd{font-family:inherit;font-size:12px;color:#62626b;border:1px solid #e2e2e6;border-radius:5px;padding:2px 6px;background:#f7f7f8}
+.card{position:relative;overflow:hidden;background:#ffffff;border:1px solid #ebebee;border-bottom:0;border-radius:16px 16px 0 0}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:40px;padding:0 16px;border:0;border-radius:5px;background:#4f46e5;color:#fff;box-shadow:0 1px 2px rgb(0 0 0 / 10%);font:inherit;font-size:15px;font-weight:500;cursor:pointer}
+.btn:hover{background:#4338ca}.btn.sec{background:#ffffff;color:#18181b;border:1px solid #e2e2e6;box-shadow:0 1px 2px rgb(0 0 0 / 4%)}.btn.sec:hover{background:#f4f4f6}
+.field{width:100%;box-sizing:border-box;height:42px;padding:0 12px;border:1px solid #e2e2e6;border-radius:5px;background:#ffffff;font:inherit;font-size:15px;color:#18181b}
+.field:focus{outline:0;border-color:#5b5bd6;box-shadow:0 0 0 3px rgb(91 91 214 / 15%)}.field[readonly]{background:#f7f7f8;color:#62626b}
+.lbl{display:block;font-size:14px;font-weight:500;margin-bottom:8px}.hint{margin:8px 0 0;font-size:13px;color:#62626b}
+.snav{display:flex;align-items:center;gap:10px;width:100%;height:38px;padding:0 10px;border:0;border-radius:5px;background:none;font:inherit;font-size:15px;color:#62626b;cursor:pointer;text-align:left}
+.snav:hover{background:#f4f4f6;color:#18181b}.snav.on{background:#eef0ff;color:#4338ca;font-weight:500}
+.seg{display:inline-flex;padding:3px;border-radius:5px;background:#f4f4f6;border:1px solid #ebebee}
+.seg button{display:inline-flex;align-items:center;gap:8px;height:34px;padding:0 14px;border:0;border-radius:3px;background:none;font:inherit;font-size:14px;color:#62626b;cursor:pointer}
+.seg button[aria-pressed="true"]{background:#ffffff;color:#18181b;font-weight:500;box-shadow:0 1px 2px rgb(0 0 0 / 8%)}
+.row{display:flex;align-items:center;gap:14px;min-height:56px;padding:0 16px;border-bottom:1px solid #ebebee}
+.row:last-child{border-bottom:0}.row:hover{background:#f4f4f6}
+.box{border:1px solid #ebebee;border-radius:12px;overflow:hidden;box-shadow:0 1px 2px rgb(0 0 0 / 3%)}
+.sec-h{margin:0;font-size:17px;font-weight:600}.sec-p{margin:4px 0 0;font-size:14px;color:#62626b}
+.tnum{font-variant-numeric:tabular-nums}
+.auth-card{width:100%;max-width:400px;box-sizing:border-box;padding:40px;background:#ffffff;border:1px solid #ebebee;border-radius:12px;box-shadow:0 1px 2px rgb(0 0 0 / 4%),0 8px 24px rgb(0 0 0 / 4%)}
+.auth-card.wide{max-width:520px}
+.auth-h{margin:24px 0 0;font-size:22px;font-weight:600;letter-spacing:-0.01em}
+.auth-p{margin:8px 0 0;font-size:15px;line-height:1.5;color:#62626b}
+.btn.block{width:100%;height:42px}
+.otp{display:flex;gap:8px;justify-content:space-between}
+.otp input{width:48px;height:56px;box-sizing:border-box;border:1px solid #e2e2e6;border-radius:5px;background:#ffffff;text-align:center;font:inherit;font-size:22px;font-weight:500;color:#18181b;font-variant-numeric:tabular-nums}
+.otp input:focus{outline:0;border-color:#4f46e5;box-shadow:0 0 0 3px rgb(79 70 229 / 15%)}
+.otp .gap{width:12px;flex:none;align-self:center;height:1px;background:#e2e2e6}
+.link{border:0;background:none;padding:0;font:inherit;font-size:14px;font-weight:500;color:#18181b;text-decoration:underline;text-decoration-color:#e2e2e6;text-underline-offset:3px;cursor:pointer}
+.link:hover{text-decoration-color:#18181b}
+.steps{display:flex;gap:6px}.steps span{height:4px;flex:1;border-radius:9999px;background:#ebebee}.steps span.on{background:#18181b}
+.authfoot{display:flex;gap:20px;justify-content:center;margin-top:24px;font-size:13px;color:#71717a}
+.authfoot a{color:#71717a;text-decoration:none}.authfoot a:hover{color:#18181b}
+.selectish{display:flex;align-items:center;justify-content:space-between}
+.split{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);min-height:100%}
+.split .form{display:flex;flex-direction:column;justify-content:space-between;padding:40px 56px;background:#ffffff}
+.split .form main{width:100%;max-width:380px;margin:0 auto}
+.brandside{position:relative;overflow:hidden;margin:12px;border-radius:16px;padding:56px;display:flex;flex-direction:column;justify-content:space-between;color:#fff;background:#312e81}
+.brandside .w{background:#fff;color:#18181b;border-radius:12px}
+.glow{background:#f1f1f3}
+@media (max-width:900px){.split{grid-template-columns:1fr}.brandside{display:none}.split .form{padding:32px 20px}}
+</style>
+</helmet>
+<div class="split" style="min-height: 900px; font-family: 'Inter', ui-sans-serif, system-ui, sans-serif; color: #18181b; background: #ffffff">
+<div class="form">
+<div style="display: flex; align-items: center; gap: 10px">
+<span style="width: 36px; height: 36px; border-radius: 9px; background: #4f46e5; color: #fff; box-shadow: 0 2px 6px rgb(0 0 0 / 14%); display: inline-flex; align-items: center; justify-content: center"><svg width="19" height="19" viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12.4382 2.1011L21.4382 6.4886C22.1873 6.8538 22.1873 7.9212 21.4382 8.2864L12.4382 12.6739C12.1616 12.8087 11.8384 12.8087 11.5618 12.6739L2.5618 8.2864C1.8127 7.9212 1.8127 6.8538 2.5618 6.4886L11.5618 2.1011C11.8384 1.9663 12.1616 1.9663 12.4382 2.1011ZM2 12.625L11.5618 17.2864C11.8384 17.4212 12.1616 17.4212 12.4382 17.2864L22 12.625M2 17.2375L11.5618 21.8989C11.8384 22.0337 12.1616 22.0337 12.4382 21.8989L22 17.2375"/></svg></span>
+<span style="font-size: 16px; font-weight: 600; letter-spacing: -0.01em">CRM Home</span>
+</div>
+<main>
+<h1 class="auth-h" style="font-size: 30px; letter-spacing: -0.02em; margin-top: 0">Welcome back</h1>
+<p class="auth-p">Enter your email and we'll send you a 6-digit code. No password needed.</p>
+<form style="margin-top: 28px" onsubmit="return false">
+<label class="lbl" for="email">Email</label>
+<input id="email" class="field" type="email" autocomplete="email" placeholder="you@company.com">
+<button class="btn block" style="margin-top: 16px" type="submit">Continue</button>
+</form>
+<div style="display: flex; align-items: center; gap: 12px; margin-top: 24px; padding: 14px 16px; border-radius: 10px; background: #eef0ff; border: 1px solid #dfe2ff; font-size: 14px; color: #4338ca"><span style="display: inline-flex"><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"><path d="M12 2C17.5228 2 22 6.47715 22 12C22 17.5228 17.5228 22 12 22C6.47715 22 2 17.5228 2 12C2 6.47715 6.47715 2 12 2Z"/><path d="M12 12V16"/><path fill="currentColor" d="M13 8C13 8.5523 12.5523 9 12 9C11.4477 9 11 8.5523 11 8C11 7.4477 11.4477 7 12 7C12.5523 7 13 7.4477 13 8Z" stroke="none"/></g></svg></span><span>New here? The same code creates your account.</span></div>
+</main>
+<nav class="authfoot" aria-label="Legal" style="justify-content: flex-start; margin: 0"><span>© 2026 CRM Home</span><a href="#">Terms</a><a href="#">Privacy</a><a href="#">Help</a></nav>
+</div>
+<aside class="brandside" aria-label="About CRM Home">
+<div></div>
+<div style="position: relative; z-index: 1">
+<h2 style="margin: 0; font-size: 40px; line-height: 1.1; font-weight: 600; letter-spacing: -0.025em; max-width: 14ch; text-wrap: balance">Tasks, time and money in one place.</h2>
+<p style="margin: 16px 0 0; font-size: 17px; line-height: 1.55; color: #dcdbff; max-width: 44ch">Track the hours behind every task and see which client pays you best, without exporting a thing.</p>
+<figure class="w" style="margin: 40px 0 0; max-width: 460px; padding: 20px 22px 14px; box-shadow: 0 2px 4px rgb(0 0 0 / 16%), 0 20px 40px rgb(0 0 0 / 24%)">
+<figcaption style="display: flex; align-items: baseline; justify-content: space-between"><span style="font-size: 15px; font-weight: 600">Rate per client</span><span style="font-size: 13px; color: #62626b">Last 90 days</span></figcaption>
+<table style="width: 100%; margin-top: 10px; border-collapse: collapse; font-size: 14px">
+<thead><tr><th class="sr">Client</th><th class="sr">Hours</th><th class="sr">Rate</th></tr></thead>
+<tbody><tr style=""><td style="padding: 9px 0">Northwind Data</td><td class="tnum" style="padding: 9px 12px; color: #62626b; text-align: right">42 h</td><td style="padding: 9px 0; width: 46%"><span style="display: flex; align-items: center; gap: 10px"><span style="flex: 1; height: 6px; border-radius: 9999px; background: #eef0ff"><span style="display: block; width: 100%; height: 100%; border-radius: 9999px; background: #4f46e5"></span></span><span class="tnum" style="font-weight: 600; min-width: 4ch; text-align: right">$142</span></span></td></tr><tr style="border-top: 1px solid #ebebee"><td style="padding: 9px 0">Lumen Health</td><td class="tnum" style="padding: 9px 12px; color: #62626b; text-align: right">31 h</td><td style="padding: 9px 0; width: 46%"><span style="display: flex; align-items: center; gap: 10px"><span style="flex: 1; height: 6px; border-radius: 9999px; background: #eef0ff"><span style="display: block; width: 83%; height: 100%; border-radius: 9999px; background: #a5b4fc"></span></span><span class="tnum" style="font-weight: 600; min-width: 4ch; text-align: right">$118</span></span></td></tr><tr style="border-top: 1px solid #ebebee"><td style="padding: 9px 0">Ruiz Studio</td><td class="tnum" style="padding: 9px 12px; color: #62626b; text-align: right">28 h</td><td style="padding: 9px 0; width: 46%"><span style="display: flex; align-items: center; gap: 10px"><span style="flex: 1; height: 6px; border-radius: 9999px; background: #eef0ff"><span style="display: block; width: 68%; height: 100%; border-radius: 9999px; background: #a5b4fc"></span></span><span class="tnum" style="font-weight: 600; min-width: 4ch; text-align: right">$96</span></span></td></tr><tr style="border-top: 1px solid #ebebee"><td style="padding: 9px 0">Atlas Retail</td><td class="tnum" style="padding: 9px 12px; color: #62626b; text-align: right">25 h</td><td style="padding: 9px 0; width: 46%"><span style="display: flex; align-items: center; gap: 10px"><span style="flex: 1; height: 6px; border-radius: 9999px; background: #eef0ff"><span style="display: block; width: 52%; height: 100%; border-radius: 9999px; background: #a5b4fc"></span></span><span class="tnum" style="font-weight: 600; min-width: 4ch; text-align: right">$74</span></span></td></tr></tbody>
+</table>
+</figure>
+</div>
+<p style="position: relative; z-index: 1; margin: 0; font-size: 13px; color: #dcdbff">Your data stays in your workspace.</p>
+</aside>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+constructor(props) { super(props); this.state = { theme: 'system', lang: 'en' }; }
+renderVals() {
+const s = this.state;
+const v = {};
+['light', 'dark', 'system'].forEach((t) => { v['th_' + t] = s.theme === t ? 'true' : 'false'; v['setTh_' + t] = () => this.setState({ theme: t }); });
+['en', 'es'].forEach((l) => { v['lg_' + l] = s.lang === l ? 'true' : 'false'; v['setLg_' + l] = () => this.setState({ lang: l }); });
+return v;
+}
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,42 @@
+{
+  "name": "app-orbit",
+  "baseUrl": "http://localhost:5175",
+  "budgetMs": 6000,
+  "clickTimeoutMs": 400,
+  "steps": [
+    { "id": "open-dashboard", "do": "goto", "url": "/dashboard" },
+    { "id": "still-signed-in", "do": "expectUrl", "pattern": "/dashboard" },
+    { "id": "dashboard-rendered", "do": "expect", "selector": "[data-testid=dashboard-empty], [data-testid=dashboard-stats]" },
+
+    { "id": "open-tasks", "do": "goto", "url": "/tasks" },
+    { "id": "tasks-rendered", "do": "expect", "selector": "[data-testid=tasks-new]" },
+    { "id": "tasks-no-error", "do": "expectGone", "selector": "[data-testid=tasks-error]", "timeoutMs": 300 },
+
+    { "id": "open-time", "do": "goto", "url": "/time" },
+    { "id": "time-rendered", "do": "expect", "selector": "[data-testid=time-empty], [data-testid=time-row], [data-testid=time-total]" },
+    { "id": "time-no-error", "do": "expectGone", "selector": "[data-testid=time-error]", "timeoutMs": 300 },
+
+    { "id": "open-clients", "do": "goto", "url": "/clients" },
+    { "id": "clients-rendered", "do": "expect", "selector": "[data-testid=clients-new]" },
+    { "id": "clients-no-error", "do": "expectGone", "selector": "[data-testid=clients-error]", "timeoutMs": 300 },
+
+    { "id": "open-incomes", "do": "goto", "url": "/incomes" },
+    { "id": "incomes-rendered", "do": "expect", "selector": "[data-testid=incomes-new]" },
+    { "id": "incomes-no-error", "do": "expectGone", "selector": "[data-testid=incomes-error]", "timeoutMs": 300 },
+
+    { "id": "open-expenses", "do": "goto", "url": "/expenses" },
+    { "id": "expenses-rendered", "do": "expect", "selector": "[data-testid=expenses-new]" },
+    { "id": "expenses-no-error", "do": "expectGone", "selector": "[data-testid=expenses-error]", "timeoutMs": 300 },
+
+    { "id": "open-transfers", "do": "goto", "url": "/transfers" },
+    { "id": "transfers-rendered", "do": "expect", "selector": "[data-testid=transfers-new]" },
+    { "id": "transfers-no-error", "do": "expectGone", "selector": "[data-testid=transfers-error]", "timeoutMs": 300 },
+
+    { "id": "open-config", "do": "goto", "url": "/config" },
+    { "id": "config-rendered", "do": "expect", "selector": "[data-testid=config-perfil]" },
+    { "id": "config-no-error", "do": "expectGone", "selector": "[data-testid=config-error]", "timeoutMs": 300 },
+
+    { "id": "guard-unknown-route", "do": "goto", "url": "/no-existe" },
+    { "id": "not-found-rendered", "do": "expect", "selector": "[data-testid=not-found]" }
+  ]
+}

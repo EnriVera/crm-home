@@ -1,9 +1,14 @@
 import { render } from "@octanejs/email";
 import OtpEmail from "./templates/otp-email.tsrx";
+import type { RenderedEmail } from "./rendered-email";
 
 export { default as OtpEmail } from "./templates/otp-email.tsrx";
 
 export const OTP_EMAIL_SUBJECT = "Tu código de acceso";
+
+export interface OtpEmailPayload {
+  code: string;
+}
 
 export function getOtpEmailText(code: string): string {
   return [
@@ -13,17 +18,19 @@ export function getOtpEmailText(code: string): string {
   ].join("\n");
 }
 
-export interface RenderedOtpEmail {
-  subject: string;
-  html: string;
-  text: string;
-}
-
-export async function renderOtp(code: string): Promise<RenderedOtpEmail> {
-  const html = await render(OtpEmail, { code });
+export async function renderOtpEmail(
+  payload: OtpEmailPayload,
+): Promise<RenderedEmail> {
+  const html = await render(OtpEmail, { code: payload.code });
   return {
     subject: OTP_EMAIL_SUBJECT,
     html,
-    text: getOtpEmailText(code),
+    text: getOtpEmailText(payload.code),
   };
 }
+
+export async function renderOtp(code: string): Promise<RenderedEmail> {
+  return renderOtpEmail({ code });
+}
+
+export type RenderedOtpEmail = RenderedEmail;

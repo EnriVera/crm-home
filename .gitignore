@@ -1,5 +1,8 @@
-# Local Pi runtime state
+# Local agent runtime state
 .atl/
+.hermes/
+.omh/
+.apc/
 
 # Dependencies
 node_modules/
@@ -21,4 +24,20 @@ dist/
 # Environment files
 .env
 .env.local
-.playwright-cli/
+.env.password
+.env.test
+test-results/
+.codegraph/
+tools/layerfs/lf.env
+
+# ODD staging for LayerFS replay (never committed)
+.odd-staging/
+
+# Cachés de graphify anidadas: el único graph vive en graphify-out/ en la raíz.
+apps/*/graphify-out/
+
+# Capturas de fallo de las cintas de moli (.pi/skills/moli-e2e)
+.moli-flow/
+
+# Per-agent git worktrees used as LayerFS writer roots
+.worktrees/

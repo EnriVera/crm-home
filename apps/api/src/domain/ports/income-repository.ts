@@ -30,6 +30,8 @@ export interface IncomeRepository {
     currencyId: string;
     description: string | null;
     category: string | null;
+    /** Cliente del movimiento. NULL = sin cliente. */
+    clientId: string | null;
     date: string; // YYYY-MM-DD
   }): Promise<IncomeRow>;
 
@@ -42,6 +44,8 @@ export interface IncomeRepository {
     currencyId?: string;
     description?: string | null;
     category?: string | null;
+    /** undefined = no se toca; null = sacarle el cliente. */
+    clientId?: string | null;
     date?: string;
   }): Promise<IncomeRow>;
 
@@ -61,6 +65,8 @@ export interface IncomeRow {
   currencyId: string;
   description: string | null;
   category: string | null;
+  /** Cliente del movimiento. NULL = sin cliente. */
+  clientId: string | null;
   /** YYYY-MM-DD (string de Postgres DATE). */
   date: string;
   createdAt: Date;

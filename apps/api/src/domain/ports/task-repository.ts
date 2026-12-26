@@ -2,7 +2,7 @@ import type {
   MoveTaskParams,
   TaskPatch,
   TaskRow,
-} from "../tasks/types";
+} from "../types";
 import type { Transaction } from "./transaction";
 
 /**
@@ -19,10 +19,32 @@ import type { Transaction } from "./transaction";
  *   o fin de columna (el adapter decide según el caso).
  * - `rebalanceColumn` y `persistOrders` los invoca el caso de uso `moveTask`
  *   cuando detecta `KANBAN_GAP_REBALANCE_THRESHOLD` comprometido.
+ *
+ * Campos lineales (migración `014`): `TaskRow` y `TaskPatch` los llevan, así
+ * que este puerto puede leerlos y escribirlos sin cambiar la forma de los
+ * procedimientos: un cliente que no sabe de identificadores sigue hablando
+ * con la misma API.
  */
 export interface TaskRepository {
   findById(id: string, trx?: Transaction): Promise<TaskRow | undefined>;
-  listByUser(userId: string, trx?: Transaction): Promise<TaskRow[]>;
+  /**
+   * Las tasks del usuario, opcionalmente filtradas por un término de
+   * búsqueda.
+   *
+   * El `search` va TERCERO a propósito: el `trx` va segundo en todos los
+   * puertos y poner el término delante rompería las implementaciones que ya
+   * existen (el repositorio en memoria, el dummy del test de tipos del
+   * puerto).
+   *
+   * El filtro lo aplica el repositorio, en la base: quien implementa el
+   * puerto tiene que devolver SOLO las tasks que coinciden con el término.
+   * Un término ausente (o vacío) devuelve todas.
+   */
+  listByUser(
+    userId: string,
+    trx?: Transaction,
+    search?: string,
+  ): Promise<TaskRow[]>;
   listByColumn(
     userId: string,
     stateId: string,

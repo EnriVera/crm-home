@@ -1,10 +1,13 @@
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { sql, type Kysely } from "kysely";
-import { createDatabase, type Database } from "./database";
+import type { Database } from "./database";
 import { cleanupTasksTables } from "./test-cleanup";
+import { describeIntegration, openTestDatabase } from "./test-db.helper";
+import { resolveTestDatabaseUrl } from "./test-db";
 import { down, up } from "./migrations/002_tasks";
+import { up as upProjects } from "./migrations/011_projects";
 
-const databaseUrl = process.env.TEST_DATABASE_URL;
+const databaseUrl = resolveTestDatabaseUrl();
 
 interface ForeignKeyRow {
   table_name: string;
@@ -84,24 +87,69 @@ function expectForeignKey(
   expect(found).toBe(true);
 }
 
-describe.skipIf(!databaseUrl)("002_tasks migration (integration)", () => {
+describeIntegration("002_tasks migration (integration)", () => {
   let db: Database;
   let unknownDb: Kysely<unknown>;
 
+  /**
+   * The `down` of the 002 drops the table `client`, and the table `project`
+   * (migration 011) has a foreign key to it: the dependent table has to go
+   * first or the drop fails with "cannot drop table client because other
+   * objects depend on it".
+   */
+  async function downTasksChange(unknownDb: Kysely<unknown>): Promise<void> {
+    await sql`DROP TABLE IF EXISTS project CASCADE`.execute(unknownDb);
+    await down(unknownDb);
+  }
+
+  /**
+   * The tables of the 002 change plus the ones that came after it: the
+   * schema of the test database is shared by the whole suite.
+   */
+  async function upTasksChange(unknownDb: Kysely<unknown>): Promise<void> {
+    await up(unknownDb);
+    await upProjects(unknownDb);
+  }
+
   beforeAll(async () => {
-    if (!databaseUrl) return;
-    db = createDatabase(databaseUrl);
+    db = await openTestDatabase();
     unknownDb = db as unknown as Kysely<unknown>;
   });
 
   afterAll(async () => {
-    if (!db) return;
+    // Los tests de este archivo siembran usuarios con ids fijos: si quedan,
+    // la próxima corrida del suite falla con "key already exists". Se
+    // borran en orden inverso de FKs (hijo → padre).
+    await sql`DELETE FROM task_attachments WHERE taat_task_id IN (SELECT task_id FROM task WHERE task_user_id IN (SELECT user_id FROM "user" WHERE user_email LIKE 'wu%@example.com'))`.execute(
+      unknownDb,
+    );
+    await sql`DELETE FROM task WHERE task_user_id IN (SELECT user_id FROM "user" WHERE user_email LIKE 'wu%@example.com')`.execute(
+      unknownDb,
+    );
+    await sql`DELETE FROM type_categories_client WHERE tccl_clie_id IN (SELECT clie_id FROM client WHERE clie_user_id IN (SELECT user_id FROM "user" WHERE user_email LIKE 'wu%@example.com'))`.execute(
+      unknownDb,
+    );
+    await sql`DELETE FROM categories WHERE cate_user_id IN (SELECT user_id FROM "user" WHERE user_email LIKE 'wu%@example.com')`.execute(
+      unknownDb,
+    );
+    await sql`DELETE FROM types WHERE type_user_id IN (SELECT user_id FROM "user" WHERE user_email LIKE 'wu%@example.com')`.execute(
+      unknownDb,
+    );
+    await sql`DELETE FROM client WHERE clie_user_id IN (SELECT user_id FROM "user" WHERE user_email LIKE 'wu%@example.com')`.execute(
+      unknownDb,
+    );
+    await sql`DELETE FROM task_state WHERE tast_user_id IN (SELECT user_id FROM "user" WHERE user_email LIKE 'wu%@example.com')`.execute(
+      unknownDb,
+    );
+    await sql`DELETE FROM "user" WHERE user_email LIKE 'wu%@example.com'`.execute(
+      unknownDb,
+    );
     await db.destroy();
   });
 
   test("up(db) crea las 5 tablas, los 3 índices y las FKs del change", async () => {
-    await down(unknownDb);
-    await up(unknownDb);
+    await downTasksChange(unknownDb);
+    await upTasksChange(unknownDb);
 
     const tables = await listTables(unknownDb);
     for (const expected of [
@@ -177,8 +225,8 @@ describe.skipIf(!databaseUrl)("002_tasks migration (integration)", () => {
   });
 
   test("up(db) es idempotente — la segunda corrida no falla", async () => {
-    await down(unknownDb);
-    await up(unknownDb);
+    await downTasksChange(unknownDb);
+    await upTasksChange(unknownDb);
     // Segunda corrida: los IF NOT EXISTS defienden la duplicación.
     await up(unknownDb);
 
@@ -189,7 +237,7 @@ describe.skipIf(!databaseUrl)("002_tasks migration (integration)", () => {
   });
 
   test("down(db) dropea las 5 tablas nuevas y deja task_state intacto", async () => {
-    await up(unknownDb);
+    await upTasksChange(unknownDb);
 
     // Sembrar task_state (pertenece a 001_initial) y confirmar que down no lo toca.
     const userId = "01943f20-7c73-7d20-9471-0e4b5f0d3a99";
@@ -201,7 +249,7 @@ describe.skipIf(!databaseUrl)("002_tasks migration (integration)", () => {
     await sql`INSERT INTO task_state (tast_id, tast_user_id, tast_name, tast_order)
               VALUES (${tastId}, ${userId}, 'Pendiente', 0)`.execute(unknownDb);
 
-    await down(unknownDb);
+    await downTasksChange(unknownDb);
 
     const tables = await listTables(unknownDb);
     for (const dropped of [
@@ -218,7 +266,7 @@ describe.skipIf(!databaseUrl)("002_tasks migration (integration)", () => {
   });
 
   test("down(db) respeta orden inverso de FKs con datos sembrados", async () => {
-    await up(unknownDb);
+    await upTasksChange(unknownDb);
 
     // Sembrar el grafo completo para forzar al down a recorrer el orden inverso.
     const userId = "01943f20-7c73-7d20-9471-0e4b5f0d3a97";
@@ -235,8 +283,8 @@ describe.skipIf(!databaseUrl)("002_tasks migration (integration)", () => {
     );
     await sql`INSERT INTO task_state (tast_id, tast_user_id, tast_name, tast_order)
               VALUES (${tastId}, ${userId}, 'Pendiente', 0)`.execute(unknownDb);
-    await sql`INSERT INTO types (type_id, type_user_id, type_name, type_module)
-              VALUES (${typeId}, ${userId}, 'Task', 'tasks')`.execute(
+    await sql`INSERT INTO types (type_id, type_user_id, type_name, type_modules)
+              VALUES (${typeId}, ${userId}, 'Task', '{tasks}')`.execute(
       unknownDb,
     );
     await sql`INSERT INTO categories (cate_id, cate_user_id, cate_name, cate_type_id)
@@ -257,7 +305,7 @@ describe.skipIf(!databaseUrl)("002_tasks migration (integration)", () => {
               VALUES (${taskId}, ${attaId})`.execute(unknownDb);
 
     // El down debe ejecutarse sin error de FK residual.
-    await down(unknownDb);
+    await downTasksChange(unknownDb);
 
     const tables = await listTables(unknownDb);
     expect(tables).not.toContain("task");
@@ -265,5 +313,12 @@ describe.skipIf(!databaseUrl)("002_tasks migration (integration)", () => {
     expect(tables).not.toContain("attachments");
     expect(tables).not.toContain("client");
     expect(tables).not.toContain("type_categories_client");
+
+    // Este test dejó la base sin las tablas del 002 (hace `down` de verdad).
+    // Los tests de integración de los demás archivos usan la MISMA base y
+    // necesitan esas tablas: sin restaurarlas fallan con "relation does not
+    // exist". Se restauran acá (y no en un afterAll) porque el afterAll de
+    // este archivo destruye la conexión antes.
+    await upTasksChange(unknownDb);
   });
 });

@@ -1,25 +1,25 @@
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { sql } from "kysely";
 import { cleanupAuthTables, cleanupTasksTables } from "./test-cleanup";
-import { createDatabase, type Database } from "./database";
+import { describeIntegration, openTestDatabase } from "./test-db.helper";
+import { resolveTestDatabaseUrl } from "./test-db";
+import type { Database } from "./database";
 import { KyselyTaskRepository } from "./task-repository";
 
-const databaseUrl = process.env.TEST_DATABASE_URL;
+const databaseUrl = resolveTestDatabaseUrl();
 
-describe.skipIf(!databaseUrl)(
+describeIntegration(
   "KyselyTaskRepository move (integration) — cross-column + rebalance",
   () => {
     let db: Database;
     let repository: KyselyTaskRepository;
 
     beforeAll(async () => {
-      if (!databaseUrl) return;
-      db = createDatabase(databaseUrl);
+      db = await openTestDatabase();
       repository = new KyselyTaskRepository(db);
     });
 
     afterAll(async () => {
-      if (!db) return;
       await cleanupTasksTables(db);
       await cleanupAuthTables(db);
       await db.destroy();
@@ -37,8 +37,8 @@ describe.skipIf(!databaseUrl)(
         db,
       );
       const typeId = crypto.randomUUID();
-      await sql`INSERT INTO types (type_id, type_user_id, type_name, type_module)
-                VALUES (${typeId}, ${userId}, 'Task', 'tasks')`.execute(db);
+      await sql`INSERT INTO types (type_id, type_user_id, type_name, type_modules)
+                VALUES (${typeId}, ${userId}, 'Task', '{tasks}')`.execute(db);
       const state1 = crypto.randomUUID();
       const state2 = crypto.randomUUID();
       await sql`INSERT INTO task_state (tast_id, tast_user_id, tast_name, tast_order)
@@ -60,6 +60,7 @@ describe.skipIf(!databaseUrl)(
         categoryId: null,
         stateId: state1,
         kanbanOrder: 9999,
+        dueDate: null,
         createdAt: new Date(),
         updatedAt: new Date(),
         deletedAt: null,
@@ -97,6 +98,7 @@ describe.skipIf(!databaseUrl)(
           categoryId: null,
           stateId: state1,
           kanbanOrder: (i + 1) * 1024,
+          dueDate: null,
           createdAt: new Date(),
           updatedAt: new Date(),
           deletedAt: null,

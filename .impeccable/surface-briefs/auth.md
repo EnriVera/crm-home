@@ -1,7 +1,7 @@
 # Surface brief — auth (login + verificación OTP)
 
-**Target:** `apps/web/src/routes/__auth.tsrx` + `pages/login-page` +
-`pages/login-verification-page` + `vendor/otp-input`
+**Target:** `apps/web/app/ui/views/login.vue` + `apps/web/app/ui/views/login-verification.vue` +
+`apps/web/app/shared/vendor/otp-input`
 **Modo:** Operate con onboarding liviano — el login es la **primera puerta**
 del producto: llevar al usuario a su primer valor con cero fricción.
 **Mundo:** el de `DESIGN.md` (fijado por el usuario).
@@ -16,8 +16,8 @@ del producto: llevar al usuario a su primer valor con cero fricción.
 - **Constraints:** tema según SO (páginas públicas, §6.8); una única acción
   primaria por pantalla; OTP con ceros a la izquierda (`inputmode="numeric"`,
   nunca `type="number"`); errores/expiración con tokens de estado y mensajes
-  claros (§8.1: 10 min, 5 intentos); UI sola — verificador fake tras el puerto
-  `OtpVerifier` hasta el change de auth.
+  claros (§8.1: 10 min, 5 intentos); el OTP pide el código a la API por
+  `useAuth` → `~/infrastructure/auth/orpc-auth`.
 - **Decisión memorable:** card única centrada `max-w-sm`; la pantalla OTP
   nombra el email destino y deja volver sin perder contexto.
 

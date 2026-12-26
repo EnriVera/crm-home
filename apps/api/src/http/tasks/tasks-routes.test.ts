@@ -1,30 +1,23 @@
-import { beforeEach, describe, expect, test } from "bun:test";
-import type { H3Event } from "h3";
+import { describe, expect, test } from "bun:test";
+import { ORPCError } from "@orpc/server";
 
-// UUIDs válidos para el schema zod `uuidSchema` (formato RFC 4122 v1-8).
+// UUIDs valid for the zod schema `uuidSchema` (RFC 4122 v1-8 format).
 const T1 = "01943f20-7c73-7d20-9471-0e4b5f0d3a01";
 const T2 = "01943f20-7c73-7d20-9471-0e4b5f0d3a02";
 const S1 = "01943f20-7c73-7d20-9471-0e4b5f0d3a11";
 const S2 = "01943f20-7c73-7d20-9471-0e4b5f0d3a12";
 const TYPE_1 = "01943f20-7c73-7d20-9471-0e4b5f0d3a21";
-const MISSING = "01943f20-7c73-7d20-9471-0e4b5f0d3aff";
 import {
   InvalidKanbanOrder,
   TaskNotFound,
   TaskStateNotFound,
-  Unauthorized,
 } from "../../application/tasks/errors";
 import type { CreateTask } from "../../application/tasks/create-task";
 import type { GetTask } from "../../application/tasks/get-task";
 import type { ListTasks } from "../../application/tasks/list-tasks";
 import type { MoveTask } from "../../application/tasks/move-task";
-import { mapTaskErrorToStatus } from "./error-mapping";
-import {
-  createCreateTaskHandler,
-  createGetTaskHandler,
-  createMoveTaskHandler,
-  type TasksRouteDependencies,
-} from "./tasks-routes";
+import type { RpcContext } from "../rpc-context";
+import { createTaskProcedures, type TasksRouteDependencies } from "./tasks-routes";
 
 // ─── Mocks ──────────────────────────────────────────────────────────────────
 
@@ -32,28 +25,63 @@ interface MockUseCases {
   listTasks: { execute: ReturnType<typeof mockFn> };
   getTask: { execute: ReturnType<typeof mockFn> };
   createTask: { execute: ReturnType<typeof mockFn> };
+  updateTask: { execute: ReturnType<typeof mockFn> };
   moveTask: { execute: ReturnType<typeof mockFn> };
 }
 
-function mockFn() {
+function mockFn(result?: unknown) {
   const calls: unknown[][] = [];
   const fn = (...args: unknown[]) => {
     calls.push(args);
-    return undefined;
+    // `result` can be a function: the mock answers with what the use case
+    // received (so the wire reflects the input).
+    if (typeof result === "function") {
+      return Promise.resolve(
+        (result as (...a: unknown[]) => unknown)(...args),
+      );
+    }
+    return Promise.resolve(result);
   };
   (fn as unknown as { calls: unknown[][] }).calls = calls;
   return fn;
 }
 
+/** A row of the domain task, with the type it is asked for. */
+function makeTaskRow(typeId: string | null) {
+  return {
+    id: T1,
+    userId: "u1",
+    title: "Mi task",
+    description: null,
+    clientId: null,
+    typeId,
+    categoryId: null,
+    stateId: S1,
+    kanbanOrder: 1024,
+    dueDate: null,
+    createdAt: new Date("2026-01-01T00:00:00.000Z"),
+    updatedAt: new Date("2026-01-01T00:00:00.000Z"),
+    deletedAt: null,
+  };
+}
+
 function buildDeps(): { deps: TasksRouteDependencies; mocks: MockUseCases } {
-  // IMPORTANTE: deps.* y mocks.* deben compartir la MISMA referencia al objeto
-  // mock, para que mutar `mocks.x.execute = newFn` realmente afecte lo que el
-  // handler invoca.
+  // IMPORTANT: deps.* and mocks.* must share the SAME reference to the mock
+  // object, so that mutating `mocks.x.execute = newFn` really affects what
+  // the procedure calls.
   const listTasksMock = { execute: mockFn() };
   const getTaskMock = { execute: mockFn() };
-  const createTaskMock = { execute: mockFn() };
+  const createTaskMock = {
+    execute: mockFn((input: { typeId: string | null }) =>
+      makeTaskRow(input.typeId),
+    ),
+  };
   const moveTaskMock = { execute: mockFn() };
-  const updateTaskMock = { execute: mockFn() };
+  const updateTaskMock = {
+    execute: mockFn((input: { patch: { typeId?: string | null } }) =>
+      makeTaskRow(input.patch.typeId ?? null),
+    ),
+  };
   const deleteTaskMock = { execute: mockFn() };
   const listTaskStatesMock = { execute: mockFn() };
   const createTaskStateMock = { execute: mockFn() };
@@ -95,89 +123,52 @@ function buildDeps(): { deps: TasksRouteDependencies; mocks: MockUseCases } {
     listTasks: listTasksMock,
     getTask: getTaskMock,
     createTask: createTaskMock,
+    updateTask: updateTaskMock,
     moveTask: moveTaskMock,
   };
 
   return { deps, mocks };
 }
 
-function makeEvent(
-  body: unknown,
-  headers: Record<string, string> = {},
-): H3Event {
-  // h3 v2 lee el body vía Fetch API (event.req.text()), no del legacy node.req.body.
-  const request = new Request("http://localhost/rpc/tasks/test", {
-    method: "POST",
-    headers: new Headers(headers),
-    body: JSON.stringify(body),
-  });
+/**
+ * The oRPC context of a procedure: the identity comes from the session,
+ * not from a header. `userId = null` simulates the request without
+ * session.
+ */
+function makeContext(userId: string | null = "u1"): RpcContext {
   return {
-    req: request,
-    node: {
-      req: { headers: new Headers(headers) } as never,
-      res: {} as never,
-    },
-  } as unknown as H3Event;
+    reqHeaders: {},
+    cookies: {},
+    resHeaders: new Headers(),
+    resolveUserId: async () => userId,
+  };
 }
 
 // ─── Tests ──────────────────────────────────────────────────────────────────
 
-describe("mapTaskErrorToStatus", () => {
-  test("TaskNotFound → 404 con code TASK_NOT_FOUND", () => {
-    const r = mapTaskErrorToStatus(new TaskNotFound());
-    expect(r.status).toBe(404);
-    expect(r.body.code).toBe("TASK_NOT_FOUND");
-  });
-
-  test("TaskStateNotFound → 404", () => {
-    const r = mapTaskErrorToStatus(new TaskStateNotFound());
-    expect(r.status).toBe(404);
-    expect(r.body.code).toBe("TASK_STATE_NOT_FOUND");
-  });
-
-  test("InvalidKanbanOrder → 409", () => {
-    const r = mapTaskErrorToStatus(new InvalidKanbanOrder());
-    expect(r.status).toBe(409);
-    expect(r.body.code).toBe("INVALID_KANBAN_ORDER");
-  });
-
-  test("Unauthorized → 401", () => {
-    const r = mapTaskErrorToStatus(new Unauthorized());
-    expect(r.status).toBe(401);
-    expect(r.body.code).toBe("UNAUTHORIZED");
-  });
-
-  test("Unknown error → 500 INTERNAL_ERROR", () => {
-    const r = mapTaskErrorToStatus(new Error("boom"));
-    expect(r.status).toBe(500);
-    expect(r.body.code).toBe("INTERNAL_ERROR");
-  });
-});
-
-describe("createMoveTaskHandler — wrapping + error mapping", () => {
+describe("move: wrapping + error mapping", () => {
   let deps: TasksRouteDependencies;
   let mocks: MockUseCases;
 
-  beforeEach(() => {
+  function build() {
     ({ deps, mocks } = buildDeps());
-  });
+    return createTaskProcedures(deps);
+  }
 
-  test("happy path: pasa userId (header) + body al caso de uso; responde 200 con {ok:true}", async () => {
-    const handler = createMoveTaskHandler(deps);
-    const event = makeEvent(
-      {
+  test("happy path: passes the userId (session) and the input to the use case; returns {ok:true}", async () => {
+    const procedures = build();
+
+    const output = await procedures.move({
+      input: {
         task_id: T1,
         target_state_id: S2,
         prev_task_id: T2,
         next_task_id: S2,
       },
-      { "x-user-id": "u1" },
-    );
+      context: makeContext(),
+    });
 
-    const res = await handler(event);
-    expect(res.status).toBe(200);
-    const body = await res.json();
-    expect(body).toEqual({ ok: true });
+    expect(output).toEqual({ ok: true });
     expect(
       (mocks.moveTask.execute as unknown as { calls: unknown[][] }).calls
         .length,
@@ -194,42 +185,43 @@ describe("createMoveTaskHandler — wrapping + error mapping", () => {
     });
   });
 
-  test("InvalidKanbanOrder del use case → 409 con code", async () => {
+  test("InvalidKanbanOrder of the use case: the domain error goes up to the server", async () => {
+    const procedures = build();
     (mocks.moveTask.execute as unknown as () => Promise<void>) = () => {
       throw new InvalidKanbanOrder();
     };
-    const handler = createMoveTaskHandler(deps);
-    const event = makeEvent(
-      { task_id: T1, target_state_id: S2 },
-      { "x-user-id": "u1" },
-    );
 
-    const res = await handler(event);
-    expect(res.status).toBe(409);
-    const body = await res.json();
-    expect(body.code).toBe("INVALID_KANBAN_ORDER");
+    await expect(
+      procedures.move({
+        input: { task_id: T1, target_state_id: S2 },
+        context: makeContext(),
+      }),
+    ).rejects.toThrow(InvalidKanbanOrder);
   });
 
-  test("falta X-User-Id header → 401 UNAUTHORIZED", async () => {
-    const handler = createMoveTaskHandler(deps);
-    const event = makeEvent({ task_id: T1, target_state_id: S2 });
+  test("without session: Unauthorized (the server maps it to 401)", async () => {
+    const procedures = build();
 
-    const res = await handler(event);
-    expect(res.status).toBe(401);
-    const body = await res.json();
-    expect(body.code).toBe("UNAUTHORIZED");
+    await expect(
+      procedures.move({
+        input: { task_id: T1, target_state_id: S2 },
+        context: makeContext(null),
+      }),
+    ).rejects.toThrow("Authentication required");
   });
 });
 
-describe("createGetTaskHandler — translate snake_case → camelCase domain", () => {
+describe("get: translate snake_case to camelCase domain", () => {
   let deps: TasksRouteDependencies;
   let mocks: MockUseCases;
 
-  beforeEach(() => {
+  function build() {
     ({ deps, mocks } = buildDeps());
-  });
+    return createTaskProcedures(deps);
+  }
 
-  test("happy path: mapea TaskRow a wire Task (snake_case)", async () => {
+  test("happy path: maps the TaskRow to the wire Task (snake_case)", async () => {
+    const procedures = build();
     (mocks.getTask.execute as unknown as () => Promise<unknown>) = () =>
       Promise.resolve({
         id: T1,
@@ -241,69 +233,185 @@ describe("createGetTaskHandler — translate snake_case → camelCase domain", (
         categoryId: null,
         stateId: S1,
         kanbanOrder: 1024,
+        dueDate: null,
         createdAt: new Date("2026-01-01T00:00:00.000Z"),
         updatedAt: new Date("2026-01-01T00:00:00.000Z"),
         deletedAt: null,
       });
-    const handler = createGetTaskHandler(deps);
-    const event = makeEvent({ task_id: T1 }, { "x-user-id": "u1" });
 
-    const res = await handler(event);
-    const body = await res.json();
-    expect(body.task_id).toBe(T1);
-    expect(body.task_title).toBe("Mi task");
-    expect(body.task_tast_id).toBe(S1);
-    expect(body.task_kanban_order).toBe(1024);
+    const output = await procedures.get({
+      input: { task_id: T1 },
+      context: makeContext(),
+    });
+
+    expect(output.task_id).toBe(T1);
+    expect(output.task_title).toBe("Mi task");
+    expect(output.task_tast_id).toBe(S1);
+    expect(output.task_kanban_order).toBe(1024);
   });
 
-  test("TaskNotFound → 404", async () => {
+  test("TaskNotFound: the domain error goes up to the server", async () => {
+    const procedures = build();
     (mocks.getTask.execute as unknown as () => Promise<unknown>) = () => {
       throw new TaskNotFound();
     };
-    const handler = createGetTaskHandler(deps);
-    const event = makeEvent({ task_id: MISSING }, { "x-user-id": "u1" });
 
-    const res = await handler(event);
-    expect(res.status).toBe(404);
+    await expect(
+      procedures.get({
+        input: { task_id: "01943f20-7c73-7d20-9471-0e4b5f0d3aff" },
+        context: makeContext(),
+      }),
+    ).rejects.toThrow(TaskNotFound);
   });
 });
 
-describe("createCreateTaskHandler — required field validation", () => {
+describe("create: the type is optional (PRD-v5 §12.1-3)", () => {
   let deps: TasksRouteDependencies;
+  let mocks: MockUseCases;
 
-  beforeEach(() => {
-    ({ deps } = buildDeps());
+  function build() {
+    ({ deps, mocks } = buildDeps());
+    return createTaskProcedures(deps);
+  }
+
+  test("without task_type_id the task is created without a type (not a 400)", async () => {
+    const procedures = build();
+
+    const output = await procedures.create({
+      input: {
+        task_title: "X",
+        task_tast_id: S1,
+      },
+      context: makeContext(),
+    });
+
+    expect(output.task_type_id).toBeNull();
+    const [input] = (
+      mocks.createTask.execute as unknown as { calls: unknown[][] }
+    ).calls[0]!;
+    expect(input).toMatchObject({ typeId: null });
   });
 
-  test("falta task_type_id → 400 INVALID_INPUT", async () => {
-    const handler = createCreateTaskHandler(deps);
-    const event = makeEvent(
-      {
+  test("an explicit null task_type_id is the same as not sending it", async () => {
+    const procedures = build();
+
+    await procedures.create({
+      input: {
         task_title: "X",
         task_tast_id: S1,
         task_type_id: null,
       },
-      { "x-user-id": "u1" },
-    );
+      context: makeContext(),
+    });
 
-    const res = await handler(event);
-    expect(res.status).toBe(400);
-    const body = await res.json();
-    expect(body.code).toBe("INVALID_INPUT");
+    const [input] = (
+      mocks.createTask.execute as unknown as { calls: unknown[][] }
+    ).calls[0]!;
+    expect(input).toMatchObject({ typeId: null });
   });
 
-  test("falta task_tast_id → 400 INVALID_INPUT", async () => {
-    const handler = createCreateTaskHandler(deps);
-    const event = makeEvent(
-      {
-        task_title: "X",
-        task_type_id: TYPE_1,
-        // task_tast_id faltante
-      },
-      { "x-user-id": "u1" },
-    );
+  test("with task_type_id the task is created with that type", async () => {
+    const procedures = build();
 
-    const res = await handler(event);
-    expect(res.status).toBe(400);
+    await procedures.create({
+      input: {
+        task_title: "X",
+        task_tast_id: S1,
+        task_type_id: TYPE_1,
+      },
+      context: makeContext(),
+    });
+
+    const [input] = (
+      mocks.createTask.execute as unknown as { calls: unknown[][] }
+    ).calls[0]!;
+    expect(input).toMatchObject({ typeId: TYPE_1 });
+  });
+
+  test("missing task_tast_id: INVALID_INPUT 400", async () => {
+    const procedures = build();
+
+    try {
+      await procedures.create({
+        input: {
+          task_title: "X",
+          task_type_id: TYPE_1,
+          // task_tast_id faltante
+        },
+        context: makeContext(),
+      });
+      throw new Error("should have thrown");
+    } catch (error) {
+      expect(error).toBeInstanceOf(ORPCError);
+      expect((error as ORPCError<string, unknown>).code).toBe("INVALID_INPUT");
+      expect((error as ORPCError<string, unknown>).status).toBe(400);
+    }
+  });
+});
+
+describe("update: the type can be removed (PRD-v5 §12.1-3)", () => {
+  let deps: TasksRouteDependencies;
+  let mocks: MockUseCases;
+
+  function build() {
+    ({ deps, mocks } = buildDeps());
+    return createTaskProcedures(deps);
+  }
+
+  test("a null task_type_id clears the type (it does not become undefined)", async () => {
+    const procedures = build();
+
+    await procedures.update({
+      input: {
+        task_id: T1,
+        task_type_id: null,
+      },
+      context: makeContext(),
+    });
+
+    const [input] = (
+      mocks.updateTask.execute as unknown as { calls: unknown[][] }
+    ).calls[0]!;
+    expect(input).toMatchObject({
+      patch: expect.objectContaining({ typeId: null }) as unknown as object,
+    });
+  });
+
+  test("without task_type_id the type is not touched (undefined)", async () => {
+    const procedures = build();
+
+    await procedures.update({
+      input: {
+        task_id: T1,
+        task_title: "Otro título",
+      },
+      context: makeContext(),
+    });
+
+    const [input] = (
+      mocks.updateTask.execute as unknown as { calls: unknown[][] }
+    ).calls[0]!;
+    const patch = (input as { patch: Record<string, unknown> }).patch;
+    expect(patch.typeId).toBeUndefined();
+    expect(patch.title).toBe("Otro título");
+  });
+
+  test("a task_type_id with a uuid leaves the new type", async () => {
+    const procedures = build();
+
+    await procedures.update({
+      input: {
+        task_id: T1,
+        task_type_id: TYPE_1,
+      },
+      context: makeContext(),
+    });
+
+    const [input] = (
+      mocks.updateTask.execute as unknown as { calls: unknown[][] }
+    ).calls[0]!;
+    expect(input).toMatchObject({
+      patch: expect.objectContaining({ typeId: TYPE_1 }) as unknown as object,
+    });
   });
 });

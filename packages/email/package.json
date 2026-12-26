@@ -23,6 +23,7 @@
   "devDependencies": {
     "@crm/tsconfig": "workspace:*",
     "@octanejs/email-cli": "0.0.3",
+    "@tsrx/typescript-plugin": "0.3.133",
     "vite": "8.2.2"
   }
 }

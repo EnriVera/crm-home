@@ -1,4 +1,4 @@
-import type { ExpenseRow } from "../tasks/types";
+import type { ExpenseRow } from "../types";
 
 /**
  * Puerto CRUD del módulo /expenses (gastos: plata que sale de una cuenta).
@@ -27,6 +27,8 @@ export interface ExpenseRepository {
     currencyId: string;
     description: string | null;
     category: string | null;
+    /** Cliente del movimiento. NULL = sin cliente. */
+    clientId: string | null;
     date: string;
     receiptUrl: string | null;
   }): Promise<ExpenseRow>;
@@ -39,6 +41,8 @@ export interface ExpenseRepository {
     currencyId?: string;
     description?: string | null;
     category?: string | null;
+    /** undefined = no se toca; null = sacarle el cliente. */
+    clientId?: string | null;
     date?: string;
     receiptUrl?: string | null;
   }): Promise<ExpenseRow>;

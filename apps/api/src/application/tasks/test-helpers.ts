@@ -16,6 +16,12 @@
 
 import type { IdGenerator } from "../../domain/ports/id-generator";
 import type { Clock } from "../../domain/ports/clock";
+import type {
+  AssignedTaskIdentifier,
+  TaskIdentifierAssigner,
+  TaskSettingsRepository,
+  TaskSettingsRow,
+} from "../../domain/ports/task-settings-repository";
 import type { TaskRepository } from "../../domain/ports/task-repository";
 import type { TaskStateRepository } from "../../domain/ports/task-state-repository";
 import type { ClientLookupRepository } from "../../domain/ports/client-lookup-repository";
@@ -34,20 +40,47 @@ import type {
   TaskRow,
   TaskStateRow,
   TypeCategoriesClientRow,
-} from "../../domain/tasks/types";
+} from "../../domain/types";
 
 // ─── In-memory ports ────────────────────────────────────────────────────────
 
 export class InMemoryTaskRepository implements TaskRepository {
   rows = new Map<string, TaskRow>();
+  /**
+   * La transacción de cada insert, en orden. Sirve para probar que el
+   * insert comparte la transacción con el reparto del identificador (S6).
+   */
+  insertTransactions: Array<Transaction | undefined> = [];
 
   async findById(id: string, _trx?: Transaction): Promise<TaskRow | undefined> {
     return this.rows.get(id);
   }
-  async listByUser(userId: string, _trx?: Transaction): Promise<TaskRow[]> {
-    return Array.from(this.rows.values()).filter(
+  /**
+   * The search mirrors what Postgres does with `task_search`, close enough to
+   * be useful and never close enough to replace it: whole words, all of them,
+   * in any order, over the title and the description, ignoring case. It is an
+   * approximation of `websearch_to_tsquery('simple', ...)`, so what it cannot
+   * reproduce is the tokenizer. The real semantics are pinned by the
+   * integration test against the database; this exists so a unit test that
+   * passes a term does not silently receive every row.
+   */
+  async listByUser(
+    userId: string,
+    _trx?: Transaction,
+    search?: string,
+  ): Promise<TaskRow[]> {
+    const mine = Array.from(this.rows.values()).filter(
       (r) => r.userId === userId && !r.deletedAt,
     );
+    const words = (search ?? "").toLowerCase().split(/\W+/).filter(Boolean);
+    if (words.length === 0) return mine;
+    return mine.filter((r) => {
+      const haystack = `${r.title ?? ""} ${r.description ?? ""}`
+        .toLowerCase()
+        .split(/\W+/)
+        .filter(Boolean);
+      return words.every((w) => haystack.includes(w));
+    });
   }
   async listByColumn(
     userId: string,
@@ -60,7 +93,8 @@ export class InMemoryTaskRepository implements TaskRepository {
       )
       .sort((a, b) => a.kanbanOrder - b.kanbanOrder);
   }
-  async insert(task: TaskRow, _trx?: Transaction): Promise<void> {
+  async insert(task: TaskRow, trx?: Transaction): Promise<void> {
+    this.insertTransactions.push(trx);
     this.rows.set(task.id, task);
   }
   async update(
@@ -156,7 +190,7 @@ export class InMemoryTaskStateRepository implements TaskStateRepository {
 export class InMemoryClientLookupRepository implements ClientLookupRepository {
   rows = new Map<string, ClientRow>();
 
-  async searchByNamePrefix(params: {
+  async searchByName(params: {
     userId: string;
     query: string;
     limit: number;
@@ -212,8 +246,94 @@ export class InMemoryCategoryLookupRepository
 // ─── In-memory transaction manager ──────────────────────────────────────────
 
 export class InMemoryTransactionManager implements TransactionManager {
+  /**
+   * Un token por transacción, en orden. Cada `run` crea el suyo: dos
+   * `run` distintos son dos transacciones distintas.
+   */
+  transactions: Transaction[] = [];
+
   async run<T>(work: (trx: Transaction) => Promise<T>): Promise<T> {
-    return work({} as Transaction);
+    const trx = {} as Transaction;
+    this.transactions.push(trx);
+    return work(trx);
+  }
+}
+
+/**
+ * La fila de settings de un usuario, en memoria.
+ *
+ * Replica lo que hace la base: la fila no existe hasta que se la pide
+ * (un usuario que nunca creó una task), y se crea con los defaults de la
+ * migración (`CRM` y 1).
+ */
+export class InMemoryTaskSettingsRepository implements TaskSettingsRepository {
+  rows = new Map<string, TaskSettingsRow>();
+
+  async ensureForUser(params: {
+    userId: string;
+    trx?: Transaction;
+  }): Promise<TaskSettingsRow> {
+    const existing = this.rows.get(params.userId);
+    if (existing) return existing;
+    const row: TaskSettingsRow = {
+      userId: params.userId,
+      taskKey: "CRM",
+      nextTaskNumber: 1,
+      estimateScale: null,
+      autoArchiveDays: 30,
+    };
+    this.rows.set(params.userId, row);
+    return row;
+  }
+
+  async findForUser(params: {
+    userId: string;
+    trx?: Transaction;
+  }): Promise<TaskSettingsRow | null> {
+    return this.rows.get(params.userId) ?? null;
+  }
+}
+
+/**
+ * El reparto de números e identificadores, en memoria.
+ *
+ * Cuenta DENTRO DEL ESPACIO DE KEYS (el par usuario + key en mayúsculas),
+ * igual que la base: dos scopes que comparten key (una task suelta y una
+ * task de un proyecto con la key de la cuenta) salen del mismo contador.
+ * Un contador por scope reproduciría el bug que `S6b` prohíbe.
+ */
+export class InMemoryTaskIdentifierAssigner implements TaskIdentifierAssigner {
+  /** La key de la cuenta de cada usuario. Default `CRM`. */
+  accountKeys = new Map<string, string>();
+  /** La key de cada proyecto. */
+  projectKeys = new Map<string, string>();
+  /** El contador de cada espacio de keys, por `usuario:KEY`. */
+  counters = new Map<string, number>();
+  /** Todos los identificadores repartidos, en orden. */
+  assigned: AssignedTaskIdentifier[] = [];
+  /** La transacción de cada reparto, en orden. */
+  transactions: Array<Transaction | undefined> = [];
+
+  async assign(params: {
+    userId: string;
+    projectId?: string | null;
+    trx?: Transaction;
+  }): Promise<AssignedTaskIdentifier> {
+    this.transactions.push(params.trx);
+    const rawKey = params.projectId
+      ? (this.projectKeys.get(params.projectId) ?? "CRM")
+      : (this.accountKeys.get(params.userId) ?? "CRM");
+    const key = rawKey.trim().toUpperCase();
+    const space = `${params.userId}:${key}`;
+    const number = this.counters.get(space) ?? 1;
+    this.counters.set(space, number + 1);
+    const assigned: AssignedTaskIdentifier = {
+      key,
+      number,
+      identifier: `${key}-${number}`,
+    };
+    this.assigned.push(assigned);
+    return assigned;
   }
 }
 
@@ -275,6 +395,7 @@ export function makeTask(overrides: Partial<TaskRow> = {}): TaskRow {
     categoryId: null,
     stateId: "state-1",
     kanbanOrder: 0,
+    dueDate: null,
     createdAt: new Date(0),
     updatedAt: new Date(0),
     deletedAt: null,
@@ -290,6 +411,7 @@ export function makeTaskState(
     userId: "u1",
     name: "Pendiente",
     order: 0,
+    color: null,
     createdAt: new Date(0),
     deletedAt: null,
     ...overrides,

@@ -2,6 +2,14 @@ import type {
   IncomeRepository,
   IncomeRow,
 } from "../../domain/ports/income-repository";
+import type { AccountRepository } from "../../domain/ports/account-repository";
+import type { CurrencyRepository } from "../../domain/ports/currency-repository";
+import type { ClientRepository } from "../../domain/ports/client-repository";
+import {
+  assertOwnedClient,
+  validateAccountAndCurrency,
+} from "../shared/finance-validation";
+import { normalizeAmount } from "../shared/money";
 import { InvalidIncomeInput } from "./errors";
 
 export interface CreateIncomeInput {
@@ -11,11 +19,16 @@ export interface CreateIncomeInput {
   currencyId: string;
   description: string | null;
   category: string | null;
+  /** Cliente del movimiento. NULL = sin cliente (no es obligatorio). */
+  clientId: string | null;
   date: string;
 }
 
 export interface CreateIncomeDependencies {
   incomeRepository: IncomeRepository;
+  accountRepository: AccountRepository;
+  currencyRepository: CurrencyRepository;
+  clientRepository: ClientRepository;
 }
 
 /**
@@ -36,12 +49,7 @@ export class CreateIncome {
 
   async execute(input: CreateIncomeInput): Promise<IncomeRow> {
     const amount = input.amount.trim();
-    const numAmount = Number(amount);
-    if (!Number.isFinite(numAmount) || numAmount <= 0) {
-      throw new InvalidIncomeInput("amount must be a positive number");
-    }
-    // Re-normalizar el amount a 4 decimales (estilo NUMERIC(19,4) de Postgres)
-    const normalized = numAmount.toFixed(4);
+    const normalized = normalizeAmount(amount);
 
     if (input.description !== null && input.description.length > 500) {
       throw new InvalidIncomeInput("description exceeds 500 chars");
@@ -50,6 +58,22 @@ export class CreateIncome {
       throw new InvalidIncomeInput("category exceeds 100 chars");
     }
 
+    await validateAccountAndCurrency(
+      this.deps,
+      {
+        userId: input.userId,
+        accountId: input.accountId,
+        currencyId: input.currencyId,
+      },
+      (message) => new InvalidIncomeInput(message),
+    );
+
+    await assertOwnedClient(
+      this.deps,
+      { userId: input.userId, clientId: input.clientId },
+      (message) => new InvalidIncomeInput(message),
+    );
+
     return this.deps.incomeRepository.insert({
       userId: input.userId,
       accountId: input.accountId,
@@ -57,6 +81,7 @@ export class CreateIncome {
       currencyId: input.currencyId,
       description: input.description,
       category: input.category,
+      clientId: input.clientId,
       date: input.date,
     });
   }

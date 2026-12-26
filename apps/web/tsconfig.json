@@ -1,15 +1,8 @@
 {
-  "$schema": "https://json.schemastore.org/tsconfig",
-  "extends": "@crm/tsconfig/web",
-      "compilerOptions": {
-        "jsxImportSource": "octane",
-        "allowImportingTsExtensions": true,
-        "plugins": [{ "name": "@tsrx/typescript-plugin" }],
-        "paths": {
-          "@octanejs/resizable-panels": [
-            "./src/components/vendor/resizable/binding.d.ts"
-          ]
-        }
-      },
-  "include": ["src/**/*", "vite.config.ts", "octane.config.ts"]
+  "extends": "./.nuxt/tsconfig.json",
+  "compilerOptions": {
+    "strict": true,
+    "noUncheckedIndexedAccess": true,
+    "exactOptionalPropertyTypes": true
+  }
 }

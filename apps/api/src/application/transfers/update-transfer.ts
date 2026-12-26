@@ -1,5 +1,9 @@
 import type { TransferRepository } from "../../domain/ports/transfer-repository";
-import type { TransferRow } from "../../domain/tasks/types";
+import type { AccountRepository } from "../../domain/ports/account-repository";
+import type { CurrencyRepository } from "../../domain/ports/currency-repository";
+import type { TransferRow } from "../../domain/types";
+import { validateTransferCurrencyChange } from "../shared/finance-validation";
+import { normalizeAmount } from "../shared/money";
 import { InvalidTransferInput, TransferNotFound } from "./errors";
 
 export interface UpdateTransferInput {
@@ -15,6 +19,8 @@ export interface UpdateTransferInput {
 
 export interface UpdateTransferDependencies {
   transferRepository: TransferRepository;
+  accountRepository: AccountRepository;
+  currencyRepository: CurrencyRepository;
 }
 
 export class UpdateTransfer {
@@ -22,12 +28,7 @@ export class UpdateTransfer {
 
   async execute(input: UpdateTransferInput): Promise<TransferRow> {
     if (input.amount !== undefined) {
-      const trimmed = input.amount.trim();
-      const numAmount = Number(trimmed);
-      if (!Number.isFinite(numAmount) || numAmount <= 0) {
-        throw new InvalidTransferInput("amount must be a positive number");
-      }
-      input = { ...input, amount: numAmount.toFixed(4) };
+      input = { ...input, amount: normalizeAmount(input.amount.trim()) };
     }
     if (
       input.description !== undefined &&
@@ -35,6 +36,36 @@ export class UpdateTransfer {
       input.description.length > 500
     ) {
       throw new InvalidTransferInput("description exceeds 500 chars");
+    }
+
+    // La transferencia tiene que quedar en la moneda de SUS DOS cuentas:
+    // el balance de cada una suma sus movimientos, así que una
+    // transferencia en otra moneda lo dejaría en una suma sin sentido.
+    if (
+      input.fromAccountId !== undefined ||
+      input.toAccountId !== undefined ||
+      input.currencyId !== undefined
+    ) {
+      const current = await this.deps.transferRepository.findById({
+        userId: input.userId,
+        transferId: input.transferId,
+      });
+      if (!current) {
+        throw new TransferNotFound();
+      }
+      await validateTransferCurrencyChange(
+        this.deps,
+        {
+          userId: input.userId,
+          currentFromAccountId: current.fromAccountId,
+          currentToAccountId: current.toAccountId,
+          currentCurrencyId: current.currencyId,
+          fromAccountId: input.fromAccountId,
+          toAccountId: input.toAccountId,
+          currencyId: input.currencyId,
+        },
+        (message) => new InvalidTransferInput(message),
+      );
     }
 
     try {

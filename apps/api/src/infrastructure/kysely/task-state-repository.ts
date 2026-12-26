@@ -1,6 +1,10 @@
 import type { TaskStateRepository } from "../../domain/ports/task-state-repository";
 import type { Transaction } from "../../domain/ports/transaction";
-import type { TaskStatePatch, TaskStateRow } from "../../domain/tasks/types";
+import type {
+  TaskStateCategory,
+  TaskStatePatch,
+  TaskStateRow,
+} from "../../domain/types";
 import { sql } from "kysely";
 import type { Database } from "./database";
 import { mapTaskStateRow, type TaskStateDbRow } from "./_mappers";
@@ -42,6 +46,10 @@ export class KyselyTaskStateRepository implements TaskStateRepository {
         tast_user_id: state.userId,
         tast_name: state.name,
         tast_order: state.order,
+        tast_color: state.color,
+        // La categoría (migración 014): si la fila no la trae, la base
+        // pone la suya (`unstarted`, el DEFAULT de la columna).
+        tast_category: state.category,
         tast_created_at: state.createdAt,
       })
       .execute();
@@ -56,9 +64,16 @@ export class KyselyTaskStateRepository implements TaskStateRepository {
     const set: Partial<{
       tast_name: string;
       tast_order: number;
+      tast_color: string | null;
+      tast_category: TaskStateCategory;
     }> = {};
     if (patch.name !== undefined) set.tast_name = patch.name;
     if (patch.order !== undefined) set.tast_order = patch.order;
+    // `color` acepta `null` explícito (quitar el color) y el token.
+    // `undefined` = no tocar el campo.
+    if (patch.color !== undefined) set.tast_color = patch.color;
+    // La categoría (migración 014): `undefined` = no tocar el campo.
+    if (patch.category !== undefined) set.tast_category = patch.category;
     if (Object.keys(set).length === 0) return;
     await db
       .updateTable("task_state")
