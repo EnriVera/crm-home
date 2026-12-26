@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Set up your workspace</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#f1f1f3}
+a{color:#18181b}a:hover{color:#4747c2}
+:focus-visible{outline:2px solid #5b5bd6;outline-offset:2px}
+::selection{background:#dcdcfa}
+.mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:14px;color:#62626b;font-variant-numeric:tabular-nums}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.t{width:100%;border-collapse:separate;border-spacing:0;overflow:clip;font-size:16px;table-layout:fixed}
+.t thead th{height:0;padding:0;border:0;font-size:0;line-height:0;overflow:hidden}
+.t td{height:56px;padding:0 10px;border-bottom:1px solid #ebebee;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.t td:first-child{padding-left:16px}
+.t tbody tr:hover td{background:#f4f4f6}
+.t tbody tr.sel td{background:#efeff2}
+.t .ttl a{color:#18181b;text-decoration:none}
+.grp{display:flex;align-items:center;gap:12px;width:100%;height:46px;padding:0 16px;border:1px solid #ebebee;border-radius:5px;background:#f7f7f8;font:inherit;font-size:16px;font-weight:500;color:#18181b;cursor:pointer}
+.grp:hover{background:#f4f4f6}
+.tab{display:inline-flex;align-items:center;gap:10px;height:48px;border:0;background:none;font:inherit;font-size:17px;color:#62626b;cursor:pointer;white-space:nowrap}
+.tab:hover{color:#18181b}.tab.on{color:#4338ca;font-weight:500;box-shadow:inset 0 -2px 0 #4f46e5}
+.pill{display:inline-flex;align-items:center;gap:10px;height:40px;padding:0 14px;border:1px solid #e2e2e6;border-radius:5px;background:#ffffff;font:inherit;font-size:16px;font-weight:500;color:#18181b;cursor:pointer}
+.pill:hover{background:#f4f4f6}
+.ghost{display:inline-flex;align-items:center;gap:12px;height:44px;padding:0 16px;border:0;border-radius:5px;background:none;font:inherit;font-size:16px;color:#62626b;cursor:pointer}
+.ghost:hover{background:#f4f4f6;color:#18181b}
+.nav{display:flex;align-items:center;gap:12px;width:100%;height:36px;padding:0 10px;box-sizing:border-box;border:0;border-radius:5px;background:none;font:inherit;font-size:14px;color:#62626b;text-decoration:none;cursor:pointer}
+.nav:hover{background:#e7e7ea;color:#18181b}.nav.on{background:#ffffff;color:#4338ca;font-weight:500;box-shadow:0 1px 2px rgb(0 0 0 / 6%),0 0 0 1px #ebebee}
+.proj{display:flex;align-items:center;gap:10px;width:100%;padding:8px;border:1px solid #ebebee;border-radius:5px;background:#ffffff;font:inherit;color:#18181b;cursor:pointer}
+.proj:hover{border-color:#e2e2e6}
+.opt{display:flex;align-items:center;gap:10px;width:100%;height:36px;padding:0 8px;border:0;border-radius:5px;background:none;font:inherit;font-size:14px;color:#18181b;cursor:pointer}
+.opt:hover{background:#f4f4f6}.dot{width:8px;height:8px;border-radius:9999px;flex:none}
+.ib{width:36px;height:36px;display:inline-flex;align-items:center;justify-content:center;border:0;background:none;border-radius:5px;color:#62626b;cursor:pointer}
+.ib:hover{background:#f4f4f6;color:#18181b}
+.prop{display:grid;grid-template-columns:142px minmax(0,1fr);align-items:center;min-height:40px}
+.val{display:inline-flex;align-items:center;gap:10px;padding:5px 8px;margin-left:-8px;border:0;border-radius:5px;background:none;font:inherit;color:#18181b;cursor:pointer}
+.val:hover{background:#f4f4f6}
+.h3{margin:0;font-size:17px;font-weight:600}
+.sub{display:flex;align-items:center;gap:14px;min-height:46px;padding:0 10px;border-bottom:1px solid #ebebee}
+.sub input{width:20px;height:20px;margin:0;accent-color:#4f46e5}
+@media (max-width:900px){.side{display:none}.panel{width:100%!important;border-radius:0!important}}
+.search{display:flex;align-items:center;gap:10px;width:100%;max-width:560px;height:40px;padding:0 8px 0 14px;box-sizing:border-box;border:1px solid #e2e2e6;border-radius:5px;background:#ffffff;color:#71717a}
+.search:focus-within{border-color:#4f46e5;box-shadow:0 0 0 3px rgb(79 70 229 / 12%)}
+.search input{flex:1;min-width:0;border:0;outline:0;background:none;font:inherit;font-size:15px;color:#18181b}
+.search input::placeholder,.field::placeholder{color:#71717a}
+kbd{font-family:inherit;font-size:12px;color:#62626b;border:1px solid #e2e2e6;border-radius:5px;padding:2px 6px;background:#f7f7f8}
+.card{position:relative;overflow:hidden;background:#ffffff;border:1px solid #ebebee;border-bottom:0;border-radius:16px 16px 0 0}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:40px;padding:0 16px;border:0;border-radius:5px;background:#4f46e5;color:#fff;box-shadow:0 1px 2px rgb(0 0 0 / 10%);font:inherit;font-size:15px;font-weight:500;cursor:pointer}
+.btn:hover{background:#4338ca}.btn.sec{background:#ffffff;color:#18181b;border:1px solid #e2e2e6;box-shadow:0 1px 2px rgb(0 0 0 / 4%)}.btn.sec:hover{background:#f4f4f6}
+.field{width:100%;box-sizing:border-box;height:42px;padding:0 12px;border:1px solid #e2e2e6;border-radius:5px;background:#ffffff;font:inherit;font-size:15px;color:#18181b}
+.field:focus{outline:0;border-color:#5b5bd6;box-shadow:0 0 0 3px rgb(91 91 214 / 15%)}.field[readonly]{background:#f7f7f8;color:#62626b}
+.lbl{display:block;font-size:14px;font-weight:500;margin-bottom:8px}.hint{margin:8px 0 0;font-size:13px;color:#62626b}
+.snav{display:flex;align-items:center;gap:10px;width:100%;height:38px;padding:0 10px;border:0;border-radius:5px;background:none;font:inherit;font-size:15px;color:#62626b;cursor:pointer;text-align:left}
+.snav:hover{background:#f4f4f6;color:#18181b}.snav.on{background:#eef0ff;color:#4338ca;font-weight:500}
+.seg{display:inline-flex;padding:3px;border-radius:5px;background:#f4f4f6;border:1px solid #ebebee}
+.seg button{display:inline-flex;align-items:center;gap:8px;height:34px;padding:0 14px;border:0;border-radius:3px;background:none;font:inherit;font-size:14px;color:#62626b;cursor:pointer}
+.seg button[aria-pressed="true"]{background:#ffffff;color:#18181b;font-weight:500;box-shadow:0 1px 2px rgb(0 0 0 / 8%)}
+.row{display:flex;align-items:center;gap:14px;min-height:56px;padding:0 16px;border-bottom:1px solid #ebebee}
+.row:last-child{border-bottom:0}.row:hover{background:#f4f4f6}
+.box{border:1px solid #ebebee;border-radius:12px;overflow:hidden;box-shadow:0 1px 2px rgb(0 0 0 / 3%)}
+.sec-h{margin:0;font-size:17px;font-weight:600}.sec-p{margin:4px 0 0;font-size:14px;color:#62626b}
+.tnum{font-variant-numeric:tabular-nums}
+.auth-card{width:100%;max-width:400px;box-sizing:border-box;padding:40px;background:#ffffff;border:1px solid #ebebee;border-radius:12px;box-shadow:0 1px 2px rgb(0 0 0 / 4%),0 8px 24px rgb(0 0 0 / 4%)}
+.auth-card.wide{max-width:520px}
+.auth-h{margin:24px 0 0;font-size:22px;font-weight:600;letter-spacing:-0.01em}
+.auth-p{margin:8px 0 0;font-size:15px;line-height:1.5;color:#62626b}
+.btn.block{width:100%;height:42px}
+.otp{display:flex;gap:8px;justify-content:space-between}
+.otp input{width:48px;height:56px;box-sizing:border-box;border:1px solid #e2e2e6;border-radius:5px;background:#ffffff;text-align:center;font:inherit;font-size:22px;font-weight:500;color:#18181b;font-variant-numeric:tabular-nums}
+.otp input:focus{outline:0;border-color:#5b5bd6;box-shadow:0 0 0 3px rgb(91 91 214 / 15%)}
+.otp .gap{width:12px;flex:none;align-self:center;height:1px;background:#e2e2e6}
+.link{border:0;background:none;padding:0;font:inherit;font-size:14px;font-weight:500;color:#18181b;text-decoration:underline;text-decoration-color:#e2e2e6;text-underline-offset:3px;cursor:pointer}
+.link:hover{text-decoration-color:#18181b}
+.steps{display:flex;gap:6px}.steps span{height:4px;flex:1;border-radius:9999px;background:#ebebee}.steps span.on{background:#18181b}
+.authfoot{display:flex;gap:20px;justify-content:center;margin-top:24px;font-size:13px;color:#71717a}
+.authfoot a{color:#71717a;text-decoration:none}.authfoot a:hover{color:#18181b}
+.selectish{display:flex;align-items:center;justify-content:space-between}
+.split{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);min-height:100%}
+.split .form{display:flex;flex-direction:column;justify-content:space-between;padding:40px 56px;background:#ffffff}
+.split .form main{width:100%;max-width:380px;margin:0 auto}
+.brandside{position:relative;overflow:hidden;margin:12px;border-radius:16px;padding:56px;display:flex;flex-direction:column;justify-content:space-between;color:#fff;background:#312e81}
+.brandside .w{background:#fff;color:#18181b;border-radius:12px}
+.glow{background:#f1f1f3}
+@media (max-width:900px){.split{grid-template-columns:1fr}.brandside{display:none}.split .form{padding:32px 20px}}
+</style>
+</helmet>
+<div style="min-height: 1100px; box-sizing: border-box; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 48px 16px; font-family: 'Inter', ui-sans-serif, system-ui, sans-serif; color: #18181b" class="glow">
+<main class="auth-card wide" style="padding: 0; overflow: hidden">
+<div style="padding: 28px 40px 24px; background: linear-gradient(180deg, #eef0ff, #ffffff)">
+<div style="display: flex; align-items: center; gap: 10px">
+<span style="width: 36px; height: 36px; border-radius: 9px; background: #4f46e5; color: #fff; box-shadow: 0 2px 6px rgb(0 0 0 / 14%); display: inline-flex; align-items: center; justify-content: center"><svg width="19" height="19" viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12.4382 2.1011L21.4382 6.4886C22.1873 6.8538 22.1873 7.9212 21.4382 8.2864L12.4382 12.6739C12.1616 12.8087 11.8384 12.8087 11.5618 12.6739L2.5618 8.2864C1.8127 7.9212 1.8127 6.8538 2.5618 6.4886L11.5618 2.1011C11.8384 1.9663 12.1616 1.9663 12.4382 2.1011ZM2 12.625L11.5618 17.2864C11.8384 17.4212 12.1616 17.4212 12.4382 17.2864L22 12.625M2 17.2375L11.5618 21.8989C11.8384 22.0337 12.1616 22.0337 12.4382 21.8989L22 17.2375"/></svg></span>
+<span style="font-size: 16px; font-weight: 600; letter-spacing: -0.01em">CRM Home</span>
+</div>
+<h1 class="auth-h">Set up your workspace</h1>
+<p class="auth-p">A few details to get started. You can change all of them later in Settings.</p>
+</div>
+<form style="padding: 8px 40px 32px; display: grid; gap: 22px" onsubmit="return false">
+<div style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px">
+<div><label class="lbl" for="name">Your name</label><input id="name" class="field" autocomplete="name" placeholder="Ana Ruiz"></div>
+<div><label class="lbl" for="ws">Workspace name</label><input id="ws" class="field" placeholder="Ruiz Studio"></div>
+</div>
+<div><span class="lbl">Language</span>
+<div class="seg" role="group" aria-label="Language"><button type="button" aria-pressed="{{lg_en}}" onClick="{{setLg_en}}">English</button><button type="button" aria-pressed="{{lg_es}}" onClick="{{setLg_es}}">Español</button></div></div>
+<div><label class="lbl" for="cur">Main currency</label>
+<button id="cur" type="button" class="field selectish" aria-haspopup="listbox"><span style="display: inline-flex; align-items: center; gap: 10px"><span class="mono" style="color: #18181b">USD</span>US dollar</span><span style="color: #71717a; display: inline-flex"><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 9L12 15L18 9"/></svg></span></button>
+<p class="hint">Incomes and expenses in other currencies are converted to this one on the Dashboard.</p></div>
+<div><span class="lbl">Theme</span>
+<div class="seg" role="group" aria-label="Theme"><button type="button" aria-pressed="{{th_light}}" onClick="{{setTh_light}}"><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16.5 12C16.5 14.4854 14.4854 16.5 12 16.5C9.5147 16.5 7.5 14.4854 7.5 12C7.5 9.5147 9.5147 7.5 12 7.5C14.4854 7.5 16.5 9.5147 16.5 12ZM20.5 12L22 12M18.0104 18.0104L19.0711 19.0711M12 20.5L12 22M5.9896 18.0104L4.9289 19.0711M3.5 12L2 12M5.9896 5.9896L4.9289 4.9289M12 3.5L12 2M18.0104 5.9896L19.0711 4.9289"/></svg>Light</button><button type="button" aria-pressed="{{th_dark}}" onClick="{{setTh_dark}}"><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 12C21 16.9706 16.9706 21 12 21C7.0294 21 3 16.9706 3 12C3 7.0294 7.0294 3 12 3C9.9618 5.5477 10.1652 9.2206 12.4723 11.5277C14.7794 13.8348 18.4523 14.0382 21 12Z"/></svg>Dark</button><button type="button" aria-pressed="{{th_system}}" onClick="{{setTh_system}}"><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 4H19C20.65685 4 22 5.34315 22 7V13C22 14.65685 20.65685 16 19 16H5C3.34315 16 2 14.65685 2 13V7C2 5.34315 3.34315 4 5 4ZM12 16V20M8 20H16"/></svg>System</button></div></div>
+<div><label class="lbl" for="inv">Invite teammates <span style="font-weight: 400; color: #62626b">(optional)</span></label>
+<input id="inv" class="field" placeholder="name@company.com, name@company.com">
+<p class="hint">They get an email to join this workspace.</p></div>
+<div style="display: flex; justify-content: flex-end; gap: 10px; padding-top: 20px; border-top: 1px solid #ebebee">
+<button class="btn sec" type="button">Skip for now</button>
+<button class="btn" type="submit">Go to Dashboard</button>
+</div>
+</form>
+</main>
+<nav class="authfoot" aria-label="Legal"><a href="#">Terms</a><a href="#">Privacy</a><a href="#">Help</a></nav>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1100}}'>
+class Component extends DCLogic {
+constructor(props) { super(props); this.state = { theme: 'system', lang: 'en' }; }
+renderVals() {
+const s = this.state;
+const v = {};
+['light', 'dark', 'system'].forEach((t) => { v['th_' + t] = s.theme === t ? 'true' : 'false'; v['setTh_' + t] = () => this.setState({ theme: t }); });
+['en', 'es'].forEach((l) => { v['lg_' + l] = s.lang === l ? 'true' : 'false'; v['setLg_' + l] = () => this.setState({ lang: l }); });
+return v;
+}
+}
+</script>
+</body>
+</html>

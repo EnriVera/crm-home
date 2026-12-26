@@ -9,6 +9,8 @@ const C = {
   text: "#18181b", text2: "#62626b", text3: "#71717a",
   green: "#3db56b", greenText: "#18794e", greenBg: "#e9f7ee", greenBorder: "#cdeedb",
   indigo: "#5b5bd6", indigoText: "#4747c2", amber: "#e3a008", orange: "#e8772e",
+  brand: "#4f46e5", brandHover: "#4338ca", brandText: "#4338ca", brandSoft: "#eef0ff", brandLine: "#dfe2ff",
+  brandGrad: "#4f46e5",
 };
 
 const ic = (n: string, s = 16, extra = "") =>
@@ -62,9 +64,12 @@ const groups: { key: keyof typeof status; name: string; rows: Row[]; collapsed?:
   { key: "done", name: "Done", rows: [], collapsed: true, count: 24 },
 ];
 
-const chip = (l: string) => l === "Pipeline"
-  ? `<span style="display: inline-flex; align-items: center; height: 24px; padding: 0 9px; border-radius: 5px; background: ${C.greenBg}; border: 1px solid ${C.greenBorder}; color: ${C.greenText}; font-size: 13px; font-weight: 500">${l}</span>`
-  : `<span style="display: inline-flex; align-items: center; height: 24px; padding: 0 9px; border-radius: 5px; background: ${C.surface}; border: 1px solid ${C.lineStrong}; color: ${C.text}; font-size: 13px; font-weight: 500">${l}</span>`;
+const LABEL: Record<string, [string, string, string]> = {
+  Dashboards: ["#eff6ff", "#dbeafe", "#1d4ed8"], Automation: ["#f5f3ff", "#ede9fe", "#6d28d9"], Metrics: ["#ecfeff", "#cffafe", "#0e7490"],
+  Infra: ["#fff7ed", "#ffedd5", "#c2410c"], Pipeline: ["#ecfdf5", "#d1fae5", "#047857"], Docs: ["#f4f4f5", "#e4e4e7", "#3f3f46"],
+  Security: ["#fef2f2", "#fee2e2", "#b91c1c"], Backfill: ["#fffbeb", "#fef3c7", "#b45309"],
+};
+const chip = (l: string) => { const [bg, bd, fg] = LABEL[l] ?? LABEL.Docs; return `<span style="display: inline-flex; align-items: center; height: 24px; padding: 0 9px; border-radius: 5px; background: ${bg}; border: 1px solid ${bd}; color: ${fg}; font-size: 13px; font-weight: 500">${l}</span>`; };
 
 function list(narrow: boolean, selectedId?: string) {
   const cols = narrow
@@ -92,7 +97,7 @@ const tab = (icon: string, label: string, on = false) =>
 
 function projectHeader() {
   return `<div style="display: flex; align-items: center; gap: 16px; margin-top: 32px; flex-wrap: wrap">
-<span aria-hidden="true" style="width: 36px; height: 36px; border-radius: 9px; background: #ececfb; border: 1px solid #dcdcf5; color: #4b4b8f; display: inline-flex; align-items: center; justify-content: center">${ic("chart-bar", 18)}</span>
+<span aria-hidden="true" style="width: 36px; height: 36px; border-radius: 9px; background: ${C.brandGrad}; color: #fff; box-shadow: 0 2px 6px rgb(0 0 0 / 14%); display: inline-flex; align-items: center; justify-content: center">${ic("chart-bar", 18)}</span>
 <h1 style="margin: 0; font-size: 30px; font-weight: 600; letter-spacing: -0.02em">Q4 data platform</h1>
 <span style="display: inline-flex; align-items: center; gap: 7px; height: 28px; padding: 0 11px; border-radius: 9999px; background: ${C.greenBg}; color: ${C.greenText}; font-size: 14px; font-weight: 500"><span aria-hidden="true" style="width: 7px; height: 7px; border-radius: 9999px; background: ${C.green}"></span>On track</span>
 </div>
@@ -123,7 +128,7 @@ function sidebar() {
   return `<nav class="side" aria-label="Main navigation" style="flex: 0 0 248px; padding: 16px 12px; box-sizing: border-box; display: flex; flex-direction: column; gap: 2px">
 <div style="position: relative; margin-bottom: 14px">
 <button class="proj" aria-haspopup="listbox" aria-expanded="{{projOpen}}" onClick="{{toggleProj}}">
-<span aria-hidden="true" style="width: 28px; height: 28px; flex: none; border-radius: 7px; background: #ececfb; border: 1px solid #dcdcf5; color: #4b4b8f; display: inline-flex; align-items: center; justify-content: center">${ic("chart-bar", 15)}</span>
+<span aria-hidden="true" style="width: 28px; height: 28px; flex: none; border-radius: 7px; background: ${C.brandGrad}; color: #fff; box-shadow: 0 1px 3px rgb(0 0 0 / 14%); display: inline-flex; align-items: center; justify-content: center">${ic("chart-bar", 15)}</span>
 <span style="flex: 1; min-width: 0; text-align: left"><span style="display: block; font-size: 14px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">Q4 data platform</span><span style="display: block; font-size: 12px; color: ${C.text2}">Switch project</span></span>
 <span style="color: ${C.text2}; display: inline-flex">${ic("chevrons-up-down", 16)}</span>
 </button>
@@ -234,13 +239,13 @@ a{color:${C.text}}a:hover{color:${C.indigoText}}
 .grp{display:flex;align-items:center;gap:12px;width:100%;height:46px;padding:0 16px;border:1px solid ${C.line};border-radius:5px;background:${C.zone};font:inherit;font-size:16px;font-weight:500;color:${C.text};cursor:pointer}
 .grp:hover{background:${C.hover}}
 .tab{display:inline-flex;align-items:center;gap:10px;height:48px;border:0;background:none;font:inherit;font-size:17px;color:${C.text2};cursor:pointer;white-space:nowrap}
-.tab:hover{color:${C.text}}.tab.on{color:${C.text};font-weight:500;box-shadow:inset 0 -2px 0 ${C.text}}
+.tab:hover{color:${C.text}}.tab.on{color:${C.brandText};font-weight:500;box-shadow:inset 0 -2px 0 ${C.brand}}
 .pill{display:inline-flex;align-items:center;gap:10px;height:40px;padding:0 14px;border:1px solid ${C.lineStrong};border-radius:5px;background:${C.surface};font:inherit;font-size:16px;font-weight:500;color:${C.text};cursor:pointer}
 .pill:hover{background:${C.hover}}
 .ghost{display:inline-flex;align-items:center;gap:12px;height:44px;padding:0 16px;border:0;border-radius:5px;background:none;font:inherit;font-size:16px;color:${C.text2};cursor:pointer}
 .ghost:hover{background:${C.hover};color:${C.text}}
 .nav{display:flex;align-items:center;gap:12px;width:100%;height:36px;padding:0 10px;box-sizing:border-box;border:0;border-radius:5px;background:none;font:inherit;font-size:14px;color:${C.text2};text-decoration:none;cursor:pointer}
-.nav:hover{background:#e7e7ea;color:${C.text}}.nav.on{background:#e4e4e8;color:${C.text};font-weight:500}
+.nav:hover{background:#e7e7ea;color:${C.text}}.nav.on{background:${C.surface};color:${C.brandText};font-weight:500;box-shadow:0 1px 2px rgb(0 0 0 / 6%),0 0 0 1px ${C.line}}
 .proj{display:flex;align-items:center;gap:10px;width:100%;padding:8px;border:1px solid ${C.line};border-radius:5px;background:${C.surface};font:inherit;color:${C.text};cursor:pointer}
 .proj:hover{border-color:${C.lineStrong}}
 .opt{display:flex;align-items:center;gap:10px;width:100%;height:36px;padding:0 8px;border:0;border-radius:5px;background:none;font:inherit;font-size:14px;color:${C.text};cursor:pointer}
@@ -252,31 +257,31 @@ a{color:${C.text}}a:hover{color:${C.indigoText}}
 .val:hover{background:${C.hover}}
 .h3{margin:0;font-size:17px;font-weight:600}
 .sub{display:flex;align-items:center;gap:14px;min-height:46px;padding:0 10px;border-bottom:1px solid ${C.line}}
-.sub input{width:20px;height:20px;margin:0;accent-color:${C.text}}
+.sub input{width:20px;height:20px;margin:0;accent-color:${C.brand}}
 @media (max-width:900px){.side{display:none}.panel{width:100%!important;border-radius:0!important}}
 </style>
 </helmet>`;
 
 
 const extraCss = `.search{display:flex;align-items:center;gap:10px;width:100%;max-width:560px;height:40px;padding:0 8px 0 14px;box-sizing:border-box;border:1px solid ${C.lineStrong};border-radius:5px;background:${C.surface};color:${C.text3}}
-.search:focus-within{border-color:${C.indigo}}
+.search:focus-within{border-color:${C.brand};box-shadow:0 0 0 3px rgb(79 70 229 / 12%)}
 .search input{flex:1;min-width:0;border:0;outline:0;background:none;font:inherit;font-size:15px;color:${C.text}}
 .search input::placeholder,.field::placeholder{color:${C.text3}}
 kbd{font-family:inherit;font-size:12px;color:${C.text2};border:1px solid ${C.lineStrong};border-radius:5px;padding:2px 6px;background:${C.zone}}
 .card{position:relative;overflow:hidden;background:${C.surface};border:1px solid ${C.line};border-bottom:0;border-radius:16px 16px 0 0}
-.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:40px;padding:0 16px;border:0;border-radius:5px;background:${C.text};color:#fff;font:inherit;font-size:15px;font-weight:500;cursor:pointer}
-.btn:hover{background:#2e2e33}.btn.sec{background:${C.surface};color:${C.text};border:1px solid ${C.lineStrong}}.btn.sec:hover{background:${C.hover}}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:40px;padding:0 16px;border:0;border-radius:5px;background:${C.brand};color:#fff;box-shadow:0 1px 2px rgb(0 0 0 / 10%);font:inherit;font-size:15px;font-weight:500;cursor:pointer}
+.btn:hover{background:${C.brandHover}}.btn.sec{background:${C.surface};color:${C.text};border:1px solid ${C.lineStrong};box-shadow:0 1px 2px rgb(0 0 0 / 4%)}.btn.sec:hover{background:${C.hover}}
 .field{width:100%;box-sizing:border-box;height:42px;padding:0 12px;border:1px solid ${C.lineStrong};border-radius:5px;background:${C.surface};font:inherit;font-size:15px;color:${C.text}}
 .field:focus{outline:0;border-color:${C.indigo};box-shadow:0 0 0 3px rgb(91 91 214 / 15%)}.field[readonly]{background:${C.zone};color:${C.text2}}
 .lbl{display:block;font-size:14px;font-weight:500;margin-bottom:8px}.hint{margin:8px 0 0;font-size:13px;color:${C.text2}}
 .snav{display:flex;align-items:center;gap:10px;width:100%;height:38px;padding:0 10px;border:0;border-radius:5px;background:none;font:inherit;font-size:15px;color:${C.text2};cursor:pointer;text-align:left}
-.snav:hover{background:${C.hover};color:${C.text}}.snav.on{background:${C.sel};color:${C.text};font-weight:500}
+.snav:hover{background:${C.hover};color:${C.text}}.snav.on{background:${C.brandSoft};color:${C.brandText};font-weight:500}
 .seg{display:inline-flex;padding:3px;border-radius:5px;background:${C.hover};border:1px solid ${C.line}}
 .seg button{display:inline-flex;align-items:center;gap:8px;height:34px;padding:0 14px;border:0;border-radius:3px;background:none;font:inherit;font-size:14px;color:${C.text2};cursor:pointer}
 .seg button[aria-pressed="true"]{background:${C.surface};color:${C.text};font-weight:500;box-shadow:0 1px 2px rgb(0 0 0 / 8%)}
 .row{display:flex;align-items:center;gap:14px;min-height:56px;padding:0 16px;border-bottom:1px solid ${C.line}}
 .row:last-child{border-bottom:0}.row:hover{background:${C.hover}}
-.box{border:1px solid ${C.line};border-radius:12px;overflow:hidden}
+.box{border:1px solid ${C.line};border-radius:12px;overflow:hidden;box-shadow:0 1px 2px rgb(0 0 0 / 3%)}
 .sec-h{margin:0;font-size:17px;font-weight:600}.sec-p{margin:4px 0 0;font-size:14px;color:${C.text2}}
 .tnum{font-variant-numeric:tabular-nums}`;
 
@@ -609,7 +614,7 @@ const panelBox = (title: string, sub: string, body: string, extra = "") => `<sec
 <div style="display: flex; align-items: flex-start; gap: 12px; flex-wrap: wrap"><div style="flex: 1; min-width: 180px"><h2 class="sec-h">${title}</h2><p class="sec-p">${sub}</p></div>${extra}</div>
 ${body}
 </section>`;
-const statStrip = (items: [string, string, string?][]) => `<dl style="margin: 24px 0 0; display: flex; flex-wrap: wrap; border: 1px solid ${C.line}; border-radius: 12px">${items.map(([a, b, c], i) => `<div style="flex: 1 1 200px; padding: 16px 20px;${i ? ` border-left: 1px solid ${C.line}` : ""}"><dt style="font-size: 14px; color: ${C.text2}">${a}</dt><dd class="tnum" style="margin: 6px 0 0; font-size: 22px; font-weight: 600">${b}</dd>${c ? `<dd style="margin: 4px 0 0; font-size: 13px; color: ${C.text2}">${c}</dd>` : ""}</div>`).join("")}</dl>`;
+const statStrip = (items: [string, string, string?][]) => `<dl style="margin: 24px 0 0; display: flex; flex-wrap: wrap; border: 1px solid ${C.line}; border-radius: 12px; box-shadow: 0 1px 2px rgb(0 0 0 / 3%)">${items.map(([a, b, c], i) => { return `<div style="flex: 1 1 200px; padding: 18px 20px;${i ? ` border-left: 1px solid ${C.line}` : ""}"><dt style="font-size: 14px; color: ${C.text2}">${a}</dt><dd class="tnum" style="margin: 6px 0 0; font-size: 22px; font-weight: 600">${b}</dd>${c ? `<dd style="margin: 4px 0 0; font-size: 13px; color: ${C.text2}">${c}</dd>` : ""}</div>`; }).join("")}</dl>`;
 const pageHead = (t: string, s: string, action = "") => `<div style="display: flex; align-items: flex-end; gap: 16px; flex-wrap: wrap; margin-top: 32px"><div style="flex: 1; min-width: 240px"><h1 style="margin: 0; font-size: 30px; font-weight: 600; letter-spacing: -0.02em">${t}</h1><p style="margin: 8px 0 0; font-size: 17px; color: ${C.text2}">${s}</p></div>${action}</div>`;
 
 const dashboardBody = () => {
@@ -686,6 +691,178 @@ ${rows.map(([d, c, cl, cat, acc, col, amt]) => `<tr><td style="color: ${C.text2}
 </table>
 </div>`;
 };
+
+// ---- Sign in, code and first-run setup: no sidebar, one centred card on the grey shell
+const authCss = `.auth-card{width:100%;max-width:400px;box-sizing:border-box;padding:40px;background:${C.surface};border:1px solid ${C.line};border-radius:12px;box-shadow:0 1px 2px rgb(0 0 0 / 4%),0 8px 24px rgb(0 0 0 / 4%)}
+.auth-card.wide{max-width:520px}
+.auth-h{margin:24px 0 0;font-size:22px;font-weight:600;letter-spacing:-0.01em}
+.auth-p{margin:8px 0 0;font-size:15px;line-height:1.5;color:${C.text2}}
+.btn.block{width:100%;height:42px}
+.otp{display:flex;gap:8px;justify-content:space-between}
+.otp input{width:48px;height:56px;box-sizing:border-box;border:1px solid ${C.lineStrong};border-radius:5px;background:${C.surface};text-align:center;font:inherit;font-size:22px;font-weight:500;color:${C.text};font-variant-numeric:tabular-nums}
+.otp input:focus{outline:0;border-color:${C.indigo};box-shadow:0 0 0 3px rgb(91 91 214 / 15%)}
+.otp .gap{width:12px;flex:none;align-self:center;height:1px;background:${C.lineStrong}}
+.link{border:0;background:none;padding:0;font:inherit;font-size:14px;font-weight:500;color:${C.text};text-decoration:underline;text-decoration-color:${C.lineStrong};text-underline-offset:3px;cursor:pointer}
+.link:hover{text-decoration-color:${C.text}}
+.steps{display:flex;gap:6px}.steps span{height:4px;flex:1;border-radius:9999px;background:${C.line}}.steps span.on{background:${C.text}}
+.authfoot{display:flex;gap:20px;justify-content:center;margin-top:24px;font-size:13px;color:${C.text3}}
+.authfoot a{color:${C.text3};text-decoration:none}.authfoot a:hover{color:${C.text}}
+.selectish{display:flex;align-items:center;justify-content:space-between}
+.split{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);min-height:100%}
+.split .form{display:flex;flex-direction:column;justify-content:space-between;padding:40px 56px;background:${C.surface}}
+.split .form main{width:100%;max-width:380px;margin:0 auto}
+.brandside{position:relative;overflow:hidden;margin:12px;border-radius:16px;padding:56px;display:flex;flex-direction:column;justify-content:space-between;color:#fff;background:#312e81}
+.brandside .w{background:#fff;color:${C.text};border-radius:12px}
+.glow{background:${C.bg}}
+@media (max-width:900px){.split{grid-template-columns:1fr}.brandside{display:none}.split .form{padding:32px 20px}}`;
+
+const mark = `<div style="display: flex; align-items: center; gap: 10px">
+<span style="width: 36px; height: 36px; border-radius: 9px; background: ${C.brandGrad}; color: #fff; box-shadow: 0 2px 6px rgb(0 0 0 / 14%); display: inline-flex; align-items: center; justify-content: center">${ic("layers", 19)}</span>
+<span style="font-size: 16px; font-weight: 600; letter-spacing: -0.01em">CRM Home</span>
+</div>`;
+
+const authScript = (h: number) => `<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":${h}}}'>
+class Component extends DCLogic {
+constructor(props) { super(props); this.state = { theme: 'system', lang: 'en' }; }
+renderVals() {
+const s = this.state;
+const v = {};
+['light', 'dark', 'system'].forEach((t) => { v['th_' + t] = s.theme === t ? 'true' : 'false'; v['setTh_' + t] = () => this.setState({ theme: t }); });
+['en', 'es'].forEach((l) => { v['lg_' + l] = s.lang === l ? 'true' : 'false'; v['setLg_' + l] = () => this.setState({ lang: l }); });
+return v;
+}
+}
+</script>`;
+
+const brandPanel = () => {
+  const rows: [string, string, string, number][] = [["Northwind Data", "42 h", "$142", 100], ["Lumen Health", "31 h", "$118", 83], ["Ruiz Studio", "28 h", "$96", 68], ["Atlas Retail", "25 h", "$74", 52]];
+  return `<aside class="brandside" aria-label="About CRM Home">
+<div></div>
+<div style="position: relative; z-index: 1">
+<h2 style="margin: 0; font-size: 40px; line-height: 1.1; font-weight: 600; letter-spacing: -0.025em; max-width: 14ch; text-wrap: balance">Tasks, time and money in one place.</h2>
+<p style="margin: 16px 0 0; font-size: 17px; line-height: 1.55; color: #dcdbff; max-width: 44ch">Track the hours behind every task and see which client pays you best, without exporting a thing.</p>
+<figure class="w" style="margin: 40px 0 0; max-width: 460px; padding: 20px 22px 14px; box-shadow: 0 2px 4px rgb(0 0 0 / 16%), 0 20px 40px rgb(0 0 0 / 24%)">
+<figcaption style="display: flex; align-items: baseline; justify-content: space-between"><span style="font-size: 15px; font-weight: 600">Rate per client</span><span style="font-size: 13px; color: ${C.text2}">Last 90 days</span></figcaption>
+<table style="width: 100%; margin-top: 10px; border-collapse: collapse; font-size: 14px">
+<thead><tr><th class="sr">Client</th><th class="sr">Hours</th><th class="sr">Rate</th></tr></thead>
+<tbody>${rows.map(([c, h, r, w], i) => `<tr style="${i ? `border-top: 1px solid ${C.line}` : ""}"><td style="padding: 9px 0">${c}</td><td class="tnum" style="padding: 9px 12px; color: ${C.text2}; text-align: right">${h}</td><td style="padding: 9px 0; width: 46%"><span style="display: flex; align-items: center; gap: 10px"><span style="flex: 1; height: 6px; border-radius: 9999px; background: ${C.brandSoft}"><span style="display: block; width: ${w}%; height: 100%; border-radius: 9999px; background: ${i ? "#a5b4fc" : C.brand}"></span></span><span class="tnum" style="font-weight: 600; min-width: 4ch; text-align: right">${r}</span></span></td></tr>`).join("")}</tbody>
+</table>
+</figure>
+</div>
+<p style="position: relative; z-index: 1; margin: 0; font-size: 13px; color: #dcdbff">Your data stays in your workspace.</p>
+</aside>`;
+};
+
+function splitShell(title: string, body: string, h: number) {
+  return `<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>${title}</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+${helmet.replace("</style>", extraCss + "\n" + authCss + "\n</style>")}
+<div class="split" style="min-height: ${h}px; font-family: 'Inter', ui-sans-serif, system-ui, sans-serif; color: ${C.text}; background: ${C.surface}">
+<div class="form">
+${mark}
+${body}
+<nav class="authfoot" aria-label="Legal" style="justify-content: flex-start; margin: 0"><span>© 2026 CRM Home</span><a href="#">Terms</a><a href="#">Privacy</a><a href="#">Help</a></nav>
+</div>
+${brandPanel()}
+</div>
+</x-dc>
+${authScript(h)}
+</body>
+</html>
+`;
+}
+
+function authShell(title: string, body: string, h: number) {
+  return `<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>${title}</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+${helmet.replace("</style>", extraCss + "\n" + authCss + "\n</style>")}
+<div style="min-height: ${h}px; box-sizing: border-box; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 48px 16px; font-family: 'Inter', ui-sans-serif, system-ui, sans-serif; color: ${C.text}" class="glow">
+${body}
+<nav class="authfoot" aria-label="Legal"><a href="#">Terms</a><a href="#">Privacy</a><a href="#">Help</a></nav>
+</div>
+</x-dc>
+${authScript(h)}
+</body>
+</html>
+`;
+}
+
+const loginBody = () => `<main>
+<h1 class="auth-h" style="font-size: 30px; letter-spacing: -0.02em; margin-top: 0">Welcome back</h1>
+<p class="auth-p">Enter your email and we'll send you a 6-digit code. No password needed.</p>
+<form style="margin-top: 28px" onsubmit="return false">
+<label class="lbl" for="email">Email</label>
+<input id="email" class="field" type="email" autocomplete="email" placeholder="you@company.com">
+<button class="btn block" style="margin-top: 16px" type="submit">Continue</button>
+</form>
+<div style="display: flex; align-items: center; gap: 12px; margin-top: 24px; padding: 14px 16px; border-radius: 10px; background: ${C.brandSoft}; border: 1px solid ${C.brandLine}; font-size: 14px; color: ${C.brandText}"><span style="display: inline-flex">${ic("info", 16)}</span><span>New here? The same code creates your account.</span></div>
+</main>`;
+
+const otpBody = () => {
+  const box = (v: string, i: number) => `<input inputmode="numeric" maxlength="1" aria-label="Digit ${i + 1} of 6" value="${v}">`;
+  const vals = ["4", "8", "1", "", "", ""];
+  return `<main>
+<h1 class="auth-h" style="font-size: 30px; letter-spacing: -0.02em; margin-top: 0">Check your email</h1>
+<p class="auth-p">We sent a 6-digit code to <strong style="color: ${C.text}; font-weight: 500">ana@studio.com</strong>. <button class="link" type="button">Change</button></p>
+<form style="margin-top: 28px" onsubmit="return false">
+<fieldset style="border: 0; margin: 0; padding: 0">
+<legend class="lbl">Code</legend>
+<div class="otp">${vals.slice(0, 3).map(box).join("")}<span class="gap" aria-hidden="true"></span>${vals.slice(3).map((v, i) => box(v, i + 3)).join("")}</div>
+</fieldset>
+<button class="btn block" style="margin-top: 20px" type="submit">Verify</button>
+</form>
+<div style="display: flex; justify-content: space-between; align-items: center; margin-top: 20px; font-size: 14px; color: ${C.text2}">
+<a href="Login.dc.html" style="display: inline-flex; align-items: center; gap: 6px; color: ${C.text2}; text-decoration: none">${ic("chevron-left", 16)}Back</a>
+<span class="tnum">Resend code in 0:24</span>
+</div>
+</main>`;
+};
+
+const setupBody = () => `<main class="auth-card wide" style="padding: 0; overflow: hidden">
+<div style="padding: 28px 40px 24px; background: linear-gradient(180deg, ${C.brandSoft}, ${C.surface})">
+${mark}
+<h1 class="auth-h">Set up your workspace</h1>
+<p class="auth-p">A few details to get started. You can change all of them later in Settings.</p>
+</div>
+<form style="padding: 8px 40px 32px; display: grid; gap: 22px" onsubmit="return false">
+<div style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px">
+<div><label class="lbl" for="name">Your name</label><input id="name" class="field" autocomplete="name" placeholder="Ana Ruiz"></div>
+<div><label class="lbl" for="ws">Workspace name</label><input id="ws" class="field" placeholder="Ruiz Studio"></div>
+</div>
+<div><span class="lbl">Language</span>
+<div class="seg" role="group" aria-label="Language"><button type="button" aria-pressed="{{lg_en}}" onClick="{{setLg_en}}">English</button><button type="button" aria-pressed="{{lg_es}}" onClick="{{setLg_es}}">Español</button></div></div>
+<div><label class="lbl" for="cur">Main currency</label>
+<button id="cur" type="button" class="field selectish" aria-haspopup="listbox"><span style="display: inline-flex; align-items: center; gap: 10px"><span class="mono" style="color: ${C.text}">USD</span>US dollar</span><span style="color: ${C.text3}; display: inline-flex">${ic("chevron-down", 16)}</span></button>
+<p class="hint">Incomes and expenses in other currencies are converted to this one on the Dashboard.</p></div>
+<div><span class="lbl">Theme</span>
+<div class="seg" role="group" aria-label="Theme"><button type="button" aria-pressed="{{th_light}}" onClick="{{setTh_light}}">${ic("sun", 16)}Light</button><button type="button" aria-pressed="{{th_dark}}" onClick="{{setTh_dark}}">${ic("moon", 16)}Dark</button><button type="button" aria-pressed="{{th_system}}" onClick="{{setTh_system}}">${ic("monitor", 16)}System</button></div></div>
+<div><label class="lbl" for="inv">Invite teammates <span style="font-weight: 400; color: ${C.text2}">(optional)</span></label>
+<input id="inv" class="field" placeholder="name@company.com, name@company.com">
+<p class="hint">They get an email to join this workspace.</p></div>
+<div style="display: flex; justify-content: flex-end; gap: 10px; padding-top: 20px; border-top: 1px solid ${C.line}">
+<button class="btn sec" type="button">Skip for now</button>
+<button class="btn" type="submit">Go to Dashboard</button>
+</div>
+</form>
+</main>`;
+
+await Bun.write(OUT + "Login.dc.html", splitShell("Sign in", loginBody(), 900));
+await Bun.write(OUT + "Code.dc.html", splitShell("Check your email", otpBody(), 900));
+await Bun.write(OUT + "Setup.dc.html", authShell("Set up your workspace", setupBody(), 1100));
 
 const shellX = (t: string, a: string, b: string, h: number) => shell(t, a, b, h).replace("</style>", tipCss + "\n</style>");
 await Bun.write(OUT + "Main.dc.html", shell("Q4 data platform, list view", "Tasks", tasksBody2("list"), 1452));
